@@ -358,7 +358,8 @@ flowchart TD
     Kind -- Approval request --> Approvals[Screen: Approvals]
     Kind -- Friend invitation or join request --> Friends[Screen: Friend Connections]
     Kind -- Negotiation outcome --> Thread[Screen: Friend Thread]
-    Kind -- Action result or safety update --> Log[Screen: Action Log]
+    Kind -- Action result --> Log[Screen: Action Log]
+    Kind -- Safety update --> Safety[Screen: Safety & Help]
     Approvals --> Resolved{Inline: Owner resolves the source item?}
     Resolved -- No --> Defer[Inline: Leave item pending and return to notifications]
     Defer --> List
@@ -366,6 +367,7 @@ flowchart TD
     Friends --> DoneFriends([Screen: Friend Connections])
     Thread --> DoneThread([Screen: Friend Thread])
     Log --> DoneLog([Screen: Action Log])
+    Safety --> DoneSafety([Screen: Safety & Help])
 ```
 
 ### Walkthrough
@@ -386,6 +388,8 @@ flowchart TD
 
 **Alternate path D: Push permission is denied or push fails.** At step 1, the in-app list still contains every notification and the push permission action opens the device setting path.
 
+**Alternate path E: Safety update notification opens Safety & Help.** At step 2, the owner opens an unread safety update notification; the notification is marked read and `Safety & Help` opens for the related SafetyReport using Notification.safetyReportId, where the owner reviews report status and blocked owners.
+
 **Offline and server error:** Opening and marking a notification read requires connectivity. Cached notifications remain readable, the source screen does not open offline, and server errors show an inline retry without opening the source twice.
 
 ### States & Overlays Referenced
@@ -393,6 +397,11 @@ flowchart TD
 | Screen or Overlay | States |
 |---|---|
 | Notifications | loading, empty, error, offline |
+| Approvals | loading, empty, error, offline |
+| Friend Connections | loading, empty, error, offline |
+| Friend Thread | loading, empty, error, offline |
+| Action Log | loading, empty, error, offline |
+| Safety & Help | loading, empty, error, offline |
 
 ## Flow 6: Manage account and safety
 
