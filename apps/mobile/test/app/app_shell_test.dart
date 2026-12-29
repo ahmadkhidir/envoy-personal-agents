@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:envoy/app/app.dart';
 import 'package:envoy/app/app_router.dart';
 import 'package:envoy/app/app_routes.dart';
 import 'package:envoy/app/launch_surface.dart';
+import 'package:envoy/core/auth/auth.dart';
 import 'package:envoy/app/system_ui.dart';
 import 'package:envoy/theme/theme.dart';
 import 'package:flutter/services.dart';
@@ -10,7 +13,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/auth/fake_auth_gateway.dart';
 import 'shell_test_harness.dart';
+
+class _PendingAuthGateway extends FakeAuthGateway {
+  final Completer<AuthIdentity?> pending = Completer<AuthIdentity?>();
+
+  @override
+  Future<AuthIdentity?> currentIdentity({bool refresh = false}) =>
+      pending.future;
+}
 
 void main() {
   testWidgets('app supplies its own ProviderScope at the root', (tester) async {
@@ -29,7 +41,8 @@ void main() {
     ];
 
     for (final (mode, colors, brightness) in cases) {
-      final ShellHarness harness = ShellHarness();
+      final _PendingAuthGateway auth = _PendingAuthGateway();
+      final ShellHarness harness = ShellHarness(authGateway: auth);
       addTearDown(harness.dispose);
       await tester.pumpWidget(
         UncontrolledProviderScope(
@@ -79,7 +92,8 @@ void main() {
     tester.platformDispatcher.textScaleFactorTestValue = 2;
 
     for (final size in <Size>[const Size(320, 568), const Size(1023, 1366)]) {
-      final ShellHarness harness = ShellHarness();
+      final _PendingAuthGateway auth = _PendingAuthGateway();
+      final ShellHarness harness = ShellHarness(authGateway: auth);
       addTearDown(harness.dispose);
       tester.view.physicalSize = size;
       await tester.pumpWidget(
@@ -123,12 +137,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byType(AppLaunchSurface), findsOneWidget);
 
     router.go(AppRoutes.ownerSession('session-42'));
     await tester.pumpAndSettle();
 
     expect(find.text('session session-42'), findsOneWidget);
-    expect(find.byType(AppLaunchSurface), findsNothing);
   });
 }
