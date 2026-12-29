@@ -8,13 +8,37 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/app_routes.dart';
 import '../../../core/auth/auth.dart';
 import '../../../core/contracts/contracts.dart';
 import '../../../core/network/network.dart';
 import '../../../core/offline/offline.dart';
+import '../../../core/providers.dart';
+import '../../../core/state/envoy_notifier.dart';
+
+/// Per-route configuration for the Sign In controller.
+typedef SignInControllerConfig = ({
+  String deviceLabel,
+  Platform? platform,
+  String? returnToRoute,
+});
+
+/// Default configuration; route wiring overrides this with the route's
+/// return destination and device metadata.
+final signInControllerConfigProvider =
+    Provider<SignInControllerConfig>((ref) {
+      return (
+        deviceLabel: 'This device',
+        platform: null,
+        returnToRoute: null,
+      );
+    });
+
+final signInControllerProvider =
+    NotifierProvider<SignInController, int>(SignInController.new);
 
 /// The step the screen currently owns.
 enum SignInStage {
@@ -65,43 +89,55 @@ enum _SignInErrorScope {
 /// resulting route without a live app shell. No write is attempted while the
 /// connectivity monitor reports offline, and reconnect never automatically
 /// retries an unconfirmed mutation (`apps/mobile/AGENTS.md` offline invariant).
-class SignInController extends ChangeNotifier {
-  SignInController({
-    required this.authGateway,
-    required this.coreClient,
-    ConnectivityMonitor? connectivity,
-    Platform? platform,
-    String deviceLabel = 'This device',
-    this.returnToRoute,
-  }) : deviceLabel = deviceLabel.trim(),
-       _platform = platform ?? _platformFor(defaultTargetPlatform),
-       _isOffline = connectivity?.current == ConnectionStatus.offline {
-    if (this.deviceLabel.isEmpty || this.deviceLabel.length > 100) {
+class SignInController extends EnvoyNotifier {
+  late final AuthGateway authGateway;
+  late final CoreServiceClient coreClient;
+  late final Platform _platform;
+
+  /// Device label sent with C-003 (`AccountSession.deviceLabel`).
+  late final String deviceLabel;
+
+  /// Protected route to reopen after authentication, when the auth gate
+  /// interrupted a deep link or an expired session.
+  late final String? returnToRoute;
+
+  StreamSubscription<ConnectionStatus>? _connectivitySubscription;
+  bool _disposed = false;
+  late bool _isOffline;
+
+  @override
+  int build() {
+    final int revision = super.build();
+    _disposed = false;
+    final SignInControllerConfig config = ref.watch(
+      signInControllerConfigProvider,
+    );
+    authGateway = ref.watch(authGatewayProvider);
+    coreClient = ref.watch(coreServiceClientProvider);
+    final ConnectivityMonitor connectivity = ref.watch(
+      connectivityMonitorProvider,
+    );
+    deviceLabel = config.deviceLabel.trim();
+    _platform = config.platform ?? _platformFor(defaultTargetPlatform);
+    returnToRoute = config.returnToRoute;
+    _isOffline = connectivity.current == ConnectionStatus.offline;
+    if (deviceLabel.isEmpty || deviceLabel.length > 100) {
       throw ArgumentError.value(
-        deviceLabel,
+        config.deviceLabel,
         'deviceLabel',
         'Must be 1 to 100 characters (C-003).',
       );
     }
-    _connectivitySubscription = connectivity?.changes.listen(
+    _connectivitySubscription = connectivity.changes.listen(
       _onConnectivityChanged,
     );
+    ref.onDispose(() {
+      _disposed = true;
+      markDisposed();
+      unawaited(_connectivitySubscription?.cancel());
+    });
+    return revision;
   }
-
-  final AuthGateway authGateway;
-  final CoreServiceClient coreClient;
-  final Platform _platform;
-
-  /// Device label sent with C-003 (`AccountSession.deviceLabel`).
-  final String deviceLabel;
-
-  /// Protected route to reopen after authentication, when the auth gate
-  /// interrupted a deep link or an expired session.
-  final String? returnToRoute;
-
-  StreamSubscription<ConnectionStatus>? _connectivitySubscription;
-  bool _disposed = false;
-  bool _isOffline;
 
   SignInStage _stage = SignInStage.credentials;
   bool _isAuthenticating = false;
@@ -838,15 +874,8 @@ class SignInController extends ChangeNotifier {
 
   void _notify() {
     if (!_disposed) {
-      notifyListeners();
+      notifyChanged();
     }
-  }
-
-  @override
-  void dispose() {
-    _disposed = true;
-    unawaited(_connectivitySubscription?.cancel());
-    super.dispose();
   }
 
   static const String _connectionMessage =

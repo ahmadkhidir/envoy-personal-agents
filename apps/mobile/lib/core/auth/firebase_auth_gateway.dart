@@ -8,10 +8,11 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'auth_gateway.dart';
 
 class FirebaseAuthGateway implements AuthGateway {
-  FirebaseAuthGateway({FirebaseAuth? auth})
-    : _auth = auth ?? FirebaseAuth.instance;
+  FirebaseAuthGateway({FirebaseAuth? auth}) : _authInstance = auth;
 
-  final FirebaseAuth _auth;
+  FirebaseAuth? _authInstance;
+
+  FirebaseAuth get _auth => _authInstance ??= FirebaseAuth.instance;
 
   @override
   Future<AuthIdentity?> currentIdentity({bool refresh = false}) async {
@@ -34,9 +35,16 @@ class FirebaseAuthGateway implements AuthGateway {
   }
 
   @override
-  Stream<AuthIdentity?> get identityChanges => _auth.authStateChanges().map(
-    (User? user) => user == null ? null : _mapIdentity(user),
-  );
+  Stream<AuthIdentity?> get identityChanges {
+    try {
+      return _auth
+          .authStateChanges()
+          .map((User? user) => user == null ? null : _mapIdentity(user))
+          .handleError((Object _) {});
+    } on Object {
+      return const Stream<AuthIdentity?>.empty();
+    }
+  }
 
   @override
   Future<AuthIdentity> signUpWithCredential({

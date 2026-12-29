@@ -10,11 +10,28 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/contracts/contracts.dart';
 import '../../../core/network/network.dart';
 import '../../../core/offline/offline.dart';
+import '../../../core/providers.dart';
+import '../../../core/state/envoy_notifier.dart';
+
+/// Per-screen configuration for the Friend Connections controller.
+typedef FriendConnectionsControllerConfig = ({
+  ScopedPolicyRuleLoader? scopedPolicyLoader,
+});
+
+final friendConnectionsControllerConfigProvider =
+    Provider<FriendConnectionsControllerConfig>((ref) {
+      return (scopedPolicyLoader: null);
+    });
+
+final friendConnectionsControllerProvider =
+    NotifierProvider<FriendConnectionsController, int>(
+      FriendConnectionsController.new,
+    );
 
 /// Friendship list tabs from Screen 4 (`docs/Envoy/screens.md`).
 enum FriendConnectionsTab { all, received, sent }
@@ -107,21 +124,7 @@ enum ReportReasonChoice {
 enum ConsentChoice { consent, decline, withdraw }
 
 /// Drives every Phase 1 Screen 4 state without navigation.
-class FriendConnectionsController extends ChangeNotifier {
-  FriendConnectionsController({
-    required this.coreClient,
-    ConnectivityMonitor? connectivity,
-    this.offlineCache,
-    this.scopedPolicyLoader,
-  }) : _connection = connectivity?.current ?? ConnectionStatus.online,
-       _reconciliationState = connectivity?.current == ConnectionStatus.offline
-           ? OfflineReconciliationState.offline
-           : OfflineReconciliationState.reconciling {
-    _connectivitySubscription = connectivity?.changes.listen(
-      _onConnectivityChanged,
-    );
-  }
-
+class FriendConnectionsController extends EnvoyNotifier {
   static const String _cacheKey = 'friends.connections.v1';
   static const String _connectionMessage =
       "Couldn't connect to Envoy. Check your connection and try again.";
@@ -130,16 +133,45 @@ class FriendConnectionsController extends ChangeNotifier {
   static const String _genericErrorMessage =
       "We couldn't complete that. Try again.";
 
-  final CoreServiceClient coreClient;
-  final OfflineCache? offlineCache;
-  final ScopedPolicyRuleLoader? scopedPolicyLoader;
+  late final CoreServiceClient coreClient;
+  late final OfflineCache? offlineCache;
+  late final ScopedPolicyRuleLoader? scopedPolicyLoader;
   final OfflinePolicy _offlinePolicy = const OfflinePolicy();
 
   StreamSubscription<ConnectionStatus>? _connectivitySubscription;
   bool _disposed = false;
-  ConnectionStatus _connection;
-  OfflineReconciliationState _reconciliationState;
+  late ConnectionStatus _connection;
+  late OfflineReconciliationState _reconciliationState;
   Future<void>? _initializeFuture;
+
+  @override
+  int build() {
+    final int revision = super.build();
+    _disposed = false;
+    final FriendConnectionsControllerConfig config = ref.watch(
+      friendConnectionsControllerConfigProvider,
+    );
+    coreClient = ref.watch(coreServiceClientProvider);
+    offlineCache = ref.watch(offlineCacheProvider);
+    scopedPolicyLoader = config.scopedPolicyLoader;
+    final ConnectivityMonitor connectivity = ref.watch(
+      connectivityMonitorProvider,
+    );
+    _connection = connectivity.current;
+    _reconciliationState =
+        connectivity.current == ConnectionStatus.offline
+        ? OfflineReconciliationState.offline
+        : OfflineReconciliationState.reconciling;
+    _connectivitySubscription = connectivity.changes.listen(
+      _onConnectivityChanged,
+    );
+    ref.onDispose(() {
+      _disposed = true;
+      markDisposed();
+      unawaited(_connectivitySubscription?.cancel());
+    });
+    return revision;
+  }
 
   List<FriendshipView> _allFriendships = <FriendshipView>[];
   List<FriendGroupView> _friendGroups = <FriendGroupView>[];
@@ -431,7 +463,7 @@ class FriendConnectionsController extends ChangeNotifier {
     }
     if (initial) {
       _isInitialLoading = true;
-      notifyListeners();
+      notifyChanged();
     }
     if (_connection == ConnectionStatus.offline) {
       _reconciliationState = OfflineReconciliationState.offline;
@@ -1713,14 +1745,7 @@ class FriendConnectionsController extends ChangeNotifier {
 
   void _notify() {
     if (!_disposed) {
-      notifyListeners();
+      notifyChanged();
     }
-  }
-
-  @override
-  void dispose() {
-    _disposed = true;
-    unawaited(_connectivitySubscription?.cancel());
-    super.dispose();
   }
 }

@@ -9,13 +9,37 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/app_routes.dart';
 import '../../../core/auth/auth.dart';
 import '../../../core/contracts/contracts.dart';
 import '../../../core/network/network.dart';
 import '../../../core/offline/offline.dart';
+import '../../../core/providers.dart';
+import '../../../core/state/envoy_notifier.dart';
+
+/// Per-route configuration for the Sign Up controller.
+typedef SignUpControllerConfig = ({
+  String deviceLabel,
+  Platform? platform,
+  String initialLocale,
+  DateTime Function()? now,
+});
+
+final signUpControllerConfigProvider =
+    Provider<SignUpControllerConfig>((ref) {
+      return (
+        deviceLabel: 'This device',
+        platform: null,
+        initialLocale: 'en-US',
+        now: null,
+      );
+    });
+
+final signUpControllerProvider =
+    NotifierProvider<SignUpController, int>(SignUpController.new);
 
 /// The step the screen currently owns.
 enum SignUpStage { form, provisioningPending, completed }
@@ -49,33 +73,57 @@ enum _SignUpErrorScope {
 /// resulting route without a live app shell. No write is attempted while the
 /// connectivity monitor reports offline, and reconnect never automatically
 /// retries an unconfirmed mutation (`apps/mobile/AGENTS.md` offline invariant).
-class SignUpController extends ChangeNotifier {
-  SignUpController({
-    required this.authGateway,
-    required this.coreClient,
-    ConnectivityMonitor? connectivity,
-    Platform? platform,
-    String deviceLabel = 'This device',
-    String initialLocale = 'en-US',
-    DateTime Function()? now,
-  }) : deviceLabel = deviceLabel.trim(),
-       _platform = platform ?? _platformFor(defaultTargetPlatform),
-       _isOffline = connectivity?.current == ConnectionStatus.offline,
-       _now = now ?? DateTime.now,
-       _locale = initialLocale {
-    if (this.deviceLabel.isEmpty || this.deviceLabel.length > 100) {
+class SignUpController extends EnvoyNotifier {
+  late final AuthGateway authGateway;
+  late final CoreServiceClient coreClient;
+  late final Platform _platform;
+  late final DateTime Function() _now;
+
+  /// Device label sent with C-002 (`AccountSession.deviceLabel`).
+  late final String deviceLabel;
+
+  StreamSubscription<ConnectionStatus>? _connectivitySubscription;
+  StreamSubscription<AuthIdentity?>? _identitySubscription;
+  bool _disposed = false;
+  late bool _isOffline;
+
+  @override
+  int build() {
+    final int revision = super.build();
+    _disposed = false;
+    final SignUpControllerConfig config = ref.watch(
+      signUpControllerConfigProvider,
+    );
+    authGateway = ref.watch(authGatewayProvider);
+    coreClient = ref.watch(coreServiceClientProvider);
+    final ConnectivityMonitor connectivity = ref.watch(
+      connectivityMonitorProvider,
+    );
+    deviceLabel = config.deviceLabel.trim();
+    _platform = config.platform ?? _platformFor(defaultTargetPlatform);
+    _now = config.now ?? DateTime.now;
+    _locale = config.initialLocale;
+    _isOffline = connectivity.current == ConnectionStatus.offline;
+    if (deviceLabel.isEmpty || deviceLabel.length > 100) {
       throw ArgumentError.value(
-        deviceLabel,
+        config.deviceLabel,
         'deviceLabel',
         'Must be 1 to 100 characters (C-002).',
       );
     }
-    _connectivitySubscription = connectivity?.changes.listen(
+    _connectivitySubscription = connectivity.changes.listen(
       _onConnectivityChanged,
     );
     _identitySubscription = authGateway.identityChanges.listen(
       _onIdentityChanged,
     );
+    ref.onDispose(() {
+      _disposed = true;
+      markDisposed();
+      unawaited(_connectivitySubscription?.cancel());
+      unawaited(_identitySubscription?.cancel());
+    });
+    return revision;
   }
 
   static const List<LegalDocumentType> requiredLegalTypes = <LegalDocumentType>[
@@ -89,19 +137,6 @@ class SignUpController extends ChangeNotifier {
     r'^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$',
   );
 
-  final AuthGateway authGateway;
-  final CoreServiceClient coreClient;
-  final Platform _platform;
-  final DateTime Function() _now;
-
-  /// Device label sent with C-002 (`AccountSession.deviceLabel`).
-  final String deviceLabel;
-
-  StreamSubscription<ConnectionStatus>? _connectivitySubscription;
-  StreamSubscription<AuthIdentity?>? _identitySubscription;
-  bool _disposed = false;
-  bool _isOffline;
-
   SignUpStage _stage = SignUpStage.form;
   bool _isSendingVerification = false;
   bool _isResending = false;
@@ -114,7 +149,7 @@ class SignUpController extends ChangeNotifier {
   String _email = '';
   String _password = '';
   String _displayName = '';
-  String _locale;
+  late String _locale;
   bool _ageConfirmed = false;
   bool _underage = false;
   bool _termsAccepted = false;
@@ -1022,16 +1057,8 @@ class SignUpController extends ChangeNotifier {
 
   void _notify() {
     if (!_disposed) {
-      notifyListeners();
+      notifyChanged();
     }
-  }
-
-  @override
-  void dispose() {
-    _disposed = true;
-    unawaited(_connectivitySubscription?.cancel());
-    unawaited(_identitySubscription?.cancel());
-    super.dispose();
   }
 
   static const String _connectionMessage =

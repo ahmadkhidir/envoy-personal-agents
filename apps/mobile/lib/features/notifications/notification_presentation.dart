@@ -2,6 +2,7 @@
 /// (`docs/Envoy/screens/12-notifications.md`; `FEAT-013`).
 library;
 
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart' hide Notification;
 
 import '../../../core/contracts/contracts.dart';
@@ -19,13 +20,13 @@ extension NotificationKindPresentation on NotificationKind {
   };
 
   IconData get icon => switch (this) {
-    NotificationKind.friendInvitation => Icons.person_add_alt_1_outlined,
-    NotificationKind.joinRequest => Icons.group_add_outlined,
-    NotificationKind.negotiationOutcome => Icons.forum_outlined,
-    NotificationKind.approvalRequest => Icons.fact_check_outlined,
-    NotificationKind.actionResult => Icons.task_alt_rounded,
-    NotificationKind.safety => Icons.shield_outlined,
-    NotificationKind.system => Icons.info_outline_rounded,
+    NotificationKind.friendInvitation => LucideIcons.userPlus,
+    NotificationKind.joinRequest => LucideIcons.userPlus,
+    NotificationKind.negotiationOutcome => LucideIcons.messagesSquare,
+    NotificationKind.approvalRequest => LucideIcons.clipboardCheck,
+    NotificationKind.actionResult => LucideIcons.circleCheckBig,
+    NotificationKind.safety => LucideIcons.shield,
+    NotificationKind.system => LucideIcons.info,
   };
 }
 

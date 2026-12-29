@@ -9,13 +9,40 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/auth/auth.dart';
 import '../../../core/contracts/contracts.dart';
 import '../../../core/network/network.dart';
 import '../../../core/offline/offline.dart';
+import '../../../core/providers.dart';
+import '../../../core/state/envoy_notifier.dart';
 import '../../../theme/motion.dart';
+
+/// Per-route configuration for the Recover Access controller.
+typedef RecoverAccessControllerConfig = ({
+  DateTime Function()? now,
+  RecoveryCooldownTicker? cooldownTicker,
+  int resendCooldownSeconds,
+  int lockoutThresholdSeconds,
+});
+
+final recoverAccessControllerConfigProvider =
+    Provider<RecoverAccessControllerConfig>((ref) {
+      return (
+        now: null,
+        cooldownTicker: null,
+        resendCooldownSeconds:
+            RecoverAccessController.defaultResendCooldownSeconds,
+        lockoutThresholdSeconds:
+            RecoverAccessController.defaultLockoutThresholdSeconds,
+      );
+    });
+
+final recoverAccessControllerProvider =
+    NotifierProvider<RecoverAccessController, int>(
+      RecoverAccessController.new,
+    );
 
 /// The recovery stage shown on Screen 17.
 enum RecoveryStage {
@@ -71,18 +98,40 @@ enum _LimitScope { emailRequests, completion }
 /// rule). Completion after the owner resets the password exchanges a fresh
 /// identity assertion with `C-005` and clears the provider session before the
 /// screen returns to Sign In.
-class RecoverAccessController extends ChangeNotifier {
-  RecoverAccessController({
-    required this.authGateway,
-    required this.coreClient,
-    ConnectivityMonitor? connectivity,
-    DateTime Function()? now,
-    RecoveryCooldownTicker? cooldownTicker,
-    this.resendCooldownSeconds = defaultResendCooldownSeconds,
-    this.lockoutThresholdSeconds = defaultLockoutThresholdSeconds,
-  }) : _now = now ?? DateTime.now,
-       _ticker = cooldownTicker ?? _TimerRecoveryTicker(),
-       _isOffline = connectivity?.current == ConnectionStatus.offline {
+class RecoverAccessController extends EnvoyNotifier {
+  late final AuthGateway authGateway;
+  late final CoreServiceClient coreClient;
+  late final DateTime Function() _now;
+  late final RecoveryCooldownTicker _ticker;
+
+  /// Wait in seconds before Resend becomes available after a sent message.
+  late final int resendCooldownSeconds;
+
+  /// Retry-after seconds at or above which a limit is a lockout.
+  late final int lockoutThresholdSeconds;
+
+  StreamSubscription<ConnectionStatus>? _connectivitySubscription;
+  StreamSubscription<AuthIdentity?>? _identitySubscription;
+  bool _disposed = false;
+  late bool _isOffline;
+
+  @override
+  int build() {
+    final int revision = super.build();
+    _disposed = false;
+    final RecoverAccessControllerConfig config = ref.watch(
+      recoverAccessControllerConfigProvider,
+    );
+    authGateway = ref.watch(authGatewayProvider);
+    coreClient = ref.watch(coreServiceClientProvider);
+    final ConnectivityMonitor connectivity = ref.watch(
+      connectivityMonitorProvider,
+    );
+    resendCooldownSeconds = config.resendCooldownSeconds;
+    lockoutThresholdSeconds = config.lockoutThresholdSeconds;
+    _now = config.now ?? DateTime.now;
+    _ticker = config.cooldownTicker ?? _TimerRecoveryTicker();
+    _isOffline = connectivity.current == ConnectionStatus.offline;
     if (resendCooldownSeconds <= 0) {
       throw ArgumentError.value(
         resendCooldownSeconds,
@@ -97,12 +146,20 @@ class RecoverAccessController extends ChangeNotifier {
         'Must be greater than zero.',
       );
     }
-    _connectivitySubscription = connectivity?.changes.listen(
+    _connectivitySubscription = connectivity.changes.listen(
       _onConnectivityChanged,
     );
     _identitySubscription = authGateway.identityChanges.listen(
       _onIdentityChanged,
     );
+    ref.onDispose(() {
+      _disposed = true;
+      markDisposed();
+      _stopTicker();
+      unawaited(_connectivitySubscription?.cancel());
+      unawaited(_identitySubscription?.cancel());
+    });
+    return revision;
   }
 
   /// Default wait after a successful send before Resend is enabled.
@@ -130,22 +187,6 @@ class RecoverAccessController extends ChangeNotifier {
   static const String _restoredFeedback =
       'Access restored. Other devices were signed out. Sign in with your new '
       'password.';
-
-  final AuthGateway authGateway;
-  final CoreServiceClient coreClient;
-  final DateTime Function() _now;
-  final RecoveryCooldownTicker _ticker;
-
-  /// Wait in seconds before Resend becomes available after a sent message.
-  final int resendCooldownSeconds;
-
-  /// Retry-after seconds at or above which a limit is a lockout.
-  final int lockoutThresholdSeconds;
-
-  StreamSubscription<ConnectionStatus>? _connectivitySubscription;
-  StreamSubscription<AuthIdentity?>? _identitySubscription;
-  bool _disposed = false;
-  bool _isOffline;
 
   RecoveryStage _stage = RecoveryStage.form;
   String _email = '';
@@ -709,16 +750,7 @@ class RecoverAccessController extends ChangeNotifier {
 
   void _notify() {
     if (!_disposed) {
-      notifyListeners();
+      notifyChanged();
     }
-  }
-
-  @override
-  void dispose() {
-    _disposed = true;
-    _stopTicker();
-    unawaited(_connectivitySubscription?.cancel());
-    unawaited(_identitySubscription?.cancel());
-    super.dispose();
   }
 }

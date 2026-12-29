@@ -5,10 +5,21 @@ import 'package:envoy/app/launch_surface.dart';
 import 'package:envoy/app/system_ui.dart';
 import 'package:envoy/theme/theme.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'shell_test_harness.dart';
+
 void main() {
+  testWidgets('app supplies its own ProviderScope at the root', (tester) async {
+    await tester.pumpWidget(const EnvoyApp(themeMode: ThemeMode.light));
+    await tester.pumpAndSettle();
+    expect(find.byType(AppLaunchSurface), findsOneWidget);
+    expect(find.text('Envoy'), findsOneWidget);
+  });
+
   testWidgets('app boots the launch surface in light and dark themes', (
     tester,
   ) async {
@@ -18,7 +29,14 @@ void main() {
     ];
 
     for (final (mode, colors, brightness) in cases) {
-      await tester.pumpWidget(EnvoyApp(themeMode: mode));
+      final ShellHarness harness = ShellHarness();
+      addTearDown(harness.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: harness.container,
+          child: EnvoyApp(themeMode: mode),
+        ),
+      );
       await tester.pumpAndSettle();
 
       expect(find.byType(AppLaunchSurface), findsOneWidget);
@@ -61,35 +79,53 @@ void main() {
     tester.platformDispatcher.textScaleFactorTestValue = 2;
 
     for (final size in <Size>[const Size(320, 568), const Size(1023, 1366)]) {
+      final ShellHarness harness = ShellHarness();
+      addTearDown(harness.dispose);
       tester.view.physicalSize = size;
-      await tester.pumpWidget(const EnvoyApp(themeMode: ThemeMode.light));
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: harness.container,
+          child: const EnvoyApp(themeMode: ThemeMode.light),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: 'target $size');
       expect(find.text('Envoy'), findsOneWidget);
     }
   });
 
-  testWidgets('registered future route resolves with decoded path parameters', (
-    tester,
-  ) async {
-    final router = AppRouter(
-      routes: <String, AppRouteWidgetBuilder>{
-        AppRoutes.ownerSessionPattern: (context, parameters) {
-          return Scaffold(
-            body: Center(child: Text('session ${parameters['id']}')),
-          );
+  testWidgets('a registered declared route resolves with decoded path '
+      'parameters', (tester) async {
+    final ShellHarness harness = ShellHarness();
+    addTearDown(harness.dispose);
+    await harness.initialize();
+    await harness.authenticate();
+    final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
+      return createEnvoyRouter(
+        ref: ref,
+        routes: <String, AppRouteWidgetBuilder>{
+          AppRoutes.ownerSessionPattern:
+              (BuildContext context, Map<String, String> parameters) {
+                return Scaffold(
+                  body: Center(child: Text('session ${parameters['id']}')),
+                );
+              },
         },
-      },
-    );
+      );
+    });
+    final GoRouter router = harness.container.read(routerProvider);
+    addTearDown(router.dispose);
 
     await tester.pumpWidget(
-      EnvoyApp(router: router, themeMode: ThemeMode.light),
+      UncontrolledProviderScope(
+        container: harness.container,
+        child: EnvoyApp(router: router, themeMode: ThemeMode.light),
+      ),
     );
     await tester.pumpAndSettle();
     expect(find.byType(AppLaunchSurface), findsOneWidget);
 
-    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
-    navigator.pushNamed(AppRoutes.ownerSession('session-42'));
+    router.go(AppRoutes.ownerSession('session-42'));
     await tester.pumpAndSettle();
 
     expect(find.text('session session-42'), findsOneWidget);

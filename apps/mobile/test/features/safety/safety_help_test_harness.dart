@@ -4,7 +4,9 @@ import 'dart:convert';
 import 'package:envoy/core/contracts/contracts.dart';
 import 'package:envoy/core/network/network.dart';
 import 'package:envoy/core/offline/offline.dart';
+import 'package:envoy/core/providers.dart';
 import 'package:envoy/features/safety/safety.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/network/fake_core_transport.dart';
 
@@ -45,12 +47,19 @@ class SafetyHelpHarness {
         accountSession: AccountSession.fromJson(sessionJson()),
       ),
     );
-    controller = SafetyHelpController(
-      coreClient: client,
-      connectivity: connectivity,
-      cache: this.cache,
-      supportContactOpener: useSupportOpener ? _openSupport : null,
+    container = ProviderContainer(
+      overrides: [
+        connectivityMonitorProvider.overrideWithValue(connectivity),
+        coreSessionManagerProvider.overrideWithValue(sessions),
+        coreServiceClientProvider.overrideWithValue(client),
+        offlineCacheProvider.overrideWithValue(this.cache),
+        safetyHelpControllerConfigProvider.overrideWithValue((
+          supportContactOpener: useSupportOpener ? _openSupport : null,
+          supportContactAddress: safetySupportAddress,
+        )),
+      ],
     );
+    controller = container.read(safetyHelpControllerProvider.notifier);
   }
 
   final ManualConnectivityMonitor connectivity;
@@ -58,6 +67,7 @@ class SafetyHelpHarness {
   final CoreSessionManager sessions = CoreSessionManager();
   late final FakeCoreTransport transport;
   late final CoreServiceClient client;
+  late final ProviderContainer container;
   late final SafetyHelpController controller;
 
   final List<String> supportCalls = <String>[];
@@ -84,7 +94,7 @@ class SafetyHelpHarness {
   bool unblockThrowsTransport = false;
 
   Future<void> dispose() async {
-    controller.dispose();
+    container.dispose();
     await connectivity.dispose();
     await sessions.dispose();
     await client.close();

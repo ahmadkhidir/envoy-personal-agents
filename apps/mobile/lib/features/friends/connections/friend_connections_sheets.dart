@@ -6,6 +6,8 @@
 /// closes only after the server confirms the change.
 library;
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/contracts/contracts.dart';
@@ -117,7 +119,7 @@ class FriendOverflowSheet extends StatelessWidget {
             if (offlineNotice != null) ...<Widget>[
               EnvoyNoticeBanner(
                 tone: EnvoyNoticeTone.neutral,
-                icon: Icons.cloud_off_outlined,
+                icon: LucideIcons.cloudOff,
                 message: offlineNotice!,
                 liveRegion: false,
               ),
@@ -126,7 +128,7 @@ class FriendOverflowSheet extends StatelessWidget {
             if (canRemoveFriend)
               tile(
                 key: const ValueKey<String>('friend-overflow-remove'),
-                icon: Icons.person_remove_outlined,
+                icon: LucideIcons.userMinus,
                 label: 'Remove friend',
                 helper: 'Stops future personal agent contact for this pair.',
                 action: FriendOverflowAction.removeFriend,
@@ -134,7 +136,7 @@ class FriendOverflowSheet extends StatelessWidget {
               ),
             tile(
               key: const ValueKey<String>('friend-overflow-block-withdraw'),
-              icon: Icons.pause_circle_outline_rounded,
+              icon: LucideIcons.circlePause,
               label: 'Block or withdraw consent',
               helper: 'Stops personal agent contact now or withdraws consent.',
               action: FriendOverflowAction.blockOrWithdraw,
@@ -142,7 +144,7 @@ class FriendOverflowSheet extends StatelessWidget {
             ),
             tile(
               key: const ValueKey<String>('friend-overflow-report'),
-              icon: Icons.flag_outlined,
+              icon: LucideIcons.flag,
               label: 'Report or block friend',
               helper: 'File a safety report or block this owner.',
               action: FriendOverflowAction.reportOrBlock,
@@ -164,30 +166,30 @@ class FriendOverflowSheet extends StatelessWidget {
 enum _BlockWithdrawAction { block, withdraw }
 
 /// Block or withdraw consent sheet (`FEAT-002`, `FEAT-011`).
-class BlockOrWithdrawSheet extends StatefulWidget {
+class BlockOrWithdrawSheet extends ConsumerStatefulWidget {
   const BlockOrWithdrawSheet({
     super.key,
-    required this.controller,
     required this.view,
   });
 
-  final FriendConnectionsController controller;
   final FriendshipView view;
 
   @override
-  State<BlockOrWithdrawSheet> createState() => _BlockOrWithdrawSheetState();
+  ConsumerState<BlockOrWithdrawSheet> createState() => _BlockOrWithdrawSheetState();
 }
 
-class _BlockOrWithdrawSheetState extends State<BlockOrWithdrawSheet> {
+class _BlockOrWithdrawSheetState extends ConsumerState<BlockOrWithdrawSheet> {
+  FriendConnectionsController get controller =>
+      ref.read(friendConnectionsControllerProvider.notifier);
   bool _isSubmitting = false;
   String? _errorMessage;
   _BlockWithdrawAction? _failedAction;
 
   bool get _offline =>
-      !widget.controller.canWrite(OfflineActionKind.safetyMutation);
+      !controller.canWrite(OfflineActionKind.safetyMutation);
 
   String get _disabledReason =>
-      widget.controller.writeBlockReason(OfflineActionKind.safetyMutation) ??
+      controller.writeBlockReason(OfflineActionKind.safetyMutation) ??
       "You're offline. Reconnect to change this connection.";
 
   Future<void> _run(_BlockWithdrawAction action) async {
@@ -207,10 +209,10 @@ class _BlockOrWithdrawSheetState extends State<BlockOrWithdrawSheet> {
       _failedAction = null;
     });
     final FriendActionResult result = switch (action) {
-      _BlockWithdrawAction.block => await widget.controller.blockFriendship(
+      _BlockWithdrawAction.block => await controller.blockFriendship(
         widget.view.friendship.id,
       ),
-      _BlockWithdrawAction.withdraw => await widget.controller.withdrawConsent(
+      _BlockWithdrawAction.withdraw => await controller.withdrawConsent(
         widget.view.friendship.id,
       ),
     };
@@ -235,9 +237,9 @@ class _BlockOrWithdrawSheetState extends State<BlockOrWithdrawSheet> {
     final typography = context.typography;
     final String name = widget.view.otherAccount.displayName;
 
-    return AnimatedBuilder(
-      animation: widget.controller,
-      builder: (BuildContext context, Widget? _) {
+    ref.watch(friendConnectionsControllerProvider);
+    return Builder(
+      builder: (BuildContext context) {
         final bool offline = _offline;
         return _SheetScaffold(
           title: 'Block or withdraw consent',
@@ -255,7 +257,7 @@ class _BlockOrWithdrawSheetState extends State<BlockOrWithdrawSheet> {
                 SizedBox(height: spacing.space4),
                 EnvoyNoticeBanner(
                   tone: EnvoyNoticeTone.neutral,
-                  icon: Icons.cloud_off_outlined,
+                  icon: LucideIcons.cloudOff,
                   message: _disabledReason,
                   liveRegion: false,
                 ),
@@ -264,7 +266,7 @@ class _BlockOrWithdrawSheetState extends State<BlockOrWithdrawSheet> {
                 SizedBox(height: spacing.space4),
                 EnvoyNoticeBanner(
                   tone: EnvoyNoticeTone.danger,
-                  icon: Icons.error_outline_rounded,
+                  icon: LucideIcons.circleAlert,
                   message: _errorMessage!,
                   actionLabel: _failedAction == null ? null : 'Try again',
                   onAction: _failedAction == null
@@ -309,21 +311,21 @@ class _BlockOrWithdrawSheetState extends State<BlockOrWithdrawSheet> {
 enum _ReportBlockAction { report, block }
 
 /// Report and block sheet (`FEAT-011`; `C-054`, `C-022`).
-class ReportAndBlockSheet extends StatefulWidget {
+class ReportAndBlockSheet extends ConsumerStatefulWidget {
   const ReportAndBlockSheet({
     super.key,
-    required this.controller,
     required this.view,
   });
 
-  final FriendConnectionsController controller;
   final FriendshipView view;
 
   @override
-  State<ReportAndBlockSheet> createState() => _ReportAndBlockSheetState();
+  ConsumerState<ReportAndBlockSheet> createState() => _ReportAndBlockSheetState();
 }
 
-class _ReportAndBlockSheetState extends State<ReportAndBlockSheet> {
+class _ReportAndBlockSheetState extends ConsumerState<ReportAndBlockSheet> {
+  FriendConnectionsController get controller =>
+      ref.read(friendConnectionsControllerProvider.notifier);
   late final TextEditingController _detailsField;
   ReportReasonChoice _reason = ReportReasonChoice.noReason;
   bool _isSubmitting = false;
@@ -331,10 +333,10 @@ class _ReportAndBlockSheetState extends State<ReportAndBlockSheet> {
   _ReportBlockAction? _failedAction;
 
   bool get _offline =>
-      !widget.controller.canWrite(OfflineActionKind.safetyMutation);
+      !controller.canWrite(OfflineActionKind.safetyMutation);
 
   String get _disabledReason =>
-      widget.controller.writeBlockReason(OfflineActionKind.safetyMutation) ??
+      controller.writeBlockReason(OfflineActionKind.safetyMutation) ??
       "You're offline. Reconnect to report or block.";
 
   @override
@@ -366,12 +368,12 @@ class _ReportAndBlockSheetState extends State<ReportAndBlockSheet> {
       _failedAction = null;
     });
     final FriendActionResult result = switch (action) {
-      _ReportBlockAction.report => await widget.controller.submitSafetyReport(
+      _ReportBlockAction.report => await controller.submitSafetyReport(
         widget.view,
         reason: _reason,
         description: _detailsField.text,
       ),
-      _ReportBlockAction.block => await widget.controller.blockFriendship(
+      _ReportBlockAction.block => await controller.blockFriendship(
         widget.view.friendship.id,
       ),
     };
@@ -398,9 +400,9 @@ class _ReportAndBlockSheetState extends State<ReportAndBlockSheet> {
     final typography = context.typography;
     final String name = widget.view.otherAccount.displayName;
 
-    return AnimatedBuilder(
-      animation: widget.controller,
-      builder: (BuildContext context, Widget? _) {
+    ref.watch(friendConnectionsControllerProvider);
+    return Builder(
+      builder: (BuildContext context) {
         final bool offline = _offline;
         return _SheetScaffold(
           title: 'Report or block $name',
@@ -418,7 +420,7 @@ class _ReportAndBlockSheetState extends State<ReportAndBlockSheet> {
                 SizedBox(height: spacing.space4),
                 EnvoyNoticeBanner(
                   tone: EnvoyNoticeTone.neutral,
-                  icon: Icons.cloud_off_outlined,
+                  icon: LucideIcons.cloudOff,
                   message: _disabledReason,
                   liveRegion: false,
                 ),
@@ -427,7 +429,7 @@ class _ReportAndBlockSheetState extends State<ReportAndBlockSheet> {
                 SizedBox(height: spacing.space4),
                 EnvoyNoticeBanner(
                   tone: EnvoyNoticeTone.danger,
-                  icon: Icons.error_outline_rounded,
+                  icon: LucideIcons.circleAlert,
                   message: _errorMessage!,
                   actionLabel: _failedAction == null ? null : 'Try again',
                   onAction: _failedAction == null
@@ -570,30 +572,30 @@ class _ReportAndBlockSheetState extends State<ReportAndBlockSheet> {
 /// `C-019` resolves the exact email again; the sheet asks for that email even
 /// when the screen remembers it from this session so the request never guesses
 /// an address from a display name.
-class ResendInviteSheet extends StatefulWidget {
+class ResendInviteSheet extends ConsumerStatefulWidget {
   const ResendInviteSheet({
     super.key,
-    required this.controller,
     required this.view,
   });
 
-  final FriendConnectionsController controller;
   final FriendshipView view;
 
   @override
-  State<ResendInviteSheet> createState() => _ResendInviteSheetState();
+  ConsumerState<ResendInviteSheet> createState() => _ResendInviteSheetState();
 }
 
-class _ResendInviteSheetState extends State<ResendInviteSheet> {
+class _ResendInviteSheetState extends ConsumerState<ResendInviteSheet> {
+  FriendConnectionsController get controller =>
+      ref.read(friendConnectionsControllerProvider.notifier);
   late final TextEditingController _emailField;
   bool _isSubmitting = false;
   String? _errorMessage;
 
   bool get _offline =>
-      !widget.controller.canWrite(OfflineActionKind.ordinaryServerMutation);
+      !controller.canWrite(OfflineActionKind.ordinaryServerMutation);
 
   String get _disabledReason =>
-      widget.controller.writeBlockReason(
+      controller.writeBlockReason(
         OfflineActionKind.ordinaryServerMutation,
       ) ??
       "You're offline. Reconnect to resend this invitation.";
@@ -603,7 +605,7 @@ class _ResendInviteSheetState extends State<ResendInviteSheet> {
     super.initState();
     _emailField = TextEditingController(
       text:
-          widget.controller.rememberedInviteEmail(widget.view.friendship.id) ??
+          controller.rememberedInviteEmail(widget.view.friendship.id) ??
           '',
     );
   }
@@ -626,7 +628,7 @@ class _ResendInviteSheetState extends State<ResendInviteSheet> {
       _isSubmitting = true;
       _errorMessage = null;
     });
-    final FriendActionResult result = await widget.controller.resendInvitation(
+    final FriendActionResult result = await controller.resendInvitation(
       widget.view.friendship.id,
       _emailField.text,
     );
@@ -652,9 +654,9 @@ class _ResendInviteSheetState extends State<ResendInviteSheet> {
     final typography = context.typography;
     final String name = widget.view.otherAccount.displayName;
 
-    return AnimatedBuilder(
-      animation: widget.controller,
-      builder: (BuildContext context, Widget? _) {
+    ref.watch(friendConnectionsControllerProvider);
+    return Builder(
+      builder: (BuildContext context) {
         final bool offline = _offline;
         return _SheetScaffold(
           title: 'Resend invitation',
@@ -671,7 +673,7 @@ class _ResendInviteSheetState extends State<ResendInviteSheet> {
                 SizedBox(height: spacing.space4),
                 EnvoyNoticeBanner(
                   tone: EnvoyNoticeTone.neutral,
-                  icon: Icons.cloud_off_outlined,
+                  icon: LucideIcons.cloudOff,
                   message: _disabledReason,
                   liveRegion: false,
                 ),
@@ -680,7 +682,7 @@ class _ResendInviteSheetState extends State<ResendInviteSheet> {
                 SizedBox(height: spacing.space4),
                 EnvoyNoticeBanner(
                   tone: EnvoyNoticeTone.danger,
-                  icon: Icons.error_outline_rounded,
+                  icon: LucideIcons.circleAlert,
                   message: _errorMessage!,
                   actionLabel: 'Try again',
                   onAction: _submit,
@@ -837,7 +839,7 @@ class _SheetPrimaryButton extends StatelessWidget {
                   )
                 else
                   Icon(
-                    Icons.hourglass_empty_rounded,
+                    LucideIcons.hourglass,
                     size: sizing.iconSm,
                     color: foreground,
                   ),

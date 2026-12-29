@@ -3,7 +3,9 @@ import 'dart:convert';
 import 'package:envoy/core/contracts/contracts.dart' show Platform;
 import 'package:envoy/core/network/network.dart';
 import 'package:envoy/core/offline/offline.dart';
+import 'package:envoy/core/providers.dart';
 import 'package:envoy/features/notifications/notifications.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/network/fake_core_transport.dart';
 import '../../core/push/fake_push_gateway.dart';
@@ -124,16 +126,22 @@ class NotificationsHarness {
       sessionManager: sessions,
       correlationIdGenerator: () => 'corr-notifications-test',
     );
-    controller = NotificationsController(
-      coreClient: client,
-      pushGateway: this.push,
-      platform: Platform.ios,
-      connectivity: connectivity,
-      cache: cache,
-      onUnreadCountChanged: (int count) => unreadCounts.add(count),
-      pageSize: pageSize,
-      now: () => now,
+    container = ProviderContainer(
+      overrides: [
+        pushGatewayProvider.overrideWithValue(this.push),
+        connectivityMonitorProvider.overrideWithValue(connectivity),
+        coreSessionManagerProvider.overrideWithValue(sessions),
+        coreServiceClientProvider.overrideWithValue(client),
+        offlineCacheProvider.overrideWithValue(cache),
+        notificationsControllerConfigProvider.overrideWithValue((
+          platform: Platform.ios,
+          onUnreadCountChanged: (int count) => unreadCounts.add(count),
+          pageSize: pageSize,
+          now: () => now,
+        )),
+      ],
     );
+    controller = container.read(notificationsControllerProvider.notifier);
   }
 
   final FakePushGateway push;
@@ -144,6 +152,7 @@ class NotificationsHarness {
   DateTime now;
   late final FakeCoreTransport transport;
   late final CoreServiceClient client;
+  late final ProviderContainer container;
   late final NotificationsController controller;
 
   Future<void> settle() async {
@@ -153,7 +162,7 @@ class NotificationsHarness {
   }
 
   Future<void> dispose() async {
-    controller.dispose();
+    container.dispose();
     await push.dispose();
     await connectivity.dispose();
     await sessions.dispose();

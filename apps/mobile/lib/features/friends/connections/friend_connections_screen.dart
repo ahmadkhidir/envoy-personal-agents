@@ -11,12 +11,14 @@ library;
 
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_routes.dart';
+import '../../../app/app_navigation.dart';
 import '../../../app/app_shell.dart';
 import '../../../app/app_shell_controller.dart';
-import '../../../app/app_shell_gate.dart';
 import '../../../core/contracts/contracts.dart';
 import '../../../core/offline/offline.dart';
 import '../../../theme/theme.dart';
@@ -49,33 +51,32 @@ String friendGroupDeleteMessage(
 }
 
 /// Screen 4: Friend Connections (`/friends`).
-class FriendConnectionsScreen extends StatefulWidget {
+class FriendConnectionsScreen extends ConsumerStatefulWidget {
   const FriendConnectionsScreen({
     super.key,
-    required this.controller,
     this.onOpenSafetyHelp,
   });
-
-  final FriendConnectionsController controller;
 
   /// Navigation boundary to Safety & Help. When omitted the screen opens the
   /// declared `/safety` route.
   final VoidCallback? onOpenSafetyHelp;
 
   @override
-  State<FriendConnectionsScreen> createState() =>
+  ConsumerState<FriendConnectionsScreen> createState() =>
       _FriendConnectionsScreenState();
 }
 
-class _FriendConnectionsScreenState extends State<FriendConnectionsScreen>
+class _FriendConnectionsScreenState
+    extends ConsumerState<FriendConnectionsScreen>
     with SingleTickerProviderStateMixin {
+  FriendConnectionsController get _controller =>
+      ref.read(friendConnectionsControllerProvider.notifier);
+  Object? _lastController;
   late final TabController _tabController;
   late final TextEditingController _inviteField;
   late final TextEditingController _groupNameField;
   final FocusNode _inviteFocus = FocusNode();
   bool _drainScheduled = false;
-
-  FriendConnectionsController get _controller => widget.controller;
 
   @override
   void initState() {
@@ -87,25 +88,10 @@ class _FriendConnectionsScreenState extends State<FriendConnectionsScreen>
     );
     _inviteField = TextEditingController(text: _controller.inviteEmail);
     _groupNameField = TextEditingController(text: _controller.groupNameDraft);
-    _controller.addListener(_onControllerChanged);
-    unawaited(_controller.initialize());
-  }
-
-  @override
-  void didUpdateWidget(FriendConnectionsScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.controller != widget.controller) {
-      oldWidget.controller.removeListener(_onControllerChanged);
-      widget.controller.addListener(_onControllerChanged);
-      _syncFields();
-      _syncTab();
-      unawaited(widget.controller.initialize());
-    }
   }
 
   @override
   void dispose() {
-    _controller.removeListener(_onControllerChanged);
     _tabController.dispose();
     _inviteField.dispose();
     _groupNameField.dispose();
@@ -119,7 +105,6 @@ class _FriendConnectionsScreenState extends State<FriendConnectionsScreen>
     }
     _syncFields();
     _syncTab();
-    setState(() {});
     _scheduleDrainFeedback();
   }
 
@@ -193,7 +178,7 @@ class _FriendConnectionsScreenState extends State<FriendConnectionsScreen>
       callback();
       return;
     }
-    unawaited(Navigator.of(context).pushNamed(AppRoutes.safetyHelp));
+    unawaited(appPush<void>(context, AppRoutes.safetyHelp));
   }
 
   FriendshipView _currentView(FriendshipView fallback) {
@@ -226,7 +211,6 @@ class _FriendConnectionsScreenState extends State<FriendConnectionsScreen>
         await showFriendSheet<bool>(
           context,
           BlockOrWithdrawSheet(
-            controller: _controller,
             view: _currentView(current),
           ),
         );
@@ -234,7 +218,6 @@ class _FriendConnectionsScreenState extends State<FriendConnectionsScreen>
         await showFriendSheet<bool>(
           context,
           ReportAndBlockSheet(
-            controller: _controller,
             view: _currentView(current),
           ),
         );
@@ -274,7 +257,7 @@ class _FriendConnectionsScreenState extends State<FriendConnectionsScreen>
   Future<void> _openResendSheet(FriendshipView view) async {
     await showFriendSheet<bool>(
       context,
-      ResendInviteSheet(controller: _controller, view: _currentView(view)),
+      ResendInviteSheet(view: _currentView(view)),
     );
   }
 
@@ -323,11 +306,29 @@ class _FriendConnectionsScreenState extends State<FriendConnectionsScreen>
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(friendConnectionsControllerProvider);
+    final friendConnectionsController = ref.read(friendConnectionsControllerProvider.notifier);
+    if (!identical(friendConnectionsController, _lastController)) {
+      _lastController = friendConnectionsController;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) {
+          return;
+        }
+        _syncFields();
+        _syncTab();
+        _controller.initialize().ignore();
+      });
+    }
+    ref.listen<int>(
+      friendConnectionsControllerProvider,
+      (int? previous, int next) => _onControllerChanged(),
+    );
     final Widget content = _buildBody(context);
-    final AppShellController? shell = AppShellScope.maybeOf(context);
+    final AppShellController? shell = ref.watch(
+      activeAppShellControllerProvider,
+    );
     if (shell != null) {
       return AppShell(
-        controller: shell,
         selectedDestination: EnvoyShellDestination.friends,
         title: 'Friend Connections',
         child: content,
@@ -401,7 +402,7 @@ class _FriendConnectionsScreenState extends State<FriendConnectionsScreen>
       notices.add(
         EnvoyNoticeBanner(
           tone: EnvoyNoticeTone.neutral,
-          icon: Icons.cloud_off_outlined,
+          icon: LucideIcons.cloudOff,
           title: "You're offline",
           message: _controller.hasLoaded
               ? 'Showing saved friendships. Reconnect to invite, change '
@@ -414,7 +415,7 @@ class _FriendConnectionsScreenState extends State<FriendConnectionsScreen>
       notices.add(
         const EnvoyNoticeBanner(
           tone: EnvoyNoticeTone.info,
-          icon: Icons.sync_rounded,
+          icon: LucideIcons.refreshCw,
           message: 'Refreshing your connections before changes can be saved.',
           liveRegion: false,
         ),
@@ -424,7 +425,7 @@ class _FriendConnectionsScreenState extends State<FriendConnectionsScreen>
       notices.add(
         EnvoyNoticeBanner(
           tone: EnvoyNoticeTone.danger,
-          icon: Icons.error_outline_rounded,
+          icon: LucideIcons.circleAlert,
           title: "Couldn't refresh your connections",
           message: _controller.loadError!,
           actionLabel: _controller.isReconciling ? null : 'Try again',
@@ -438,7 +439,7 @@ class _FriendConnectionsScreenState extends State<FriendConnectionsScreen>
       notices.add(
         EnvoyNoticeBanner(
           tone: EnvoyNoticeTone.danger,
-          icon: Icons.error_outline_rounded,
+          icon: LucideIcons.circleAlert,
           message: _controller.inlineError!,
           actionLabel: _controller.canRetryInlineError ? 'Try again' : null,
           onAction: _controller.canRetryInlineError
@@ -496,8 +497,8 @@ class _FriendConnectionsScreenState extends State<FriendConnectionsScreen>
                   children: <Widget>[
                     Icon(
                       _controller.isInviteComposerOpen
-                          ? Icons.expand_less_rounded
-                          : Icons.person_add_alt_1_outlined,
+                          ? LucideIcons.chevronUp
+                          : LucideIcons.userPlus,
                       size: sizing.iconSm,
                     ),
                     SizedBox(width: spacing.space2),
@@ -532,7 +533,7 @@ class _FriendConnectionsScreenState extends State<FriendConnectionsScreen>
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
                     Icon(
-                      Icons.health_and_safety_outlined,
+                      LucideIcons.heartPulse,
                       size: sizing.iconSm,
                       color: colors.lagoon700,
                     ),
@@ -589,7 +590,7 @@ class _FriendConnectionsScreenState extends State<FriendConnectionsScreen>
             SizedBox(height: spacing.space3),
             const EnvoyNoticeBanner(
               tone: EnvoyNoticeTone.neutral,
-              icon: Icons.cloud_off_outlined,
+              icon: LucideIcons.cloudOff,
               message:
                   "You're offline. You can type the email now, then send the "
                   'invitation after you reconnect.',
@@ -643,7 +644,7 @@ class _FriendConnectionsScreenState extends State<FriendConnectionsScreen>
             SizedBox(height: spacing.space3),
             EnvoyNoticeBanner(
               tone: EnvoyNoticeTone.danger,
-              icon: Icons.error_outline_rounded,
+              icon: LucideIcons.circleAlert,
               message: inviteError,
               actionLabel: _controller.inviteRetryAvailable && !offline
                   ? 'Try again'
@@ -721,7 +722,7 @@ class _FriendConnectionsScreenState extends State<FriendConnectionsScreen>
     final int count = _controller.sentPendingCount;
     return EnvoyNoticeBanner(
       tone: EnvoyNoticeTone.info,
-      icon: Icons.hourglass_empty_rounded,
+      icon: LucideIcons.hourglass,
       title: 'Consent pending',
       message: count == 1
           ? '1 invitation is waiting for the other owner to consent before '
@@ -824,7 +825,7 @@ class _FriendConnectionsScreenState extends State<FriendConnectionsScreen>
         children: <Widget>[
           ExcludeSemantics(
             child: Icon(
-              Icons.inbox_outlined,
+              LucideIcons.inbox,
               size: sizing.iconLg,
               color: colors.lagoon700,
             ),
@@ -898,7 +899,7 @@ class _FriendConnectionsScreenState extends State<FriendConnectionsScreen>
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
                   Icon(
-                    Icons.group_add_outlined,
+                    LucideIcons.userPlus,
                     size: sizing.iconSm,
                     color: offline ? colors.neutral500 : colors.lagoon700,
                   ),
@@ -953,7 +954,7 @@ class _FriendConnectionsScreenState extends State<FriendConnectionsScreen>
         children: <Widget>[
           ExcludeSemantics(
             child: Icon(
-              Icons.folder_shared_outlined,
+              LucideIcons.folderSymlink,
               size: sizing.iconLg,
               color: colors.lagoon700,
             ),
@@ -1012,7 +1013,7 @@ class _FriendConnectionsScreenState extends State<FriendConnectionsScreen>
               SizedBox(height: spacing.space3),
               const EnvoyNoticeBanner(
                 tone: EnvoyNoticeTone.neutral,
-                icon: Icons.cloud_off_outlined,
+                icon: LucideIcons.cloudOff,
                 message: "You're offline. Reconnect to save changes to friend groups.",
                 liveRegion: false,
               ),
@@ -1021,7 +1022,7 @@ class _FriendConnectionsScreenState extends State<FriendConnectionsScreen>
               SizedBox(height: spacing.space3),
               EnvoyNoticeBanner(
                 tone: EnvoyNoticeTone.danger,
-                icon: Icons.error_outline_rounded,
+                icon: LucideIcons.circleAlert,
                 message: _controller.groupError!,
                 actionLabel: _controller.groupRetryAvailable && !offline
                     ? 'Try again'
@@ -1311,7 +1312,7 @@ class _FriendshipCard extends StatelessWidget {
                   tooltip: 'Actions for $name',
                   onPressed: busy ? null : onOpenOverflow,
                   icon: Icon(
-                    Icons.more_horiz_rounded,
+                    LucideIcons.ellipsis,
                     color: busy ? colors.neutral500 : colors.neutral700,
                   ),
                   constraints: BoxConstraints(
@@ -1442,7 +1443,7 @@ class _FriendshipCard extends StatelessWidget {
                   children: <Widget>[
                     ExcludeSemantics(
                       child: Icon(
-                        Icons.hourglass_empty_rounded,
+                        LucideIcons.hourglass,
                         size: sizing.iconSm,
                         color: colors.warning900,
                       ),
@@ -1540,7 +1541,7 @@ class _FriendshipCard extends StatelessWidget {
       case FriendshipStatus.active:
         return (
           label: 'Active — both consented',
-          icon: Icons.check_circle_outline_rounded,
+          icon: LucideIcons.circleCheck,
           background: colors.success100,
           foreground: colors.success900,
         );
@@ -1548,28 +1549,28 @@ class _FriendshipCard extends StatelessWidget {
         if (controller.isReceivedPending(view)) {
           return (
             label: 'Awaiting your response',
-            icon: Icons.mark_email_unread_outlined,
+            icon: LucideIcons.mailX,
             background: colors.lagoon100,
             foreground: colors.lagoon900,
           );
         }
         return (
           label: 'Waiting for ${view.otherAccount.displayName}',
-          icon: Icons.hourglass_empty_rounded,
+          icon: LucideIcons.hourglass,
           background: colors.warning100,
           foreground: colors.warning900,
         );
       case FriendshipStatus.blocked:
         return (
           label: blockedByMe ? 'Blocked by you' : 'Blocked',
-          icon: Icons.block_rounded,
+          icon: LucideIcons.ban,
           background: colors.danger100,
           foreground: colors.danger900,
         );
       case FriendshipStatus.withdrawn:
         return (
           label: 'Withdrawn',
-          icon: Icons.link_off_rounded,
+          icon: LucideIcons.link2Off,
           background: colors.neutral300,
           foreground: colors.textPrimary,
         );
@@ -1712,7 +1713,7 @@ class _ActionButton extends StatelessWidget {
                   )
                 else
                   Icon(
-                    Icons.hourglass_empty_rounded,
+                    LucideIcons.hourglass,
                     size: sizing.iconSm,
                     color: colors.lagoon100,
                   ),

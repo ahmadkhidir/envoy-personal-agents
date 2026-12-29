@@ -14,13 +14,39 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart' show ValueChanged;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/contracts/contracts.dart';
 import '../../../core/network/network.dart';
 import '../../../core/offline/offline.dart';
+import '../../../core/providers.dart';
 import '../../../core/push/push.dart';
+import '../../../core/state/envoy_notifier.dart';
 import 'notification_destination.dart';
+
+/// Per-screen configuration for the Notifications controller.
+typedef NotificationsControllerConfig = ({
+  Platform platform,
+  ValueChanged<int>? onUnreadCountChanged,
+  int pageSize,
+  DateTime Function()? now,
+});
+
+final notificationsControllerConfigProvider =
+    Provider<NotificationsControllerConfig>((ref) {
+      return (
+        platform: Platform.ios,
+        onUnreadCountChanged: null,
+        pageSize: NotificationsController.defaultPageSize,
+        now: null,
+      );
+    });
+
+final notificationsControllerProvider =
+    NotifierProvider<NotificationsController, int>(
+      NotificationsController.new,
+    );
 
 /// Initial list load state for Screen 12.
 enum NotificationsLoadState { idle, loading, ready, error }
@@ -64,22 +90,47 @@ class NotificationOpenOutcome {
 }
 
 /// Drives every Screen 12 state without navigation or widgets.
-class NotificationsController extends ChangeNotifier {
-  NotificationsController({
-    required this.coreClient,
-    required this.pushGateway,
-    required this.platform,
-    ConnectivityMonitor? connectivity,
-    this.cache,
-    this.onUnreadCountChanged,
-    this.pageSize = defaultPageSize,
-    DateTime Function()? now,
-  }) : _pushCoordinator = PushRegistrationCoordinator(
-         pushGateway: pushGateway,
-         client: coreClient,
-       ),
-       _now = now ?? DateTime.now,
-       _isOffline = connectivity?.current == ConnectionStatus.offline {
+class NotificationsController extends EnvoyNotifier {
+  static const int defaultPageSize = 20;
+
+  late final CoreServiceClient coreClient;
+  late final PushGateway pushGateway;
+  late final Platform platform;
+  late final int pageSize;
+  late final ValueChanged<int>? onUnreadCountChanged;
+
+  late final PushRegistrationCoordinator _pushCoordinator;
+  late final OfflineCache? cache;
+  late final DateTime Function() _now;
+
+  StreamSubscription<ConnectionStatus>? _connectivitySubscription;
+  bool _disposed = false;
+  bool _initialized = false;
+  late bool _isOffline;
+
+  @override
+  int build() {
+    final int revision = super.build();
+    _disposed = false;
+    _initialized = false;
+    final NotificationsControllerConfig config = ref.watch(
+      notificationsControllerConfigProvider,
+    );
+    coreClient = ref.watch(coreServiceClientProvider);
+    pushGateway = ref.watch(pushGatewayProvider);
+    final ConnectivityMonitor connectivity = ref.watch(
+      connectivityMonitorProvider,
+    );
+    platform = config.platform;
+    onUnreadCountChanged = config.onUnreadCountChanged;
+    pageSize = config.pageSize;
+    cache = ref.watch(offlineCacheProvider);
+    _now = config.now ?? DateTime.now;
+    _isOffline = connectivity.current == ConnectionStatus.offline;
+    _pushCoordinator = PushRegistrationCoordinator(
+      pushGateway: pushGateway,
+      client: coreClient,
+    );
     if (pageSize < 1) {
       throw ArgumentError.value(
         pageSize,
@@ -87,27 +138,16 @@ class NotificationsController extends ChangeNotifier {
         'Must be at least 1 (C-050 limit).',
       );
     }
-    _connectivitySubscription = connectivity?.changes.listen(
+    _connectivitySubscription = connectivity.changes.listen(
       _onConnectivityChanged,
     );
+    ref.onDispose(() {
+      _disposed = true;
+      markDisposed();
+      unawaited(_connectivitySubscription?.cancel());
+    });
+    return revision;
   }
-
-  static const int defaultPageSize = 20;
-
-  final CoreServiceClient coreClient;
-  final PushGateway pushGateway;
-  final Platform platform;
-  final int pageSize;
-  final ValueChanged<int>? onUnreadCountChanged;
-
-  final PushRegistrationCoordinator _pushCoordinator;
-  final OfflineCache? cache;
-  final DateTime Function() _now;
-
-  StreamSubscription<ConnectionStatus>? _connectivitySubscription;
-  bool _disposed = false;
-  bool _initialized = false;
-  bool _isOffline;
 
   NotificationsLoadState _loadState = NotificationsLoadState.idle;
   NotificationFilter _filter = NotificationFilter.all;
@@ -868,14 +908,7 @@ class NotificationsController extends ChangeNotifier {
 
   void _notify() {
     if (!_disposed) {
-      notifyListeners();
+      notifyChanged();
     }
-  }
-
-  @override
-  void dispose() {
-    _disposed = true;
-    unawaited(_connectivitySubscription?.cancel());
-    super.dispose();
   }
 }

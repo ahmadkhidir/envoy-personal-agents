@@ -4,7 +4,9 @@ import 'dart:convert';
 import 'package:envoy/core/contracts/contracts.dart';
 import 'package:envoy/core/network/network.dart';
 import 'package:envoy/core/offline/offline.dart';
+import 'package:envoy/core/providers.dart';
 import 'package:envoy/features/friends/connections/friends_connections.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/fake_core_transport.dart';
 
@@ -51,12 +53,18 @@ class FriendConnectionsHarness {
       sessionManager: sessions,
       correlationIdGenerator: () => 'corr-friends-test',
     );
-    controller = FriendConnectionsController(
-      coreClient: client,
-      connectivity: connectivity,
-      offlineCache: offlineCache,
-      scopedPolicyLoader: scopedPolicyLoader,
+    container = ProviderContainer(
+      overrides: [
+        coreSessionManagerProvider.overrideWithValue(sessions),
+        coreServiceClientProvider.overrideWithValue(client),
+        connectivityMonitorProvider.overrideWithValue(connectivity),
+        offlineCacheProvider.overrideWithValue(offlineCache),
+        friendConnectionsControllerConfigProvider.overrideWithValue((
+          scopedPolicyLoader: scopedPolicyLoader,
+        )),
+      ],
     );
+    controller = container.read(friendConnectionsControllerProvider.notifier);
   }
 
   static final DateTime _sessionTime = DateTime.utc(2026, 12, 29);
@@ -66,6 +74,7 @@ class FriendConnectionsHarness {
   final FakeCoreTransport transport = FakeCoreTransport();
   final CoreSessionManager sessions = CoreSessionManager();
   late final CoreServiceClient client;
+  late final ProviderContainer container;
   late final FriendConnectionsController controller;
 
   /// Queues the two reads Screen 4 performs during initial load.
@@ -87,7 +96,7 @@ class FriendConnectionsHarness {
   }
 
   Future<void> dispose() async {
-    controller.dispose();
+    container.dispose();
     await connectivity.dispose();
     await sessions.dispose();
     await client.close();

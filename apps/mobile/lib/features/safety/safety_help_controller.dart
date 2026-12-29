@@ -12,13 +12,32 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/contracts/contracts.dart';
 import '../../../core/network/network.dart';
 import '../../../core/offline/offline.dart';
+import '../../../core/providers.dart';
+import '../../../core/state/envoy_notifier.dart';
 import 'safety_help_resources.dart';
+
+/// Per-screen configuration for the Safety & Help controller.
+typedef SafetyHelpControllerConfig = ({
+  SafetySupportContactOpener? supportContactOpener,
+  String supportContactAddress,
+});
+
+final safetyHelpControllerConfigProvider =
+    Provider<SafetyHelpControllerConfig>((ref) {
+      return (
+        supportContactOpener: null,
+        supportContactAddress: safetySupportAddress,
+      );
+    });
+
+final safetyHelpControllerProvider =
+    NotifierProvider<SafetyHelpController, int>(SafetyHelpController.new);
 
 /// Load state for one independent Screen 16 read region.
 enum SafetyHelpListState { idle, loading, ready, error }
@@ -29,34 +48,49 @@ typedef SafetySupportContactOpener = Future<void> Function(
 );
 
 /// Drives every Screen 16 state without navigation or widgets.
-class SafetyHelpController extends ChangeNotifier {
-  SafetyHelpController({
-    required this.coreClient,
-    ConnectivityMonitor? connectivity,
-    this.cache,
-    this.supportContactOpener,
-    this.supportContactAddress = safetySupportAddress,
-  }) : _isOffline = connectivity?.current == ConnectionStatus.offline {
-    _connectivitySubscription = connectivity?.changes.listen(
-      _onConnectivityChanged,
-    );
-  }
-
+class SafetyHelpController extends EnvoyNotifier {
   /// Display-only cache keys owned by Screen 16.
   static const String blockedCacheKey = 'safety.blockedOwners';
   static const String reportsCacheKey = 'safety.reportHistory';
   static const String localeCacheKey = 'safety.accountLocale';
 
-  final CoreServiceClient coreClient;
-  final OfflineCache? cache;
-  final SafetySupportContactOpener? supportContactOpener;
-  final String supportContactAddress;
+  late final CoreServiceClient coreClient;
+  late final OfflineCache? cache;
+  late final SafetySupportContactOpener? supportContactOpener;
+  late final String supportContactAddress;
 
   StreamSubscription<ConnectionStatus>? _connectivitySubscription;
   bool _disposed = false;
   bool _initialized = false;
-  bool _isOffline;
+  late bool _isOffline;
   bool _isReconciling = false;
+
+  @override
+  int build() {
+    final int revision = super.build();
+    _disposed = false;
+    _initialized = false;
+    final SafetyHelpControllerConfig config = ref.watch(
+      safetyHelpControllerConfigProvider,
+    );
+    coreClient = ref.watch(coreServiceClientProvider);
+    cache = ref.watch(offlineCacheProvider);
+    supportContactOpener = config.supportContactOpener;
+    supportContactAddress = config.supportContactAddress;
+    final ConnectivityMonitor connectivity = ref.watch(
+      connectivityMonitorProvider,
+    );
+    _isOffline = connectivity.current == ConnectionStatus.offline;
+    _connectivitySubscription = connectivity.changes.listen(
+      _onConnectivityChanged,
+    );
+    ref.onDispose(() {
+      _disposed = true;
+      markDisposed();
+      unawaited(_connectivitySubscription?.cancel());
+    });
+    return revision;
+  }
 
   Future<void>? _blockedInFlight;
   Future<void>? _reportsInFlight;
@@ -759,15 +793,8 @@ class SafetyHelpController extends ChangeNotifier {
 
   void _notify() {
     if (!_disposed) {
-      notifyListeners();
+      notifyChanged();
     }
-  }
-
-  @override
-  void dispose() {
-    _disposed = true;
-    unawaited(_connectivitySubscription?.cancel());
-    super.dispose();
   }
 
   static const String _connectionMessage =

@@ -1,8 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_routes.dart';
+import '../../../app/app_navigation.dart';
 import '../../../core/contracts/contracts.dart';
 import '../../../theme/theme.dart';
 import '../../../widgets/notice_banner.dart';
@@ -15,15 +18,12 @@ import 'sign_up_controller.dart';
 /// the sign-up form; the form owns the first view. Navigation is injected
 /// through callbacks; when omitted, the screen opens the declared routes from
 /// `docs/Envoy/screens.md`.
-class SignUpScreen extends StatefulWidget {
+class SignUpScreen extends ConsumerStatefulWidget {
   const SignUpScreen({
     super.key,
-    required this.controller,
     this.onBackToSignIn,
     this.onAccountCreated,
   });
-
-  final SignUpController controller;
   final VoidCallback? onBackToSignIn;
 
   /// Called when account creation and personal agent provisioning complete;
@@ -31,11 +31,14 @@ class SignUpScreen extends StatefulWidget {
   final VoidCallback? onAccountCreated;
 
   @override
-  State<SignUpScreen> createState() => _SignUpScreenState();
+  ConsumerState<SignUpScreen> createState() => _SignUpScreenState();
 }
 
-class _SignUpScreenState extends State<SignUpScreen>
+class _SignUpScreenState extends ConsumerState<SignUpScreen>
     with WidgetsBindingObserver {
+  SignUpController get _controller =>
+      ref.read(signUpControllerProvider.notifier);
+  Object? _lastController;
   late final TextEditingController _emailField;
   late final TextEditingController _passwordField;
   late final TextEditingController _displayNameField;
@@ -49,41 +52,25 @@ class _SignUpScreenState extends State<SignUpScreen>
   @override
   void initState() {
     super.initState();
-    _emailField = TextEditingController(text: widget.controller.email);
-    _passwordField = TextEditingController(text: widget.controller.password);
+    _emailField = TextEditingController(text: _controller.email);
+    _passwordField = TextEditingController(text: _controller.password);
     _displayNameField = TextEditingController(
-      text: widget.controller.displayName,
+      text: _controller.displayName,
     );
-    _localeField = TextEditingController(text: widget.controller.locale);
+    _localeField = TextEditingController(text: _controller.locale);
     WidgetsBinding.instance.addObserver(this);
-    widget.controller.addListener(_onControllerChanged);
-    unawaited(widget.controller.initialize());
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleCompletion());
-  }
-
-  @override
-  void didUpdateWidget(SignUpScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.controller != widget.controller) {
-      oldWidget.controller.removeListener(_onControllerChanged);
-      widget.controller.addListener(_onControllerChanged);
-      _syncFields();
-      _stopCooldownTimer();
-      _completionHandled = false;
-      unawaited(widget.controller.initialize());
-      WidgetsBinding.instance.addPostFrameCallback((_) => _handleCompletion());
-    }
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      unawaited(widget.controller.refreshVerificationStatus());
+      unawaited(_controller.refreshVerificationStatus());
     }
   }
 
   void _syncFields() {
-    final SignUpController controller = widget.controller;
+    final SignUpController controller = _controller;
     _setFieldText(_emailField, controller.email);
     _setFieldText(_passwordField, controller.password);
     _setFieldText(_displayNameField, controller.displayName);
@@ -109,7 +96,7 @@ class _SignUpScreenState extends State<SignUpScreen>
     if (!mounted) {
       return;
     }
-    final bool throttled = widget.controller.isResendThrottled;
+    final bool throttled = _controller.isResendThrottled;
     if (!throttled) {
       _stopCooldownTimer();
       return;
@@ -119,13 +106,13 @@ class _SignUpScreenState extends State<SignUpScreen>
     }
     final EnvoyMotion motion = Theme.of(context).extension<EnvoyMotion>()!;
     final Duration tick = motion.standard * 5;
-    _lastCooldownSeconds = widget.controller.resendCooldownSeconds;
+    _lastCooldownSeconds = _controller.resendCooldownSeconds;
     _cooldownTimer = Timer.periodic(tick, (Timer timer) {
       if (!mounted) {
         timer.cancel();
         return;
       }
-      final int seconds = widget.controller.resendCooldownSeconds;
+      final int seconds = _controller.resendCooldownSeconds;
       if (seconds == 0) {
         timer.cancel();
         _cooldownTimer = null;
@@ -148,7 +135,7 @@ class _SignUpScreenState extends State<SignUpScreen>
   void _handleCompletion() {
     if (!mounted ||
         _completionHandled ||
-        widget.controller.completion == null) {
+        _controller.completion == null) {
       return;
     }
     _completionHandled = true;
@@ -161,10 +148,7 @@ class _SignUpScreenState extends State<SignUpScreen>
         callback();
         return;
       }
-      Navigator.of(context).pushNamedAndRemoveUntil(
-        AppRoutes.onboarding,
-        (Route<dynamic> route) => false,
-      );
+      appGo(context, AppRoutes.onboarding);
     });
   }
 
@@ -174,12 +158,11 @@ class _SignUpScreenState extends State<SignUpScreen>
       callback();
       return;
     }
-    final NavigatorState navigator = Navigator.of(context);
-    if (navigator.canPop()) {
-      navigator.pop();
+    if (Navigator.of(context).canPop()) {
+      appPop(context);
       return;
     }
-    unawaited(navigator.pushReplacementNamed(AppRoutes.signIn));
+    appGo(context, AppRoutes.signIn);
   }
 
   Future<void> _openLegalDocument(LegalDocumentType type) async {
@@ -187,22 +170,21 @@ class _SignUpScreenState extends State<SignUpScreen>
       return;
     }
     _legalDialogOpen = true;
-    unawaited(widget.controller.loadLegalDocumentForModal(type));
+    unawaited(_controller.loadLegalDocumentForModal(type));
     await showDialog<void>(
       context: context,
       builder: (BuildContext context) {
-        return _LegalDocumentModal(controller: widget.controller);
+        return const _LegalDocumentModal();
       },
     );
     _legalDialogOpen = false;
-    widget.controller.clearLegalDocumentModal();
+    _controller.clearLegalDocumentModal();
   }
 
   @override
   void dispose() {
     _stopCooldownTimer();
     WidgetsBinding.instance.removeObserver(this);
-    widget.controller.removeListener(_onControllerChanged);
     _emailField.dispose();
     _passwordField.dispose();
     _displayNameField.dispose();
@@ -212,6 +194,25 @@ class _SignUpScreenState extends State<SignUpScreen>
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(signUpControllerProvider);
+    final signUpController = ref.read(signUpControllerProvider.notifier);
+    if (!identical(signUpController, _lastController)) {
+      _lastController = signUpController;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) {
+          return;
+        }
+        _syncFields();
+        _stopCooldownTimer();
+        _completionHandled = false;
+        _controller.initialize().ignore();
+        _handleCompletion();
+      });
+    }
+    ref.listen<int>(
+      signUpControllerProvider,
+      (int? previous, int next) => _onControllerChanged(),
+    );
     final colors = context.colors;
     final spacing = context.spacing;
     final sizing = context.sizing;
@@ -228,10 +229,9 @@ class _SignUpScreenState extends State<SignUpScreen>
           child: Center(
             child: ConstrainedBox(
               constraints: BoxConstraints(maxWidth: sizing.controlPrimary * 8),
-              child: AnimatedBuilder(
-                animation: widget.controller,
-                builder: (BuildContext context, Widget? _) {
-                  final SignUpController controller = widget.controller;
+              child: Builder(
+                builder: (BuildContext context) {
+                  final SignUpController controller = _controller;
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
@@ -319,7 +319,7 @@ class _SignUpScreenState extends State<SignUpScreen>
                   'accepting legal documents, and creating your account need '
                   'a connection.',
               tone: EnvoyNoticeTone.warning,
-              icon: Icons.cloud_off_outlined,
+              icon: LucideIcons.cloudOff,
             ),
             SizedBox(height: spacing.space4),
           ],
@@ -342,7 +342,7 @@ class _SignUpScreenState extends State<SignUpScreen>
                   'Sign in instead. No second account or personal agent was '
                   'created.',
               tone: EnvoyNoticeTone.warning,
-              icon: Icons.info_outline_rounded,
+              icon: LucideIcons.info,
               actionLabel: 'Go to sign in',
               onAction: _backToSignIn,
             ),
@@ -393,8 +393,8 @@ class _SignUpScreenState extends State<SignUpScreen>
                     : null,
                 icon: Icon(
                   _obscurePassword
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
+                      ? LucideIcons.eye
+                      : LucideIcons.eyeOff,
                   size: sizing.iconSm,
                   color: colors.textSecondary,
                 ),
@@ -457,7 +457,7 @@ class _SignUpScreenState extends State<SignUpScreen>
             EnvoyNoticeBanner(
               message: controller.formError!,
               tone: EnvoyNoticeTone.danger,
-              icon: Icons.error_outline_rounded,
+              icon: LucideIcons.circleAlert,
               actionLabel: 'Try again',
               actionEnabled: controller.canCreateAccount,
               onAction: () => unawaited(controller.createAccount()),
@@ -499,7 +499,7 @@ class _SignUpScreenState extends State<SignUpScreen>
         title: 'Email verified',
         message: 'You can create your account now.',
         tone: EnvoyNoticeTone.info,
-        icon: Icons.verified_outlined,
+        icon: LucideIcons.badgeCheck,
       );
     }
 
@@ -520,7 +520,7 @@ class _SignUpScreenState extends State<SignUpScreen>
                 'Open the link to verify your address before creating your '
                 'account.',
             tone: EnvoyNoticeTone.info,
-            icon: Icons.mark_email_unread_outlined,
+            icon: LucideIcons.mailX,
             actionLabel: resendLabel,
             actionEnabled: controller.canResendVerification,
             onAction: () => unawaited(controller.resendVerificationEmail()),
@@ -530,7 +530,7 @@ class _SignUpScreenState extends State<SignUpScreen>
             EnvoyNoticeBanner(
               message: controller.resendError!,
               tone: EnvoyNoticeTone.danger,
-              icon: Icons.error_outline_rounded,
+              icon: LucideIcons.circleAlert,
               actionLabel: 'Try again',
               actionEnabled: controller.canResendVerification,
               onAction: () => unawaited(controller.resendVerificationEmail()),
@@ -555,7 +555,7 @@ class _SignUpScreenState extends State<SignUpScreen>
           EnvoyNoticeBanner(
             message: controller.verificationError!,
             tone: EnvoyNoticeTone.danger,
-            icon: Icons.error_outline_rounded,
+            icon: LucideIcons.circleAlert,
             actionLabel: 'Try again',
             actionEnabled: controller.canSendVerification,
             onAction: () => unawaited(controller.sendVerificationEmail()),
@@ -649,7 +649,7 @@ class _SignUpScreenState extends State<SignUpScreen>
                 'You must be 18 or older to create an account. No account was '
                 'created.',
             tone: EnvoyNoticeTone.warning,
-            icon: Icons.no_adult_content_outlined,
+            icon: LucideIcons.shieldBan,
           ),
         ] else if (controller.ageError != null) ...<Widget>[
           SizedBox(height: spacing.space1),
@@ -693,7 +693,7 @@ class _SignUpScreenState extends State<SignUpScreen>
           EnvoyNoticeBanner(
             message: controller.legalDocumentsError!,
             tone: EnvoyNoticeTone.danger,
-            icon: Icons.error_outline_rounded,
+            icon: LucideIcons.circleAlert,
             actionLabel: 'Try again',
             actionEnabled: !controller.isOffline && !controller.isBusy,
             onAction: () => unawaited(controller.loadCurrentLegalDocuments()),
@@ -929,7 +929,7 @@ class _ProvisioningStatusCard extends StatelessWidget {
             EnvoyNoticeBanner(
               message: error,
               tone: EnvoyNoticeTone.danger,
-              icon: Icons.error_outline_rounded,
+              icon: LucideIcons.circleAlert,
               actionLabel: 'Try again',
               actionEnabled:
                   !controller.isOffline &&
@@ -947,7 +947,7 @@ class _ProvisioningStatusCard extends StatelessWidget {
                     'Reconnect to finish personal agent setup. Your account '
                     'is already created.',
                 tone: EnvoyNoticeTone.warning,
-                icon: Icons.cloud_off_outlined,
+                icon: LucideIcons.cloudOff,
               ),
             ],
             SizedBox(height: spacing.space5),
@@ -968,7 +968,7 @@ class _ProvisioningStatusCard extends StatelessWidget {
               children: <Widget>[
                 ExcludeSemantics(
                   child: Icon(
-                    Icons.check_circle_outline_rounded,
+                    LucideIcons.circleCheck,
                     size: context.sizing.iconMd,
                     color: colors.success700,
                   ),
@@ -1010,13 +1010,13 @@ class _StatusRow extends StatelessWidget {
     switch (status) {
       case _StatusRowState.done:
         icon = Icon(
-          Icons.check_circle_outline_rounded,
+          LucideIcons.circleCheck,
           size: sizing.iconMd,
           color: colors.success700,
         );
       case _StatusRowState.pending:
         icon = Icon(
-          Icons.pending_outlined,
+          LucideIcons.circleDashed,
           size: sizing.iconMd,
           color: colors.warning700,
         );
@@ -1024,7 +1024,7 @@ class _StatusRow extends StatelessWidget {
         icon = _BusySpinner(color: colors.lagoon700);
       case _StatusRowState.error:
         icon = Icon(
-          Icons.error_outline_rounded,
+          LucideIcons.circleAlert,
           size: sizing.iconMd,
           color: colors.danger700,
         );
@@ -1062,13 +1062,21 @@ class _StatusRow extends StatelessWidget {
   }
 }
 
-class _LegalDocumentModal extends StatelessWidget {
-  const _LegalDocumentModal({required this.controller});
+class _LegalDocumentModal extends ConsumerStatefulWidget {
+  const _LegalDocumentModal();
 
-  final SignUpController controller;
+  @override
+  ConsumerState<_LegalDocumentModal> createState() =>
+      _LegalDocumentModalState();
+}
+
+class _LegalDocumentModalState extends ConsumerState<_LegalDocumentModal> {
+  SignUpController get controller =>
+      ref.read(signUpControllerProvider.notifier);
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(signUpControllerProvider);
     final colors = context.colors;
     final spacing = context.spacing;
     final sizing = context.sizing;
@@ -1087,9 +1095,8 @@ class _LegalDocumentModal extends StatelessWidget {
         ),
         child: Padding(
           padding: EdgeInsets.all(spacing.space5),
-          child: AnimatedBuilder(
-            animation: controller,
-            builder: (BuildContext context, Widget? _) {
+          child: Builder(
+            builder: (BuildContext context) {
               final LegalDocument? document = controller.loadedLegalDocument;
               final String? loadError = controller.legalDocumentError;
               return Column(
@@ -1114,7 +1121,7 @@ class _LegalDocumentModal extends StatelessWidget {
                         tooltip: 'Close legal document',
                         onPressed: () => Navigator.of(context).pop(),
                         icon: Icon(
-                          Icons.close_rounded,
+                          LucideIcons.x,
                           size: sizing.iconMd,
                           color: colors.textSecondary,
                         ),
@@ -1179,7 +1186,7 @@ class _LegalDocumentModal extends StatelessWidget {
             EnvoyNoticeBanner(
               message: loadError,
               tone: EnvoyNoticeTone.danger,
-              icon: Icons.error_outline_rounded,
+              icon: LucideIcons.circleAlert,
               actionLabel: controller.isOffline ? null : 'Try again',
               actionEnabled:
                   !controller.isOffline && !controller.isLoadingLegalDocument,
@@ -1280,7 +1287,7 @@ class _FieldError extends StatelessWidget {
         children: <Widget>[
           ExcludeSemantics(
             child: Icon(
-              Icons.error_outline_rounded,
+              LucideIcons.circleAlert,
               size: sizing.iconSm,
               color: colors.danger700,
             ),
@@ -1338,7 +1345,7 @@ class _BusySpinner extends StatelessWidget {
     if (context.motion.isReduced) {
       return ExcludeSemantics(
         child: Icon(
-          Icons.hourglass_empty_rounded,
+          LucideIcons.hourglass,
           size: sizing.iconSm,
           color: color,
         ),

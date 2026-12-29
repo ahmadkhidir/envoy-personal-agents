@@ -1,8 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_routes.dart';
+import '../../../app/app_navigation.dart';
 import '../../../theme/theme.dart';
 import '../../../widgets/notice_banner.dart';
 import '../../../widgets/route_illustration.dart';
@@ -35,57 +38,47 @@ String formatRecoveryWait(int seconds) {
 /// state is composed, and completion after an Authentication Service reset
 /// revokes existing Core sessions and devices through `C-005` before returning
 /// to Sign In with feedback (`FEAT-014`, Flow 7).
-class RecoverAccessScreen extends StatefulWidget {
+class RecoverAccessScreen extends ConsumerStatefulWidget {
   const RecoverAccessScreen({
     super.key,
-    required this.controller,
     this.onReturnToSignIn,
   });
-
-  final RecoverAccessController controller;
 
   /// Navigation boundary back to Sign In. When omitted, the screen pops with
   /// feedback or replaces the stack with the declared Sign In route.
   final RecoveryReturnCallback? onReturnToSignIn;
 
   @override
-  State<RecoverAccessScreen> createState() => _RecoverAccessScreenState();
+  ConsumerState<RecoverAccessScreen> createState() =>
+      _RecoverAccessScreenState();
 }
 
-class _RecoverAccessScreenState extends State<RecoverAccessScreen>
+class _RecoverAccessScreenState extends ConsumerState<RecoverAccessScreen>
     with WidgetsBindingObserver {
+  Object? _lastController;
+
+  RecoverAccessController get _controller =>
+      ref.read(recoverAccessControllerProvider.notifier);
   late final TextEditingController _emailField;
   bool _returnScheduled = false;
 
   @override
   void initState() {
     super.initState();
-    _emailField = TextEditingController(text: widget.controller.email);
-    widget.controller.addListener(_onControllerChanged);
+    _emailField = TextEditingController(text: _controller.email);
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleCompletion());
   }
 
   @override
-  void didUpdateWidget(RecoverAccessScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.controller != widget.controller) {
-      oldWidget.controller.removeListener(_onControllerChanged);
-      widget.controller.addListener(_onControllerChanged);
-      _syncEmailField();
-      WidgetsBinding.instance.addPostFrameCallback((_) => _handleCompletion());
-    }
-  }
-
-  @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      unawaited(widget.controller.checkRecoveryCompletion());
+      unawaited(_controller.checkRecoveryCompletion());
     }
   }
 
   void _syncEmailField() {
-    final String email = widget.controller.email;
+    final String email = _controller.email;
     if (_emailField.text != email) {
       _emailField.value = TextEditingValue(
         text: email,
@@ -103,7 +96,7 @@ class _RecoverAccessScreenState extends State<RecoverAccessScreen>
     if (!mounted) {
       return;
     }
-    final String? feedback = widget.controller.takeCompletionFeedback();
+    final String? feedback = _controller.takeCompletionFeedback();
     if (feedback == null || _returnScheduled) {
       return;
     }
@@ -123,30 +116,41 @@ class _RecoverAccessScreenState extends State<RecoverAccessScreen>
       callback(feedback);
       return;
     }
-    final NavigatorState navigator = Navigator.of(context);
-    if (navigator.canPop()) {
-      navigator.pop(feedback);
+    if (Navigator.of(context).canPop()) {
+      appPop(context, feedback);
       return;
     }
-    unawaited(
-      navigator.pushNamedAndRemoveUntil<void>(
-        AppRoutes.signIn,
-        (Route<dynamic> route) => false,
-        arguments: feedback,
-      ),
-    );
+    appGo(context, AppRoutes.signIn, extra: feedback);
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    widget.controller.removeListener(_onControllerChanged);
     _emailField.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(recoverAccessControllerProvider);
+    ref.listen<int>(
+      recoverAccessControllerProvider,
+      (int? previous, int next) => _onControllerChanged(),
+    );
+    final recoverAccessController = ref.read(
+      recoverAccessControllerProvider.notifier,
+    );
+    if (!identical(recoverAccessController, _lastController)) {
+      _lastController = recoverAccessController;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) {
+          return;
+        }
+        _syncEmailField();
+        _returnScheduled = false;
+        _handleCompletion();
+      });
+    }
     final colors = context.colors;
     final spacing = context.spacing;
     final sizing = context.sizing;
@@ -170,14 +174,13 @@ class _RecoverAccessScreenState extends State<RecoverAccessScreen>
                   constraints: BoxConstraints(
                     maxWidth: sizing.controlPrimary * 8,
                   ),
-                  child: AnimatedBuilder(
-                    animation: widget.controller,
-                    builder: (BuildContext context, Widget? _) {
+                  child: Builder(
+                    builder: (BuildContext context) {
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: <Widget>[
                           _RecoveryFormCard(
-                            controller: widget.controller,
+                            controller: _controller,
                             emailField: _emailField,
                             compact: compact,
                           ),
@@ -287,7 +290,7 @@ class _RecoveryFormCard extends StatelessWidget {
                   'Reconnect to request or resend a recovery email. You can '
                   'still go back to Sign In.',
               tone: EnvoyNoticeTone.warning,
-              icon: Icons.cloud_off_outlined,
+              icon: LucideIcons.cloudOff,
             ),
           ],
           if (controller.isLoading) ...<Widget>[
@@ -314,7 +317,7 @@ class _RecoveryFormCard extends StatelessWidget {
               title: 'Check your email',
               message: controller.sentConfirmationMessage,
               tone: EnvoyNoticeTone.info,
-              icon: Icons.outgoing_mail,
+              icon: LucideIcons.send,
             ),
           ],
           if (controller.resendConfirmed) ...<Widget>[
@@ -325,7 +328,7 @@ class _RecoveryFormCard extends StatelessWidget {
                   'Use the newest message. The earlier reset link no longer '
                   'works.',
               tone: EnvoyNoticeTone.info,
-              icon: Icons.mark_email_read_outlined,
+              icon: LucideIcons.mailCheck,
             ),
           ],
           SizedBox(height: spacing.space4),
@@ -425,7 +428,7 @@ class _LimitNotice extends StatelessWidget {
           ? 'Too many attempts. You can try again in $wait.'
           : 'Too many recovery requests. You can try again in $wait.',
       tone: EnvoyNoticeTone.warning,
-      icon: locked ? Icons.lock_clock_outlined : Icons.hourglass_empty_rounded,
+      icon: locked ? LucideIcons.lockKeyhole : LucideIcons.hourglass,
       liveRegion: false,
     );
   }
@@ -459,7 +462,7 @@ class _ErrorNotice extends StatelessWidget {
             ]
           : const <String>[],
       tone: EnvoyNoticeTone.danger,
-      icon: Icons.error_outline_rounded,
+      icon: LucideIcons.circleAlert,
       actionLabel: retryable ? 'Try again' : null,
       actionEnabled: retryable,
       onAction: retryable ? () => unawaited(controller.retry()) : null,
@@ -507,7 +510,7 @@ class _BusySpinner extends StatelessWidget {
     if (context.motion.isReduced) {
       return ExcludeSemantics(
         child: Icon(
-          Icons.hourglass_empty_rounded,
+          LucideIcons.hourglass,
           size: sizing.iconSm,
           color: color,
         ),

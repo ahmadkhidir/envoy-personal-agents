@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:envoy/core/network/network.dart';
 import 'package:envoy/core/offline/offline.dart';
+import 'package:envoy/core/providers.dart';
 import 'package:envoy/features/auth/recover_access/recover_access.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/auth/fake_auth_gateway.dart';
 import '../../../core/network/fake_core_transport.dart';
@@ -57,15 +59,22 @@ class RecoverAccessHarness {
       sessionManager: sessions,
       correlationIdGenerator: () => 'corr-recover-test',
     );
-    controller = RecoverAccessController(
-      authGateway: this.auth,
-      coreClient: client,
-      connectivity: connectivity,
-      now: () => now,
-      cooldownTicker: ticker,
-      resendCooldownSeconds: resendCooldownSeconds,
-      lockoutThresholdSeconds: lockoutThresholdSeconds,
+    container = ProviderContainer(
+      overrides: [
+        authGatewayProvider.overrideWithValue(this.auth),
+        connectivityMonitorProvider.overrideWithValue(connectivity),
+        coreSessionManagerProvider.overrideWithValue(sessions),
+        coreServiceClientProvider.overrideWithValue(client),
+        offlineCacheProvider.overrideWithValue(null),
+        recoverAccessControllerConfigProvider.overrideWithValue((
+          now: () => now,
+          cooldownTicker: ticker,
+          resendCooldownSeconds: resendCooldownSeconds,
+          lockoutThresholdSeconds: lockoutThresholdSeconds,
+        )),
+      ],
     );
+    controller = container.read(recoverAccessControllerProvider.notifier);
   }
 
   final FakeAuthGateway auth;
@@ -75,6 +84,7 @@ class RecoverAccessHarness {
   DateTime now;
   late final FakeCoreTransport transport;
   late final CoreServiceClient client;
+  late final ProviderContainer container;
   late final RecoverAccessController controller;
 
   void enterEmail(String email) => controller.updateEmail(email);
@@ -93,7 +103,7 @@ class RecoverAccessHarness {
   }
 
   Future<void> dispose() async {
-    controller.dispose();
+    container.dispose();
     await auth.dispose();
     await connectivity.dispose();
     await sessions.dispose();

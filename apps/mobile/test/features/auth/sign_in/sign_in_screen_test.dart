@@ -2,13 +2,14 @@ import 'dart:async';
 
 import 'package:envoy/app/app_routes.dart';
 import 'package:envoy/core/auth/auth.dart';
-import 'package:envoy/core/contracts/contracts.dart';
 import 'package:envoy/core/network/network.dart';
 import 'package:envoy/core/offline/offline.dart';
 import 'package:envoy/features/auth/sign_in/sign_in.dart';
 import 'package:envoy/theme/theme.dart';
 import 'package:envoy/widgets/route_illustration.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/auth/fake_auth_gateway.dart';
@@ -31,24 +32,26 @@ class _DelayedAuthGateway extends FakeAuthGateway {
 }
 
 Widget _host(
-  SignInController controller, {
+  SignInHarness harness, {
   ThemeMode themeMode = ThemeMode.light,
   VoidCallback? onCreateAccount,
   VoidCallback? onForgotAccess,
   VoidCallback? onSignedIn,
   Map<String, WidgetBuilder>? routes,
 }) {
-  return MaterialApp(
-    theme: EnvoyTheme.light(),
-    darkTheme: EnvoyTheme.dark(),
-    themeMode: themeMode,
-    home: SignInScreen(
-      controller: controller,
-      onCreateAccount: onCreateAccount,
-      onForgotAccess: onForgotAccess,
-      onSignedIn: onSignedIn,
+  return UncontrolledProviderScope(
+    container: harness.container,
+    child: MaterialApp(
+      theme: EnvoyTheme.light(),
+      darkTheme: EnvoyTheme.dark(),
+      themeMode: themeMode,
+      home: SignInScreen(
+        onCreateAccount: onCreateAccount,
+        onForgotAccess: onForgotAccess,
+        onSignedIn: onSignedIn,
+      ),
+      routes: routes ?? const <String, WidgetBuilder>{},
     ),
-    routes: routes ?? const <String, WidgetBuilder>{},
   );
 }
 
@@ -96,7 +99,7 @@ void main() {
           ThemeMode.light,
           ThemeMode.dark,
         ]) {
-          await tester.pumpWidget(_host(harness.controller, themeMode: mode));
+          await tester.pumpWidget(_host(harness, themeMode: mode));
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull, reason: '$mode at $size');
           expect(find.text('Welcome back'), findsOneWidget);
@@ -138,7 +141,7 @@ void main() {
     var signedIn = 0;
     await tester.pumpWidget(
       _host(
-        harness.controller,
+        harness,
         onCreateAccount: () => createAccount++,
         onForgotAccess: () => forgotAccess++,
         onSignedIn: () => signedIn++,
@@ -168,7 +171,7 @@ void main() {
     harness.transport.enqueueJson(200, body: signedInResultJson());
     await tester.pumpWidget(
       _host(
-        harness.controller,
+        harness,
         routes: <String, WidgetBuilder>{
           AppRoutes.signUp: (_) => const Scaffold(body: Text('Sign Up route')),
           AppRoutes.recoverAccess: (_) =>
@@ -206,23 +209,16 @@ void main() {
           emailVerified: true,
         ),
       );
-      final SignInHarness harness = SignInHarness();
+      final SignInHarness harness = SignInHarness(authGateway: auth);
       addTearDown(() async {
         await auth.dispose();
         await harness.dispose();
       });
-      final SignInController controller = SignInController(
-        authGateway: auth,
-        coreClient: harness.client,
-        connectivity: harness.connectivity,
-        platform: Platform.ios,
-        deviceLabel: 'Maya iPhone',
-      );
-      addTearDown(controller.dispose);
+      final SignInController controller = harness.controller;
       var signedIn = 0;
       harness.transport.enqueueJson(200, body: signedInResultJson());
 
-      await tester.pumpWidget(_host(controller, onSignedIn: () => signedIn++));
+      await tester.pumpWidget(_host(harness, onSignedIn: () => signedIn++));
       await _enterCredentials(tester);
       await _tapVisible(tester, find.text('Continue'));
       await tester.pump();
@@ -264,28 +260,21 @@ void main() {
         emailVerified: true,
       ),
     );
-    final SignInHarness harness = SignInHarness();
+    final SignInHarness harness = SignInHarness(authGateway: auth);
     addTearDown(() async {
       await auth.dispose();
       await harness.dispose();
     });
-    final SignInController controller = SignInController(
-      authGateway: auth,
-      coreClient: harness.client,
-      connectivity: harness.connectivity,
-      platform: Platform.ios,
-      deviceLabel: 'Maya iPhone',
-    );
-    addTearDown(controller.dispose);
+    final SignInController controller = harness.controller;
 
-    await tester.pumpWidget(_host(controller, onSignedIn: () {}));
+    await tester.pumpWidget(_host(harness, onSignedIn: () {}));
     await _enterCredentials(tester);
     await _tapVisible(tester, find.text('Continue'));
     await tester.pump();
 
     expect(controller.isAuthenticating, isTrue);
     expect(find.byType(CircularProgressIndicator), findsNothing);
-    expect(find.byIcon(Icons.hourglass_empty_rounded), findsWidgets);
+    expect(find.byIcon(LucideIcons.hourglass), findsWidgets);
     auth.signInCompleter.complete(
       const AuthIdentity(email: 'maya@example.com', emailVerified: true),
     );
@@ -302,7 +291,7 @@ void main() {
     addTearDown(harness.dispose);
     var forgotAccess = 0;
     await tester.pumpWidget(
-      _host(harness.controller, onForgotAccess: () => forgotAccess++),
+      _host(harness, onForgotAccess: () => forgotAccess++),
     );
 
     expect(find.text('Sign in to continue'), findsOneWidget);
@@ -350,7 +339,7 @@ void main() {
     var signedIn = 0;
     harness.transport.enqueueJson(200, body: mfaRequiredResultJson());
     await tester.pumpWidget(
-      _host(harness.controller, onSignedIn: () => signedIn++),
+      _host(harness, onSignedIn: () => signedIn++),
     );
     await _enterCredentials(tester);
     await _tapVisible(tester, find.text('Continue'));
@@ -402,7 +391,7 @@ void main() {
     var signedIn = 0;
     harness.transport.enqueueJson(200, body: legalRequiredResultJson());
     await tester.pumpWidget(
-      _host(harness.controller, onSignedIn: () => signedIn++),
+      _host(harness, onSignedIn: () => signedIn++),
     );
     await _enterCredentials(tester);
     await _tapVisible(tester, find.text('Continue'));
@@ -497,7 +486,7 @@ void main() {
       );
     };
 
-    await tester.pumpWidget(_host(harness.controller));
+    await tester.pumpWidget(_host(harness));
     await _enterCredentials(tester);
     await _tapVisible(tester, find.text('Continue'));
     await tester.pumpAndSettle();
@@ -534,7 +523,7 @@ void main() {
     var signedIn = 0;
     harness.transport.enqueueJson(200, body: reactivationRequiredResultJson());
     await tester.pumpWidget(
-      _host(harness.controller, onSignedIn: () => signedIn++),
+      _host(harness, onSignedIn: () => signedIn++),
     );
     await _enterCredentials(tester);
     await _tapVisible(tester, find.text('Continue'));
@@ -586,7 +575,7 @@ void main() {
     };
 
     await tester.pumpWidget(
-      _host(harness.controller, onSignedIn: () => signedIn++),
+      _host(harness, onSignedIn: () => signedIn++),
     );
     await _enterCredentials(tester);
     await _tapVisible(tester, find.text('Continue'));
@@ -626,7 +615,7 @@ void main() {
     final SemanticsHandle semantics = tester.ensureSemantics();
     final SignInHarness harness = SignInHarness();
     addTearDown(harness.dispose);
-    await tester.pumpWidget(_host(harness.controller));
+    await tester.pumpWidget(_host(harness));
     await tester.pumpAndSettle();
 
     expect(

@@ -9,7 +9,9 @@ import 'package:envoy/features/notifications/notifications.dart';
 import 'package:envoy/theme/theme.dart';
 import 'package:envoy/widgets/envoy_app_navigation_shell.dart';
 import 'package:envoy/widgets/route_illustration.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart' hide Notification;
 
 import '../../core/network/fake_core_transport.dart';
@@ -35,17 +37,19 @@ Widget _host(
   VoidCallback? onOpenDeviceSettings,
   Map<String, WidgetBuilder> routes = const <String, WidgetBuilder>{},
 }) {
-  return MaterialApp(
-    key: key,
-    theme: EnvoyTheme.light(),
-    darkTheme: EnvoyTheme.dark(),
-    themeMode: themeMode,
-    routes: routes,
-    home: NotificationsScreen(
-      controller: harness.controller,
-      wrapInNavigationShell: wrapInNavigationShell,
-      onOpenDestination: onOpenDestination,
-      onOpenDeviceSettings: onOpenDeviceSettings,
+  return UncontrolledProviderScope(
+    container: harness.container,
+    child: MaterialApp(
+      key: key,
+      theme: EnvoyTheme.light(),
+      darkTheme: EnvoyTheme.dark(),
+      themeMode: themeMode,
+      routes: routes,
+      home: NotificationsScreen(
+        wrapInNavigationShell: wrapInNavigationShell,
+        onOpenDestination: onOpenDestination,
+        onOpenDeviceSettings: onOpenDeviceSettings,
+      ),
     ),
   );
 }
@@ -880,7 +884,7 @@ void main() {
           findsOneWidget,
         );
         expect(find.byType(CircularProgressIndicator), findsNothing);
-        expect(find.byIcon(Icons.hourglass_empty_rounded), findsWidgets);
+        expect(find.byIcon(LucideIcons.hourglass), findsWidgets);
         expect(find.text('Loading notifications'), findsOneWidget);
 
         completer.complete(

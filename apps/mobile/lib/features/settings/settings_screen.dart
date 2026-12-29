@@ -1,8 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_routes.dart';
+import '../../../app/app_navigation.dart';
 import '../../../app/app_shell.dart';
 import '../../../app/app_shell_controller.dart';
 import '../../../core/contracts/contracts.dart';
@@ -21,20 +24,12 @@ import 'settings_controller.dart';
 /// shortcut, and lifecycle sections. Every declared state is composed, all
 /// mutations flow through [SettingsController], and later-phase destinations
 /// open their declared routes from `docs/Envoy/screens.md` rather than stubs.
-class SettingsScreen extends StatefulWidget {
+class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({
     super.key,
-    required this.controller,
-    this.shellController,
     this.onOpenRoute,
     this.onSignedOut,
   });
-
-  final SettingsController controller;
-
-  /// Optional app-level shell controller. When supplied, the shared app
-  /// navigation shell wraps Settings with its badges and notices.
-  final AppShellController? shellController;
 
   /// Opens a declared route. Defaults to named navigation for [route].
   final ValueChanged<String>? onOpenRoute;
@@ -44,10 +39,14 @@ class SettingsScreen extends StatefulWidget {
   final VoidCallback? onSignedOut;
 
   @override
-  State<SettingsScreen> createState() => _SettingsScreenState();
+  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends State<SettingsScreen> {
+class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  SettingsController get _controller =>
+      ref.read(settingsControllerProvider.notifier);
+  Object? _lastController;
+
   late final TextEditingController _displayNameField;
   late final TextEditingController _localeField;
   late final TextEditingController _newEmailField;
@@ -58,7 +57,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void initState() {
     super.initState();
-    final SettingsController controller = widget.controller;
+    final SettingsController controller = _controller;
     _displayNameField = TextEditingController(text: controller.displayName);
     _localeField = TextEditingController(text: controller.locale);
     _newEmailField = TextEditingController(text: controller.newEmail);
@@ -66,8 +65,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
       text: controller.verificationCode,
     );
     _newCredentialField = TextEditingController(text: controller.newCredential);
-    controller.addListener(_onControllerChanged);
-    unawaited(controller.initialize());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _drainFeedback();
       _handleExit();
@@ -75,23 +72,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   @override
-  void didUpdateWidget(SettingsScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.controller != widget.controller) {
-      oldWidget.controller.removeListener(_onControllerChanged);
-      widget.controller.addListener(_onControllerChanged);
-      _syncFields();
-      unawaited(widget.controller.initialize());
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _drainFeedback();
-        _handleExit();
-      });
-    }
-  }
-
-  @override
   void dispose() {
-    widget.controller.removeListener(_onControllerChanged);
     _displayNameField.dispose();
     _localeField.dispose();
     _newEmailField.dispose();
@@ -101,7 +82,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   void _syncFields() {
-    final SettingsController controller = widget.controller;
+    final SettingsController controller = _controller;
     _setText(_displayNameField, controller.displayName);
     _setText(_localeField, controller.locale);
     _setText(_newEmailField, controller.newEmail);
@@ -139,7 +120,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
     bool cleared = false;
     while (true) {
-      final String? message = widget.controller.takeFeedback();
+      final String? message = _controller.takeFeedback();
       if (message == null) {
         break;
       }
@@ -166,7 +147,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (!mounted) {
       return;
     }
-    final String? route = widget.controller.exitRoute;
+    final String? route = _controller.exitRoute;
     if (route == null) {
       return;
     }
@@ -174,17 +155,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (currentRoute != null && !currentRoute.isCurrent) {
       return;
     }
-    widget.controller.consumeExitRoute();
+    _controller.consumeExitRoute();
     final VoidCallback? callback = widget.onSignedOut;
     if (callback != null) {
       callback();
       return;
     }
-    unawaited(
-      Navigator.of(
-        context,
-      ).pushNamedAndRemoveUntil<void>(route, (Route<dynamic> route) => false),
-    );
+    appGo(context, route);
   }
 
   void _openRoute(String route) {
@@ -193,7 +170,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       callback(route);
       return;
     }
-    unawaited(Navigator.of(context).pushNamed<void>(route));
+    unawaited(appPush<void>(context, route));
   }
 
   Future<void> _openLegalDocument(LegalDocumentType type) async {
@@ -201,11 +178,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
       return;
     }
     _legalDialogOpen = true;
-    unawaited(widget.controller.loadLegalDocument(type));
+    unawaited(_controller.loadLegalDocument(type));
     await showDialog<void>(
       context: context,
       builder: (BuildContext dialogContext) {
-        return _LegalDocumentModal(controller: widget.controller);
+        return const _LegalDocumentModal();
       },
     );
     _legalDialogOpen = false;
@@ -223,14 +200,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       barrierDismissible: false,
       builder: (BuildContext dialogContext) {
-        return AnimatedBuilder(
-          animation: widget.controller,
-          builder: (BuildContext context, Widget? _) {
+        return Consumer(
+          builder: (BuildContext context, WidgetRef ref, Widget? _) {
+            ref.watch(settingsControllerProvider);
+            final SettingsController controller = ref.read(
+              settingsControllerProvider.notifier,
+            );
             return EnvoyDestructiveConfirmation(
               title: title,
               message: message,
               confirmLabel: confirmLabel,
-              isOffline: widget.controller.isOffline,
+              isOffline: controller.isOffline,
               offlineReason: offlineReason,
               onConfirm: onConfirm,
               describeError: describeError,
@@ -243,7 +223,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _confirmDeactivate() async {
-    final AccountView? account = widget.controller.account;
+    final AccountView? account = _controller.account;
     if (account == null) {
       return;
     }
@@ -258,7 +238,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           'out. You can reactivate the account the next time you sign in.',
       confirmLabel: 'Deactivate account',
       offlineReason: "You're offline. Reconnect to deactivate your account.",
-      onConfirm: widget.controller.deactivateAccount,
+      onConfirm: _controller.deactivateAccount,
       describeError: (Object error) => error is SettingsActionException
           ? error.message
           : "We couldn't deactivate your account. Try again.",
@@ -269,7 +249,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _confirmDelete() async {
-    final AccountView? account = widget.controller.account;
+    final AccountView? account = _controller.account;
     if (account == null) {
       return;
     }
@@ -285,7 +265,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           "you'll be signed out.",
       confirmLabel: 'Delete account',
       offlineReason: "You're offline. Reconnect to delete your account.",
-      onConfirm: widget.controller.deleteAccount,
+      onConfirm: _controller.deleteAccount,
       describeError: (Object error) => error is SettingsActionException
           ? error.message
           : "We couldn't delete your account. Try again.",
@@ -297,17 +277,35 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(settingsControllerProvider);
+    ref.listen<int>(
+      settingsControllerProvider,
+      (int? previous, int next) => _onControllerChanged(),
+    );
+    final settingsController = ref.read(settingsControllerProvider.notifier);
+    if (!identical(settingsController, _lastController)) {
+      _lastController = settingsController;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) {
+          return;
+        }
+        _syncFields();
+        _controller.initialize().ignore();
+        _drainFeedback();
+        _handleExit();
+      });
+    }
     final EnvoyColors colors = context.colors;
     final EnvoyTypography typography = context.typography;
 
-    return AnimatedBuilder(
-      animation: widget.controller,
-      builder: (BuildContext context, Widget? _) {
+    return Builder(
+      builder: (BuildContext context) {
         final Widget body = _buildBody(context);
-        final AppShellController? shell = widget.shellController;
+        final AppShellController? shell = ref.watch(
+          activeAppShellControllerProvider,
+        );
         if (shell != null) {
           return AppShell(
-            controller: shell,
             selectedDestination: EnvoyShellDestination.settings,
             title: 'Settings',
             onOpenSettings: () {},
@@ -333,7 +331,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _buildBody(BuildContext context) {
-    final SettingsController controller = widget.controller;
+    final SettingsController controller = _controller;
     if (controller.account == null) {
       if (controller.isOffline) {
         return const EnvoyStateView.offline(
@@ -378,7 +376,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const EnvoyNoticeBanner(
                   key: ValueKey<String>('settings-offline-notice'),
                   tone: EnvoyNoticeTone.warning,
-                  icon: Icons.cloud_off_outlined,
+                  icon: LucideIcons.cloudOff,
                   title: "You're offline",
                   message:
                       'Showing saved settings. Reconnect to save changes, '
@@ -416,7 +414,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _buildAccountCard(BuildContext context) {
-    final SettingsController controller = widget.controller;
+    final SettingsController controller = _controller;
     final EnvoySpacing spacing = context.spacing;
     final EnvoyTypography typography = context.typography;
     final EnvoyColors colors = context.colors;
@@ -425,7 +423,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return _SettingsSectionCard(
       key: const ValueKey<String>('settings-account-section'),
       title: 'Account details',
-      icon: Icons.person_outline_rounded,
+      icon: LucideIcons.user,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -475,7 +473,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             EnvoyNoticeBanner(
               key: const ValueKey<String>('settings-profile-error'),
               tone: EnvoyNoticeTone.danger,
-              icon: Icons.error_outline_rounded,
+              icon: LucideIcons.circleAlert,
               title: "Profile couldn't be saved",
               message: controller.profileSaveError!,
               actionLabel: controller.canSaveProfile ? 'Try again' : null,
@@ -539,7 +537,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               EnvoyNoticeBanner(
                 key: const ValueKey<String>('settings-email-change-error'),
                 tone: EnvoyNoticeTone.danger,
-                icon: Icons.error_outline_rounded,
+                icon: LucideIcons.circleAlert,
                 title: "Email change couldn't be saved",
                 message: controller.emailChangeError!,
                 actionLabel: controller.canChangeEmail ? 'Try again' : null,
@@ -589,7 +587,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               EnvoyNoticeBanner(
                 key: const ValueKey<String>('settings-email-verify-error'),
                 tone: EnvoyNoticeTone.danger,
-                icon: Icons.error_outline_rounded,
+                icon: LucideIcons.circleAlert,
                 title: "Email couldn't be verified",
                 message: controller.emailVerifyError!,
                 actionLabel: controller.canVerifyNewEmail ? 'Try again' : null,
@@ -619,7 +617,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _buildSecurityCard(BuildContext context) {
-    final SettingsController controller = widget.controller;
+    final SettingsController controller = _controller;
     final EnvoySpacing spacing = context.spacing;
     final EnvoyTypography typography = context.typography;
     final EnvoyColors colors = context.colors;
@@ -631,7 +629,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return _SettingsSectionCard(
       key: const ValueKey<String>('settings-security-section'),
       title: 'Sign-in security',
-      icon: Icons.security_rounded,
+      icon: LucideIcons.shieldCheck,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -669,7 +667,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             EnvoyNoticeBanner(
               key: const ValueKey<String>('settings-mfa-error'),
               tone: EnvoyNoticeTone.danger,
-              icon: Icons.error_outline_rounded,
+              icon: LucideIcons.circleAlert,
               title: "MFA setting couldn't be saved",
               message: controller.mfaSaveError!,
               actionLabel: controller.canSaveMfa ? 'Try again' : null,
@@ -723,7 +721,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             EnvoyNoticeBanner(
               key: const ValueKey<String>('settings-credential-error'),
               tone: EnvoyNoticeTone.danger,
-              icon: Icons.error_outline_rounded,
+              icon: LucideIcons.circleAlert,
               title: "Sign-in credential couldn't be changed",
               message: controller.credentialSaveError!,
               actionLabel: controller.canChangeCredential ? 'Try again' : null,
@@ -763,7 +761,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             EnvoyNoticeBanner(
               key: const ValueKey<String>('settings-sessions-load-error'),
               tone: EnvoyNoticeTone.danger,
-              icon: Icons.error_outline_rounded,
+              icon: LucideIcons.circleAlert,
               title: "Active sessions couldn't load",
               message: controller.sessionsLoadError!,
               actionLabel: !controller.isOffline ? 'Try again' : null,
@@ -777,7 +775,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             EnvoyNoticeBanner(
               key: const ValueKey<String>('settings-revoke-error'),
               tone: EnvoyNoticeTone.danger,
-              icon: Icons.error_outline_rounded,
+              icon: LucideIcons.circleAlert,
               title: "Session couldn't be revoked",
               message: controller.revokeSessionError!,
               actionLabel:
@@ -816,7 +814,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _buildLegalCard(BuildContext context) {
-    final SettingsController controller = widget.controller;
+    final SettingsController controller = _controller;
     final EnvoySpacing spacing = context.spacing;
     final EnvoyTypography typography = context.typography;
     final EnvoyColors colors = context.colors;
@@ -824,7 +822,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return _SettingsSectionCard(
       key: const ValueKey<String>('settings-legal-section'),
       title: 'Legal documents',
-      icon: Icons.description_outlined,
+      icon: LucideIcons.fileText,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -839,7 +837,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             EnvoyNoticeBanner(
               key: const ValueKey<String>('settings-legal-load-error'),
               tone: EnvoyNoticeTone.danger,
-              icon: Icons.error_outline_rounded,
+              icon: LucideIcons.circleAlert,
               title: "Legal documents couldn't load",
               message: controller.legalLoadError!,
               actionLabel: !controller.isOffline ? 'Try again' : null,
@@ -878,7 +876,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _buildPrivacyCard(BuildContext context) {
-    final SettingsController controller = widget.controller;
+    final SettingsController controller = _controller;
     final EnvoySpacing spacing = context.spacing;
     final EnvoyTypography typography = context.typography;
     final EnvoyColors colors = context.colors;
@@ -886,7 +884,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return _SettingsSectionCard(
       key: const ValueKey<String>('settings-privacy-section'),
       title: 'Privacy requests',
-      icon: Icons.privacy_tip_outlined,
+      icon: LucideIcons.shieldCheck,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -954,7 +952,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             EnvoyNoticeBanner(
               key: const ValueKey<String>('settings-privacy-load-error'),
               tone: EnvoyNoticeTone.danger,
-              icon: Icons.error_outline_rounded,
+              icon: LucideIcons.circleAlert,
               title: "Privacy requests couldn't load",
               message: controller.privacyLoadError!,
               actionLabel: !controller.isOffline ? 'Try again' : null,
@@ -968,7 +966,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             EnvoyNoticeBanner(
               key: const ValueKey<String>('settings-privacy-create-error'),
               tone: EnvoyNoticeTone.danger,
-              icon: Icons.error_outline_rounded,
+              icon: LucideIcons.circleAlert,
               title: "Privacy request couldn't be submitted",
               message: controller.privacyCreateError!,
               actionLabel:
@@ -992,7 +990,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             EnvoyNoticeBanner(
               key: const ValueKey<String>('settings-download-error'),
               tone: EnvoyNoticeTone.danger,
-              icon: Icons.error_outline_rounded,
+              icon: LucideIcons.circleAlert,
               title: "Export couldn't be downloaded",
               message: controller.downloadError!,
               actionLabel:
@@ -1037,12 +1035,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _buildShortcutsCard(BuildContext context) {
-    final SettingsController controller = widget.controller;
+    final SettingsController controller = _controller;
     final EnvoySpacing spacing = context.spacing;
     return _SettingsSectionCard(
       key: const ValueKey<String>('settings-shortcuts-section'),
       title: 'Shortcuts',
-      icon: Icons.tune_rounded,
+      icon: LucideIcons.slidersHorizontal,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -1066,7 +1064,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             EnvoyNoticeBanner(
               key: const ValueKey<String>('settings-notification-error'),
               tone: EnvoyNoticeTone.danger,
-              icon: Icons.error_outline_rounded,
+              icon: LucideIcons.circleAlert,
               title: "Notification settings couldn't open",
               message: controller.notificationSettingsError!,
               actionLabel: !controller.isOpeningNotificationSettings
@@ -1114,14 +1112,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _buildLifecycleCard(BuildContext context) {
-    final SettingsController controller = widget.controller;
+    final SettingsController controller = _controller;
     final EnvoySpacing spacing = context.spacing;
     final EnvoyTypography typography = context.typography;
     final EnvoyColors colors = context.colors;
     return _SettingsSectionCard(
       key: const ValueKey<String>('settings-lifecycle-section'),
       title: 'Account lifecycle',
-      icon: Icons.logout_rounded,
+      icon: LucideIcons.logOut,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -1129,7 +1127,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             EnvoyNoticeBanner(
               key: const ValueKey<String>('settings-sign-out-error'),
               tone: EnvoyNoticeTone.danger,
-              icon: Icons.error_outline_rounded,
+              icon: LucideIcons.circleAlert,
               title: "Couldn't sign out",
               message: controller.signOutError!,
               actionLabel: controller.canSignOut ? 'Try again' : null,
@@ -1283,7 +1281,7 @@ class _PendingEmailNotice extends StatelessWidget {
             children: <Widget>[
               ExcludeSemantics(
                 child: Icon(
-                  Icons.outgoing_mail,
+                  LucideIcons.send,
                   size: sizing.iconMd,
                   color: colors.lagoon700,
                 ),
@@ -1309,7 +1307,7 @@ class _PendingEmailNotice extends StatelessWidget {
             EnvoyNoticeBanner(
               key: const ValueKey<String>('settings-email-resend-error'),
               tone: EnvoyNoticeTone.danger,
-              icon: Icons.error_outline_rounded,
+              icon: LucideIcons.circleAlert,
               title: "Verification code couldn't be resent",
               message: controller.emailResendError!,
               actionLabel: controller.canResendVerificationCode
@@ -1325,7 +1323,7 @@ class _PendingEmailNotice extends StatelessWidget {
             EnvoyNoticeBanner(
               key: const ValueKey<String>('settings-email-cancel-error'),
               tone: EnvoyNoticeTone.danger,
-              icon: Icons.error_outline_rounded,
+              icon: LucideIcons.circleAlert,
               title: "Pending email change couldn't be cancelled",
               message: controller.emailCancelError!,
               actionLabel: controller.canCancelPendingEmailChange
@@ -1423,7 +1421,7 @@ class _PendingLegalCard extends StatelessWidget {
             children: <Widget>[
               ExcludeSemantics(
                 child: Icon(
-                  Icons.description_outlined,
+                  LucideIcons.fileText,
                   size: sizing.iconMd,
                   color: colors.warning700,
                 ),
@@ -1457,7 +1455,7 @@ class _PendingLegalCard extends StatelessWidget {
             EnvoyNoticeBanner(
               key: ValueKey<String>('settings-legal-accept-error-${type.wire}'),
               tone: EnvoyNoticeTone.danger,
-              icon: Icons.error_outline_rounded,
+              icon: LucideIcons.circleAlert,
               title: "Legal acceptance couldn't be saved",
               message: controller.legalAcceptError!,
               actionLabel:
@@ -1534,7 +1532,7 @@ class _SessionRow extends StatelessWidget {
             children: <Widget>[
               ExcludeSemantics(
                 child: Icon(
-                  Icons.devices_rounded,
+                  LucideIcons.monitorSmartphone,
                   size: sizing.iconSm,
                   color: colors.neutral700,
                 ),
@@ -1862,7 +1860,7 @@ class _BusySpinner extends StatelessWidget {
     if (context.motion.isReduced) {
       return ExcludeSemantics(
         child: Icon(
-          Icons.hourglass_empty_rounded,
+          LucideIcons.hourglass,
           size: sizing.iconSm,
           color: color,
         ),
@@ -1998,13 +1996,21 @@ class _SettingsActionButton extends StatelessWidget {
   }
 }
 
-class _LegalDocumentModal extends StatelessWidget {
-  const _LegalDocumentModal({required this.controller});
+class _LegalDocumentModal extends ConsumerStatefulWidget {
+  const _LegalDocumentModal();
 
-  final SettingsController controller;
+  @override
+  ConsumerState<_LegalDocumentModal> createState() =>
+      _LegalDocumentModalState();
+}
+
+class _LegalDocumentModalState extends ConsumerState<_LegalDocumentModal> {
+  SettingsController get controller =>
+      ref.read(settingsControllerProvider.notifier);
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(settingsControllerProvider);
     final EnvoyColors colors = context.colors;
     final EnvoySpacing spacing = context.spacing;
     final EnvoySizing sizing = context.sizing;
@@ -2023,9 +2029,8 @@ class _LegalDocumentModal extends StatelessWidget {
         ),
         child: Padding(
           padding: EdgeInsets.all(spacing.space5),
-          child: AnimatedBuilder(
-            animation: controller,
-            builder: (BuildContext context, Widget? _) {
+          child: Builder(
+            builder: (BuildContext context) {
               final LegalDocumentType? type = controller.legalDocumentType;
               final LegalDocument? document = controller.legalDocument;
               final String title =
@@ -2053,7 +2058,7 @@ class _LegalDocumentModal extends StatelessWidget {
                         tooltip: 'Close legal document',
                         onPressed: () => Navigator.of(context).pop(),
                         icon: Icon(
-                          Icons.close_rounded,
+                          LucideIcons.x,
                           size: sizing.iconMd,
                           color: colors.textSecondary,
                         ),
@@ -2107,7 +2112,7 @@ class _LegalDocumentModal extends StatelessWidget {
             EnvoyNoticeBanner(
               key: const ValueKey<String>('settings-legal-document-error'),
               tone: EnvoyNoticeTone.danger,
-              icon: Icons.error_outline_rounded,
+              icon: LucideIcons.circleAlert,
               title: "Legal document couldn't load",
               message: controller.legalDocumentError!,
               actionLabel: !controller.isOffline ? 'Try again' : null,
@@ -2132,7 +2137,7 @@ class _LegalDocumentModal extends StatelessWidget {
           if (controller.isOffline) ...<Widget>[
             const EnvoyNoticeBanner(
               tone: EnvoyNoticeTone.warning,
-              icon: Icons.cloud_off_outlined,
+              icon: LucideIcons.cloudOff,
               message:
                   "You're offline. Showing the saved legal document read-only.",
               liveRegion: false,

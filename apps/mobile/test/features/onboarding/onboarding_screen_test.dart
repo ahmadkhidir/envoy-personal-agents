@@ -7,14 +7,16 @@ import 'package:envoy/features/onboarding/onboarding.dart';
 import 'package:envoy/theme/theme.dart';
 import 'package:envoy/widgets/notice_banner.dart';
 import 'package:envoy/widgets/route_illustration.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/network/fake_core_transport.dart';
 import 'onboarding_test_harness.dart';
 
 Widget _host(
-  OnboardingController controller, {
+  OnboardingHarness harness, {
   ThemeMode themeMode = ThemeMode.light,
   VoidCallback? onStartSetup,
   ValueChanged<OnboardingStepKey>? onOpenStep,
@@ -22,23 +24,25 @@ Widget _host(
   Map<String, WidgetBuilder>? routes,
   bool disableAnimations = false,
 }) {
-  return MaterialApp(
-    theme: EnvoyTheme.light(),
-    darkTheme: EnvoyTheme.dark(),
-    themeMode: themeMode,
-    routes: routes ?? const <String, WidgetBuilder>{},
-    builder: (BuildContext context, Widget? child) {
-      return MediaQuery(
-        data: MediaQuery.of(context)
-            .copyWith(disableAnimations: disableAnimations),
-        child: child ?? const SizedBox.shrink(),
-      );
-    },
-    home: OnboardingScreen(
-      controller: controller,
-      onStartSetup: onStartSetup,
-      onOpenStep: onOpenStep,
-      onCompleted: onCompleted,
+  return UncontrolledProviderScope(
+    container: harness.container,
+    child: MaterialApp(
+      theme: EnvoyTheme.light(),
+      darkTheme: EnvoyTheme.dark(),
+      themeMode: themeMode,
+      routes: routes ?? const <String, WidgetBuilder>{},
+      builder: (BuildContext context, Widget? child) {
+        return MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(disableAnimations: disableAnimations),
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
+      home: OnboardingScreen(
+        onStartSetup: onStartSetup,
+        onOpenStep: onOpenStep,
+        onCompleted: onCompleted,
+      ),
     ),
   );
 }
@@ -56,8 +60,7 @@ Future<OnboardingHarness> _pumpScreen(
   final OnboardingHarness active = harness ?? OnboardingHarness();
   addTearDown(active.dispose);
   await tester.pumpWidget(
-    _host(
-      active.controller,
+    _host(active,
       themeMode: themeMode,
       onStartSetup: onStartSetup,
       onOpenStep: onOpenStep,
@@ -201,7 +204,7 @@ void main() {
       harness.checklistHandler = (CoreHttpRequest request) => completer.future;
       addTearDown(harness.dispose);
 
-      await tester.pumpWidget(_host(harness.controller));
+      await tester.pumpWidget(_host(harness));
       await tester.pump();
       await tester.pump();
 
@@ -698,12 +701,12 @@ void main() {
     harness.checklistHandler = (CoreHttpRequest request) => completer.future;
     addTearDown(harness.dispose);
 
-    await tester.pumpWidget(_host(harness.controller, disableAnimations: true));
+    await tester.pumpWidget(_host(harness, disableAnimations: true));
     await tester.pump();
     await tester.pump();
 
     expect(find.byType(CircularProgressIndicator), findsNothing);
-    expect(find.byIcon(Icons.hourglass_empty_rounded), findsWidgets);
+    expect(find.byIcon(LucideIcons.hourglass), findsWidgets);
     expect(find.text('Loading your setup checklist…'), findsOneWidget);
 
     completer.complete(

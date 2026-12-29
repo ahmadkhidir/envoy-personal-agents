@@ -7,7 +7,9 @@ import 'package:envoy/core/offline/offline.dart';
 import 'package:envoy/features/auth/recover_access/recover_access.dart';
 import 'package:envoy/theme/theme.dart';
 import 'package:envoy/widgets/route_illustration.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/auth/fake_auth_gateway.dart';
@@ -63,19 +65,19 @@ class _QuietIdentityAuthGateway extends FakeAuthGateway {
 }
 
 Widget _host(
-  RecoverAccessController controller, {
+  RecoverAccessHarness harness, {
   Key? key,
   ThemeMode themeMode = ThemeMode.light,
   RecoveryReturnCallback? onReturnToSignIn,
 }) {
-  return MaterialApp(
-    key: key,
-    theme: EnvoyTheme.light(),
-    darkTheme: EnvoyTheme.dark(),
-    themeMode: themeMode,
-    home: RecoverAccessScreen(
-      controller: controller,
-      onReturnToSignIn: onReturnToSignIn,
+  return UncontrolledProviderScope(
+    container: harness.container,
+    child: MaterialApp(
+      key: key,
+      theme: EnvoyTheme.light(),
+      darkTheme: EnvoyTheme.dark(),
+      themeMode: themeMode,
+      home: RecoverAccessScreen(onReturnToSignIn: onReturnToSignIn),
     ),
   );
 }
@@ -170,8 +172,7 @@ void main() {
             ThemeMode.dark,
           ]) {
             await tester.pumpWidget(
-              _host(
-                harness.controller,
+              _host(harness,
                 key: ValueKey<String>('$state-$mode-$size'),
                 themeMode: mode,
               ),
@@ -220,7 +221,7 @@ void main() {
       'new-credential input', (tester) async {
     final RecoverAccessHarness harness = RecoverAccessHarness();
     addTearDown(harness.dispose);
-    await tester.pumpWidget(_host(harness.controller));
+    await tester.pumpWidget(_host(harness));
 
     expect(find.byType(TextField), findsOneWidget);
     final TextField field = tester.widget<TextField>(
@@ -255,8 +256,7 @@ void main() {
     var returns = 0;
     String? feedback = 'not-called';
     await tester.pumpWidget(
-      _host(
-        harness.controller,
+      _host(harness,
         onReturnToSignIn: (String? value) {
           returns++;
           feedback = value;
@@ -271,13 +271,16 @@ void main() {
     final RecoverAccessHarness defaultHarness = RecoverAccessHarness();
     addTearDown(defaultHarness.dispose);
     await tester.pumpWidget(
-      MaterialApp(
-        theme: EnvoyTheme.light(),
-        home: RecoverAccessScreen(controller: defaultHarness.controller),
-        routes: <String, WidgetBuilder>{
-          AppRoutes.signIn: (_) =>
-              const Scaffold(body: Text('Sign In destination')),
-        },
+      UncontrolledProviderScope(
+        container: defaultHarness.container,
+        child: MaterialApp(
+          theme: EnvoyTheme.light(),
+          home: const RecoverAccessScreen(),
+          routes: <String, WidgetBuilder>{
+            AppRoutes.signIn: (_) =>
+                const Scaffold(body: Text('Sign In destination')),
+          },
+        ),
       ),
     );
     await _tapVisible(tester, find.text('Back to sign in'));
@@ -289,7 +292,7 @@ void main() {
       'confirms a resend invalidates the earlier link', (tester) async {
     final RecoverAccessHarness harness = RecoverAccessHarness();
     addTearDown(harness.dispose);
-    await tester.pumpWidget(_host(harness.controller));
+    await tester.pumpWidget(_host(harness));
 
     await tester.enterText(
       find.byKey(const ValueKey<String>('recover-access-email')),
@@ -351,7 +354,7 @@ void main() {
     final _DelayedResetGateway auth = _DelayedResetGateway();
     final RecoverAccessHarness harness = RecoverAccessHarness(auth: auth);
     addTearDown(harness.dispose);
-    await tester.pumpWidget(_host(harness.controller));
+    await tester.pumpWidget(_host(harness));
 
     await _tapVisible(tester, find.text('Send recovery email'));
     await tester.pump();
@@ -405,7 +408,7 @@ void main() {
     final _DelayedResetGateway auth = _DelayedResetGateway();
     final RecoverAccessHarness harness = RecoverAccessHarness(auth: auth);
     addTearDown(harness.dispose);
-    await tester.pumpWidget(_host(harness.controller));
+    await tester.pumpWidget(_host(harness));
     await tester.enterText(
       find.byKey(const ValueKey<String>('recover-access-email')),
       'maya@example.com',
@@ -415,7 +418,7 @@ void main() {
 
     expect(find.text('Sending recovery email…'), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsNothing);
-    expect(find.byIcon(Icons.hourglass_empty_rounded), findsWidgets);
+    expect(find.byIcon(LucideIcons.hourglass), findsWidgets);
 
     auth.sendCompleter.complete();
     await tester.pumpAndSettle();
@@ -429,7 +432,7 @@ void main() {
     addTearDown(harness.dispose);
     var returns = 0;
     await tester.pumpWidget(
-      _host(harness.controller, onReturnToSignIn: (_) => returns++),
+      _host(harness, onReturnToSignIn: (_) => returns++),
     );
 
     expect(find.text("You're offline"), findsOneWidget);
@@ -481,7 +484,7 @@ void main() {
         AuthGatewayErrorCode.tooManyRequests,
         retryAfterSeconds: 45,
       );
-      await tester.pumpWidget(_host(harness.controller));
+      await tester.pumpWidget(_host(harness));
       await tester.enterText(
         find.byKey(const ValueKey<String>('recover-access-email')),
         'maya@example.com',
@@ -524,7 +527,7 @@ void main() {
       AuthGatewayErrorCode.tooManyRequests,
       retryAfterSeconds: 1200,
     );
-    await tester.pumpWidget(_host(harness.controller));
+    await tester.pumpWidget(_host(harness));
     await tester.enterText(
       find.byKey(const ValueKey<String>('recover-access-email')),
       'maya@example.com',
@@ -552,7 +555,7 @@ void main() {
       'invalidated-link notice', (tester) async {
     final RecoverAccessHarness harness = RecoverAccessHarness();
     addTearDown(harness.dispose);
-    await tester.pumpWidget(_host(harness.controller));
+    await tester.pumpWidget(_host(harness));
     await tester.enterText(
       find.byKey(const ValueKey<String>('recover-access-email')),
       'maya@example.com',
@@ -605,8 +608,7 @@ void main() {
     var returns = 0;
     String? feedback;
     await tester.pumpWidget(
-      _host(
-        harness.controller,
+      _host(harness,
         onReturnToSignIn: (String? value) {
           returns++;
           feedback = value;
@@ -644,8 +646,7 @@ void main() {
     var returns = 0;
     String? feedback;
     await tester.pumpWidget(
-      _host(
-        harness.controller,
+      _host(harness,
         onReturnToSignIn: (String? value) {
           returns++;
           feedback = value;
@@ -693,7 +694,7 @@ void main() {
     );
     var returns = 0;
     await tester.pumpWidget(
-      _host(harness.controller, onReturnToSignIn: (_) => returns++),
+      _host(harness, onReturnToSignIn: (_) => returns++),
     );
     await tester.enterText(
       find.byKey(const ValueKey<String>('recover-access-email')),

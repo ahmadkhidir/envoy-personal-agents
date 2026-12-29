@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_routes.dart';
@@ -15,16 +16,16 @@ enum EnvoyShellDestination {
     label: 'Sessions',
     title: 'Owner Sessions',
     semanticLabel: 'Owner Sessions',
-    icon: Icons.chat_bubble_outline_rounded,
-    selectedIcon: Icons.chat_bubble_rounded,
+    icon: LucideIcons.messageCircle,
+    selectedIcon: LucideIcons.messageCircle,
   ),
   friends(
     route: AppRoutes.friendConnections,
     label: 'Friends',
     title: 'Friend Connections',
     semanticLabel: 'Friend Connections',
-    icon: Icons.people_outline_rounded,
-    selectedIcon: Icons.people_rounded,
+    icon: LucideIcons.users,
+    selectedIcon: LucideIcons.users,
   ),
   approvals(
     route: AppRoutes.approvals,
@@ -32,16 +33,16 @@ enum EnvoyShellDestination {
     title: 'Approvals',
     semanticLabel: 'Approvals',
     badgeNoun: 'pending',
-    icon: Icons.fact_check_outlined,
-    selectedIcon: Icons.fact_check_rounded,
+    icon: LucideIcons.clipboardCheck,
+    selectedIcon: LucideIcons.clipboardCheck,
   ),
   actionLog(
     route: AppRoutes.actionLog,
     label: 'Action Log',
     title: 'Action Log',
     semanticLabel: 'Action Log',
-    icon: Icons.history_rounded,
-    selectedIcon: Icons.history_rounded,
+    icon: LucideIcons.history,
+    selectedIcon: LucideIcons.history,
   ),
   notifications(
     route: AppRoutes.notifications,
@@ -49,16 +50,16 @@ enum EnvoyShellDestination {
     title: 'Notifications',
     semanticLabel: 'Notifications',
     badgeNoun: 'unread',
-    icon: Icons.notifications_none_rounded,
-    selectedIcon: Icons.notifications_rounded,
+    icon: LucideIcons.bell,
+    selectedIcon: LucideIcons.bell,
   ),
   settings(
     route: AppRoutes.settings,
     label: 'Settings',
     title: 'Settings',
     semanticLabel: 'Settings',
-    icon: Icons.settings_outlined,
-    selectedIcon: Icons.settings_rounded,
+    icon: LucideIcons.settings,
+    selectedIcon: LucideIcons.settings,
   );
 
   const EnvoyShellDestination({
@@ -165,7 +166,7 @@ class EnvoyAppNavigationShell extends StatelessWidget {
           builder: (BuildContext context) {
             return IconButton(
               tooltip: 'Open navigation',
-              icon: Icon(Icons.menu_rounded, color: colors.textPrimary),
+              icon: Icon(LucideIcons.menu, color: colors.textPrimary),
               constraints: BoxConstraints(
                 minWidth: sizing.controlTouchMin,
                 minHeight: sizing.controlTouchMin,
@@ -321,7 +322,7 @@ class EnvoyAppNavigationShell extends StatelessWidget {
         notices.add(
           const EnvoyNoticeBanner(
             tone: EnvoyNoticeTone.info,
-            icon: Icons.hourglass_empty_rounded,
+            icon: LucideIcons.hourglass,
             message: 'Checking your account and personal agent status…',
           ),
         );
@@ -329,7 +330,7 @@ class EnvoyAppNavigationShell extends StatelessWidget {
         notices.add(
           const EnvoyNoticeBanner(
             tone: EnvoyNoticeTone.neutral,
-            icon: Icons.cloud_off_outlined,
+            icon: LucideIcons.cloudOff,
             title: "You're offline",
             message:
                 'Showing saved details. Reconnect to refresh and make changes.',
@@ -339,7 +340,7 @@ class EnvoyAppNavigationShell extends StatelessWidget {
         notices.add(
           EnvoyNoticeBanner(
             tone: EnvoyNoticeTone.danger,
-            icon: Icons.error_outline_rounded,
+            icon: LucideIcons.circleAlert,
             title: "Couldn't refresh your account status",
             message:
                 statusMessage ??
@@ -357,7 +358,7 @@ class EnvoyAppNavigationShell extends StatelessWidget {
       notices.add(
         EnvoyNoticeBanner(
           tone: EnvoyNoticeTone.warning,
-          icon: Icons.pause_circle_outline_rounded,
+          icon: LucideIcons.circlePause,
           title: 'Your personal agent is paused',
           message:
               "It won't start new work until it's active again. Open Settings "
@@ -370,7 +371,7 @@ class EnvoyAppNavigationShell extends StatelessWidget {
       notices.add(
         EnvoyNoticeBanner(
           tone: EnvoyNoticeTone.danger,
-          icon: Icons.block_rounded,
+          icon: LucideIcons.ban,
           title: 'Your personal agent is suspended',
           message:
               "It can't act while suspended. Open Settings to review its "
@@ -385,7 +386,7 @@ class EnvoyAppNavigationShell extends StatelessWidget {
       notices.add(
         EnvoyNoticeBanner(
           tone: EnvoyNoticeTone.warning,
-          icon: Icons.description_outlined,
+          icon: LucideIcons.fileText,
           title: legalNotices.length == 1
               ? 'Updated legal document needs your review'
               : 'Updated legal documents need your review',

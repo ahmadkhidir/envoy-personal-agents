@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:envoy/theme/theme.dart';
 import 'package:envoy/widgets/destructive_confirmation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 Future<void> _openConfirmation(
@@ -208,7 +209,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('Working…'), findsOneWidget);
-    expect(find.byIcon(Icons.hourglass_empty_rounded), findsWidgets);
+    expect(find.byIcon(LucideIcons.hourglass), findsWidgets);
     expect(find.byType(CircularProgressIndicator), findsNothing);
 
     pending.complete();

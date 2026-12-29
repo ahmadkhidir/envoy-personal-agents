@@ -1,4 +1,6 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../core/contracts/contract_enums.dart';
 import '../theme/theme.dart';
@@ -21,16 +23,14 @@ class AgentWorkAvailability {
 /// disabled styling. When blocked, the gate also blocks pointer interaction,
 /// disables semantics, and shows the refusal reason with an optional Settings
 /// action (`FEAT-001`, `FEAT-014`).
-class AgentWorkGate extends StatelessWidget {
+class AgentWorkGate extends ConsumerWidget {
   const AgentWorkGate({
     super.key,
-    required this.controller,
     required this.builder,
     this.onOpenSettings,
     this.showNotice = true,
   });
 
-  final AppShellController controller;
   final Widget Function(
     BuildContext context,
     AgentWorkAvailability availability,
@@ -40,45 +40,44 @@ class AgentWorkGate extends StatelessWidget {
   final bool showNotice;
 
   @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: controller,
-      builder: (BuildContext context, Widget? _) {
-        final String? reason = controller.agentWorkRefusalReason;
-        final AgentWorkAvailability availability = AgentWorkAvailability(
-          allowed: reason == null,
-          refusalReason: reason,
-        );
-        final Widget surface = Semantics(
-          enabled: availability.allowed,
-          child: AbsorbPointer(
-            absorbing: !availability.allowed,
-            child: builder(context, availability),
-          ),
-        );
-        if (availability.allowed || !showNotice) {
-          return surface;
-        }
-        final spacing = context.spacing;
-        final bool severe =
-            controller.agentStatus == PersonalAgentStatus.suspended;
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            EnvoyNoticeBanner(
-              tone: severe ? EnvoyNoticeTone.danger : EnvoyNoticeTone.warning,
-              icon: Icons.block_rounded,
-              title: "Your personal agent can't start new work",
-              message: reason!,
-              actionLabel: onOpenSettings == null ? null : 'Open Settings',
-              onAction: onOpenSettings,
-            ),
-            SizedBox(height: spacing.space3),
-            surface,
-          ],
-        );
-      },
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(appShellControllerProvider);
+    final AppShellController controller = ref.read(
+      appShellControllerProvider.notifier,
+    );
+    final String? reason = controller.agentWorkRefusalReason;
+    final AgentWorkAvailability availability = AgentWorkAvailability(
+      allowed: reason == null,
+      refusalReason: reason,
+    );
+    final Widget surface = Semantics(
+      enabled: availability.allowed,
+      child: AbsorbPointer(
+        absorbing: !availability.allowed,
+        child: builder(context, availability),
+      ),
+    );
+    if (availability.allowed || !showNotice) {
+      return surface;
+    }
+    final spacing = context.spacing;
+    final bool severe =
+        controller.agentStatus == PersonalAgentStatus.suspended;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        EnvoyNoticeBanner(
+          tone: severe ? EnvoyNoticeTone.danger : EnvoyNoticeTone.warning,
+          icon: LucideIcons.ban,
+          title: "Your personal agent can't start new work",
+          message: reason!,
+          actionLabel: onOpenSettings == null ? null : 'Open Settings',
+          onAction: onOpenSettings,
+        ),
+        SizedBox(height: spacing.space3),
+        surface,
+      ],
     );
   }
 }
