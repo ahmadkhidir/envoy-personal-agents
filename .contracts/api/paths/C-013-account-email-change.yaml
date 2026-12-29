@@ -13,7 +13,7 @@ post:
   x-contract-entities: [Account]
   operationId: startOrResendEmailChange
   summary: Start an email change or resend its verification code.
-  description: Stores the new address as pendingEmail and sends a verification code; saves no change to email until verified. Calling again for the pending address resends a new code and invalidates the previous code.
+  description: Stores the new address as pendingEmail and sends a verification code through the Email Delivery Service; saves no change to email until verified. Calling again for the pending address resends a new code and invalidates the previous code.
   tags:
   - Account
   security:
@@ -61,7 +61,7 @@ put:
   x-contract-entities: [Account]
   operationId: verifyEmailChange
   summary: Verify the pending email change code.
-  description: Verifies the code for pendingEmail, replaces email with the verified address, records emailVerifiedAt, and clears pendingEmail. A wrong or expired code keeps the old email and the pending notice.
+  description: Verifies the code for pendingEmail, replaces email with the verified address, records emailVerifiedAt, clears pendingEmail, and syncs the verified email through the Authentication Service. A wrong or expired code keeps the old email and the pending notice.
   tags:
   - Account
   security:

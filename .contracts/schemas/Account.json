@@ -12,7 +12,7 @@
     },
     "externalSubjectId": {
       "type": "string",
-      "description": "Personal data. Stable subject identifier from the account authentication provider."
+      "description": "Personal data. Stable subject identifier issued by the Authentication Service."
     },
     "email": {
       "type": "string",
@@ -22,12 +22,12 @@
     "pendingEmail": {
       "type": "string",
       "format": "email",
-      "description": "Personal data. New email address awaiting verification before it replaces email. Absent when no email change is pending."
+      "description": "Personal data. New email address awaiting verification through the Authentication Service before it replaces email. Absent when no email change is pending."
     },
     "emailVerifiedAt": {
       "type": "string",
       "format": "date-time",
-      "description": "Personal data. Time the owner verified their email address. Present after verification."
+      "description": "Personal data. Time the owner's verified email from an Authentication Service identity assertion was recorded. Present after verification."
     },
     "ageConfirmedAt": {
       "type": "string",
@@ -41,12 +41,12 @@
     },
     "mfaEnabled": {
       "type": "boolean",
-      "description": "Personal data. Whether multi-factor authentication is required for owner sign-in."
+      "description": "Personal data. Whether the Core Service multi-factor authentication gate is required for owner sign-in."
     },
     "credentialUpdatedAt": {
       "type": "string",
       "format": "date-time",
-      "description": "Personal data. Time the owner last changed their sign-in credential."
+      "description": "Personal data. Time the Core Service recorded the owner's last sign-in credential change and synced it to the Authentication Service."
     },
     "displayName": {
       "type": "string",

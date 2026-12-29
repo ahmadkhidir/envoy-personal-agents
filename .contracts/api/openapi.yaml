@@ -4,13 +4,15 @@ info:
   version: 1.2.0
   description: |
     Frozen HTTP/JSON boundary between the Envoy Mobile App (Flutter, iOS and Android) and
-    the Core Service monolith. The Mobile App talks only to the Core Service over HTTPS.
-    Every request is owner-scoped and carries an `X-Correlation-Id` header; protected
-    operations use the `bearerAuth` owner-session credential. Entity properties are
-    referenced from the emitted schemas under `../schemas/` generated from
-    docs/Envoy/schema.md and are never redefined here. Transport-only envelope fields are labelled as such; entity
-    records whose schemas carry provider secrets or payment references are projected so
-    those values never enter the Mobile App.
+    the Core Service monolith. The Mobile App authenticates through the Authentication
+    Service and exchanges signed identity assertions with the Core Service over HTTPS for
+    Core Service session credentials; product data and domain operations use the Core
+    Service. Every request is owner-scoped and carries an `X-Correlation-Id` header;
+    protected operations use the `bearerAuth` Core Service session credential. Entity
+    properties are referenced from the emitted schemas under `../schemas/` generated from
+    docs/Envoy/schema.md and are never redefined here. Transport-only envelope fields are
+    labelled as such; entity records whose schemas carry provider secrets or payment
+    references are projected so those values never enter the Mobile App.
   license:
     name: Proprietary
     identifier: LicenseRef-Proprietary
@@ -53,15 +55,13 @@ tags:
   - name: Health
     description: Core Service health record.
 paths:
-  /auth/email-verification-codes:
-    $ref: './paths/C-001-auth-email-verification-codes.yaml'
   /auth/sign-up:
     $ref: './paths/C-002-auth-sign-up.yaml'
   /auth/sign-in:
     $ref: './paths/C-003-auth-sign-in.yaml'
   /auth/sign-in/continuation:
     $ref: './paths/C-004-auth-sign-in-continuation.yaml'
-  /auth/recovery:
+  /auth/recovery/complete:
     $ref: './paths/C-005-auth-recovery.yaml'
   /auth/session:
     $ref: './paths/C-006-auth-session.yaml'
@@ -169,9 +169,10 @@ components:
       type: http
       scheme: bearer
       description: |
-        Owner-scoped access credential from POST /auth/sign-in or POST /auth/session.
-        Rotating and revocable under NFR-017; the credential itself is transport-only
-        and no AccountSession token is stored in the schema.
+        Owner-scoped Core Service session credential issued by POST /auth/sign-in
+        (signedIn) or account creation and rotated by POST /auth/session. Rotating and
+        revocable under NFR-017; the credential itself is transport-only and no
+        AccountSession token is stored in the schema.
   schemas:
     Error:
       type: object
@@ -195,8 +196,8 @@ components:
       type: object
       additionalProperties: false
       description: |
-        Mobile projection of Account. Omits externalSubjectId (internal authentication
-        provider subject not needed by the Mobile App).
+        Mobile projection of Account. Omits externalSubjectId (Authentication Service
+        subject not needed by the Mobile App).
       required: [id, email, displayName, status, locale, createdAt, updatedAt]
       properties:
         id: { $ref: '../schemas/Account.json#/properties/id' }
@@ -247,7 +248,7 @@ components:
     SignUpResult:
       type: object
       additionalProperties: false
-      description: Transport-only envelope returned after account creation.
+      description: Transport-only envelope returned after account creation with Core Service session credentials.
       required: [account, legalAcceptances, accessToken, refreshToken, expiresAt, session]
       properties:
         account: { $ref: '#/components/schemas/AccountView' }
@@ -258,66 +259,69 @@ components:
           items: { $ref: '../schemas/LegalAcceptance.json' }
         accessToken:
           type: string
-          description: Transport-only bearer credential for the new owner session.
+          description: Transport-only Core Service bearer session credential for the new owner session.
         refreshToken:
           type: string
-          description: Transport-only rotating refresh credential.
+          description: Transport-only Core Service rotating refresh credential.
         expiresAt:
           type: string
           format: date-time
-          description: Transport-only access credential expiry (UTC).
+          description: Transport-only Core Service access credential expiry (UTC).
         session: { $ref: '../schemas/AccountSession.json' }
     SignInResult:
       type: object
       additionalProperties: false
-      description: Transport-only envelope describing the sign-in step reached.
+      description: Transport-only envelope describing the Core Service sign-in step reached after identity-assertion verification.
       required: [status]
       properties:
         status:
           type: string
-          enum: [authenticated, mfaRequired, legalReacceptanceRequired, reactivationRequired]
-          description: Transport-only sign-in step outcome.
+          enum: [signedIn, mfaRequired, legalReacceptanceRequired, reactivationRequired]
+          description: Transport-only Core Service sign-in step outcome.
         accessToken:
           type: string
-          description: Transport-only bearer credential present when status is authenticated.
+          description: Transport-only Core Service bearer session credential present when status is signedIn.
         refreshToken:
           type: string
-          description: Transport-only rotating refresh credential present when status is authenticated.
+          description: Transport-only Core Service rotating refresh credential present when status is signedIn.
         expiresAt:
           type: string
           format: date-time
-          description: Transport-only access credential expiry (UTC) when authenticated.
+          description: Transport-only Core Service access credential expiry (UTC) when status is signedIn.
         session: { $ref: '../schemas/AccountSession.json' }
         account: { $ref: '#/components/schemas/AccountView' }
+        personalAgent:
+          $ref: '../schemas/PersonalAgent.json'
+          description: Owner personal agent present when status is signedIn and provisioning completed.
         mfaChallengeId:
           type: string
-          description: Transport-only challenge reference present when status is mfaRequired.
+          description: Transport-only challenge reference issued by the Core Service and present when status is mfaRequired.
         pendingLegalDocuments:
           type: array
           items: { $ref: '../schemas/LegalDocument.json' }
           description: Transport-only list present when status is legalReacceptanceRequired.
         reacceptanceToken:
           type: string
-          description: Transport-only short-lived token for the legal re-acceptance continuation.
+          description: Transport-only short-lived Core Service token for the legal re-acceptance continuation.
         reactivationToken:
           type: string
-          description: Transport-only short-lived token for the reactivation continuation.
+          description: Transport-only short-lived Core Service token for the reactivation continuation.
     SessionCredentials:
       type: object
       additionalProperties: false
-      description: Transport-only envelope for rotated session credentials.
+      description: Transport-only envelope for rotated Core Service session credentials.
       required: [accessToken, refreshToken, expiresAt, session]
       properties:
         accessToken:
           type: string
-          description: Transport-only bearer credential.
+          description: Transport-only Core Service bearer session credential.
         refreshToken:
           type: string
-          description: Transport-only rotating refresh credential.
+          description: Transport-only Core Service rotating refresh credential.
         expiresAt:
           type: string
           format: date-time
-          description: Transport-only access credential expiry (UTC).
+          description: Transport-only Core Service access credential expiry (UTC).
         session: { $ref: '../schemas/AccountSession.json' }
     OnboardingState:
       type: object

@@ -25,7 +25,7 @@
     "pushToken": {
       "type": "string",
       "maxLength": 500,
-      "description": "Sensitive personal data. Push delivery token for the device."
+      "description": "Sensitive personal data. Push registration token issued by the Push Notification Service for the device."
     },
     "status": {
       "type": "string",
