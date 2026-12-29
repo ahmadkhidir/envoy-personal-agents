@@ -586,6 +586,27 @@ void main() {
     expect(AppRoutes.declaredScreenRoutes, isNotEmpty);
     expect(_phase1ScreenTypes, hasLength(8));
   });
+
+  test('native Android and iOS projects handle the Screen 16 mail composer channel (FEAT-011)', () {
+    final Directory root = _mobileRoot();
+    final String android = File(
+      '${root.path}/android/app/src/main/kotlin/com/envoy/app/MainActivity.kt',
+    ).readAsStringSync();
+    expect(android, contains('envoy/safety'));
+    expect(android, contains('openMailComposer'));
+    expect(android, contains('Intent.ACTION_SENDTO'));
+    final String manifest = File(
+      '${root.path}/android/app/src/main/AndroidManifest.xml',
+    ).readAsStringSync();
+    expect(manifest, contains('android.intent.action.SENDTO'));
+    expect(manifest, contains('android:scheme="mailto"'));
+    final String ios = File(
+      '${root.path}/ios/Runner/AppDelegate.swift',
+    ).readAsStringSync();
+    expect(ios, contains('envoy/safety'));
+    expect(ios, contains('openMailComposer'));
+    expect(ios, contains('UIApplication.shared.open'));
+  });
 }
 
 // Keep references to Phase 1 widgets so analyzer verifies all eight screens
