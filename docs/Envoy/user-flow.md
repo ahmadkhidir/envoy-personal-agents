@@ -10,7 +10,7 @@ All flows are consumer mobile flows.
 | 4 | Approve and inspect connected action | Elena | Approvals | Connected action completed, denied, failed, or undone, with the outcome in the action log | `FEAT-007`, `FEAT-008`, `FEAT-009` |
 | 5 | Review activity notifications | Maya | Notifications | Notification opened, its source screen handled, and the notification marked read | `FEAT-013` |
 | 6 | Manage account and safety | Elena | Settings | Owner profile, privacy request, payment method, blocked list, or account lifecycle updated | `FEAT-014`, `FEAT-006`, `FEAT-008`, `FEAT-011` |
-| 7 | Recover account access | Maya | Sign In | Owner sets a new credential by email recovery code and returns to Sign In | `FEAT-014` |
+| 7 | Recover account access | Maya | Sign In | Owner requests a password reset through the Authentication Service and returns to Sign In after reset completes | `FEAT-014` |
 
 ## Flow 1: Prepare personal agent
 
@@ -25,13 +25,13 @@ flowchart TD
     Start([Screen: Sign Up]) --> Existing{Inline: Already has an account?}
     Existing -- Yes --> SignIn[Screen: Sign In]
     Existing -- No --> SignUpForm[Screen: Sign Up]
-    SignUpForm --> Verify{API: Email verification code valid?}
-    Verify -- No --> VerifyRetry[Inline: Show verification pending with retry]
+    SignUpForm --> Verify{API: Email verified through Authentication Service?}
+    Verify -- No --> VerifyRetry[Inline: Show verification pending with retry and resend]
     VerifyRetry --> SignUpForm
     Verify -- Yes --> LegalOkay{Inline: Age confirmed and legal documents accepted?}
     LegalOkay -- No --> LegalMissing[Inline: Show missing age or legal confirmations]
     LegalMissing --> SignUpForm
-    LegalOkay -- Yes --> Provision[API: Create account and provision exactly one personal agent]
+    LegalOkay -- Yes --> Provision[API: Submit identity assertion, create account, and provision exactly one personal agent]
     SignIn --> OnboardingDone{Inline: Onboarding completed?}
     OnboardingDone -- Yes --> Ready([Screen: Owner Sessions])
     OnboardingDone -- No --> Onboarding
@@ -67,9 +67,9 @@ flowchart TD
 **Happy path:**
 
 1. `Sign Up` shows the account form for a visitor with no account.
-2. User enters email, display name, locale, and sign-in credential, requests a verification code, and submits the code.
+2. User enters email, display name, and locale, creates an identity with the Authentication Service, and opens the verification link sent to the email.
 3. User confirms they are 18 or older and accepts Terms, Privacy, and AI disclosure documents.
-4. System creates the account, records legal acceptances, and provisions exactly one personal agent under FEAT-001.
+4. Mobile App submits the verified identity assertion with profile, age, legal acceptances, and device details to the Core Service; the Core Service verifies it, creates the account, records legal acceptances, and provisions exactly one personal agent under FEAT-001.
 5. `Onboarding` shows the agent disclosure notice and a setup checklist.
 6. User starts setup and opens `Agent Controls`.
 7. `Owner Profile` collects availability, preferences, and boundaries.
@@ -84,7 +84,7 @@ flowchart TD
 
 **Alternate path A: Visitor already has an account.** At step 1, `Sign In` signs the existing owner in; `Owner Sessions` opens when onboarding is complete and `Onboarding` opens when it is not, without creating another account or personal agent.
 
-**Alternate path B: Email verification fails.** At step 2, `Sign Up` keeps the form visible and shows the verification retry; Send verification code resends a code and no account is created until a valid code is submitted.
+**Alternate path B: Email verification fails.** At step 2, `Sign Up` keeps the form visible and shows verification pending with retry; Resend verification email requests a new message through the Authentication Service and no account is created until the email link is opened.
 
 **Alternate path C: Age or legal confirmation is missing.** At step 3, `Sign Up` shows the missing confirmation and creates no account.
 
@@ -98,7 +98,7 @@ flowchart TD
 
 **Alternate path H: Maya skips friend-group creation.** At step 14, `Friend Connections` leaves groups unchanged, and the user sees `Owner Sessions` ready.
 
-**Offline and server error:** Account creation, verification, legal acceptance, provisioning, profile saves, control saves, account connection changes, memory changes, payment-method changes, consent changes, and friend-group saves require connectivity. Cached screens remain readable, edits are not saved offline, and server errors show an inline retry without creating a duplicate account, personal agent, payment reference, or consent record.
+**Offline and server error:** Authentication Service verification, account creation, legal acceptance, provisioning, profile saves, control saves, account connection changes, memory changes, payment-method changes, consent changes, and friend-group saves require connectivity. Cached screens remain readable, edits are not saved offline, and server errors show an inline retry without creating a duplicate account, personal agent, payment reference, or consent record.
 
 ### States & Overlays Referenced
 
@@ -421,9 +421,9 @@ flowchart TD
     PrivacyChoice -- Legal --> LegalSheet[Sheet: Legal document]
     LegalSheet --> Settings
     Choose -- Security --> SecurityChoice{Inline: Update MFA, change credential, or revoke session?}
-    SecurityChoice -- MFA --> MfaAPI[API: Save MFA setting]
+    SecurityChoice -- MFA --> MfaAPI[API: Save Core Service MFA setting]
     MfaAPI --> Settings
-    SecurityChoice -- Credential --> CredentialAPI[API: Save credential and revoke other sessions]
+    SecurityChoice -- Credential --> CredentialAPI[API: Update credential through Authentication Service and revoke other sessions]
     CredentialAPI --> Settings
     SecurityChoice -- Session --> SessionAPI[API: Revoke selected session]
     SessionAPI --> Settings
@@ -500,7 +500,7 @@ flowchart TD
 
 **Alternate path M: Removed default payment method requires a replacement.** At step 8, `Payment Methods` asks the owner to choose a new default from remaining active methods before another purchase runs; removing the only method shows the empty state.
 
-**Alternate path N: Owner changes account security.** At step 8, `Settings` saves the MFA setting, changes the sign-in credential while revoking other active sessions, or revokes a selected active session; each result stays visible in `Settings`.
+**Alternate path N: Owner changes account security.** At step 8, `Settings` saves the Core Service MFA setting, changes the sign-in credential through the Authentication Service while revoking other active sessions, or revokes a selected active session; each result stays visible in `Settings`.
 
 **Offline and server error:** Profile saves, email changes, privacy requests, account lifecycle changes, payment-method changes, and unblocking require connectivity. Cached settings remain readable, edits are not saved offline, and server errors show an inline retry without creating duplicate requests or repeated account changes.
 
@@ -521,7 +521,7 @@ flowchart TD
 
 **Persona:** Maya
 **Entry Point:** Sign In
-**Outcome:** Maya sets a new credential by email recovery code and returns to Sign In able to authenticate.
+**Outcome:** Maya requests a password reset through the Authentication Service and returns to Sign In able to authenticate.
 
 ### Diagram
 
@@ -530,20 +530,17 @@ flowchart TD
     Start([Screen: Sign In]) --> Forgot[Inline: Tap Forgot access]
     Forgot --> Recover[Screen: Recover Access]
     Recover --> Email[Inline: Enter account email]
-    Email --> SendCode[API: Request recovery code for the entered email]
-    SendCode --> Sent{API: Delivery request accepted?}
+    Email --> SendReset[API: Request password reset email through Authentication Service]
+    SendReset --> Sent{API: Request accepted?}
     Sent -- No --> SendError[Inline: Show send error with retry]
     SendError --> Email
-    Sent -- Yes --> SentNotice[Inline: Show same confirmation whether or not account exists and reveal code field]
-    SentNotice --> Code[Inline: Enter recovery code and verify]
-    Code --> CodeOk{API: Code valid?}
-    CodeOk -- No --> CodeError[Inline: Show code error with retry or resend code]
-    CodeError --> Code
-    CodeOk -- Yes --> NewCredential[Inline: Enter new credential and save]
-    NewCredential --> Saved{API: Credential saved and sessions revoked?}
-    Saved -- No --> SaveError[Inline: Show save error with retry]
-    SaveError --> NewCredential
-    Saved -- Yes --> Done([Screen: Sign In])
+    Sent -- Yes --> SentNotice[Inline: Show same confirmation whether or not account exists]
+    SentNotice --> ResetLink[External: Open reset link and set new credential through Authentication Service]
+    ResetLink --> ResetDone{API: Password reset completed?}
+    ResetDone -- No --> ResetError[Inline: Show reset error and retry path]
+    ResetError --> ResetLink
+    ResetDone -- Yes --> Revoke[API: Core Service revokes existing sessions and device registrations]
+    Revoke --> Done([Screen: Sign In])
 ```
 
 ### Walkthrough
@@ -552,23 +549,23 @@ flowchart TD
 
 1. `Sign In` shows the sign-in form and the Forgot access action.
 2. User taps Forgot access; `Recover Access` opens with the recovery email field.
-3. User enters the account email and requests a recovery code.
-4. System shows the same confirmation whether or not the email matches an account; when an account exists it sends a recovery code and shows the recovery-code field.
-5. User enters the valid code; Verify code reveals the new-credential field.
-6. User enters a new credential and saves it under FEAT-014.
-7. System updates the credential, revokes existing sessions and device registrations, and returns the owner to `Sign In`.
+3. User enters the account email and requests a recovery email.
+4. System shows the same confirmation whether or not the email matches an account; when an account exists the Authentication Service sends a password reset message.
+5. User opens the reset message and completes a password reset with the Authentication Service.
+6. Core Service receives reset completion, revokes existing AccountSession and DeviceRegistration records, and emits EVT-021 under FEAT-014.
+7. Owner returns to `Sign In` and authenticates with the new credential.
 
-**Alternate path A: Recovery email delivery fails.** At step 3, `Recover Access` keeps the email field shown with an inline error and retry; no code is accepted.
+**Alternate path A: Recovery email delivery fails.** At step 3, `Recover Access` keeps the email field shown with an inline error and retry; no reset message is sent.
 
-**Alternate path B: Email matches no account.** At step 4, the same confirmation is shown and no code is accepted; the owner is not told the account does not exist.
+**Alternate path B: Email matches no account.** At step 4, the same confirmation is shown and no reset message is sent; the owner is not told the account does not exist.
 
-**Alternate path C: Recovery code is wrong or expired.** At step 5, the code field shows an inline error with retry or Resend recovery code, and the new-credential field stays hidden.
+**Alternate path C: Reset link is expired or reset fails.** At step 5, the Authentication Service reports the invalid link or reset error and offers retry; the owner can return to `Recover Access` and request a new recovery email, the existing credential stays unchanged, and `Sign In` stays reachable through the Back to sign in link.
 
-**Alternate path D: New credential is rejected or save fails.** At step 6, `Recover Access` shows an inline error with retry; the existing credential stays unchanged and `Sign In` stays reachable through the Back to sign in link.
+**Alternate path D: Session revocation fails after reset.** At step 6, the Core Service keeps the reset completion recorded, shows an inline retry on next authentication, and revokes existing sessions and device registrations before opening Owner Sessions.
 
-**Alternate path E: Recovery attempts are throttled or locked.** After too many wrong codes or recovery emails in a short period, `Recover Access` shows cooldown or lockout with retry-after time and disables the affected action until it expires.
+**Alternate path E: Recovery attempts are throttled or locked.** After too many recovery emails or reset attempts in a short period, `Recover Access` shows cooldown or lockout with retry-after time and disables the affected action until it expires.
 
-**Offline and server error:** Sending the recovery email, verifying the code, and saving the new credential require connectivity. The form remains readable, its actions are disabled offline, and server errors show an inline retry without changing the credential.
+**Offline and server error:** Sending the recovery email and requesting a new reset message require connectivity. The form remains readable, its actions are disabled offline, and server errors show an inline retry without changing the credential.
 
 ### States & Overlays Referenced
 
@@ -580,5 +577,5 @@ flowchart TD
 
 - **Authentication gate.** A deep link while unauthenticated routes to `Sign In`, then back to the requested screen; a first-time visitor can open `Sign Up`. An expired session routes to `Sign In` and, after re-authentication, returns the owner to the same mobile screen and unsent draft without losing screen state. A push notification deep link while unauthenticated routes to `Sign In` first and opens the notification source after authentication.
 - **Legal re-acceptance gate.** When a current Terms, Privacy, or AI disclosure version differs from the owner's latest acceptance, authentication pauses at `Sign In` with the legal re-acceptance notice until the owner views and accepts the current version, then continues to the requested destination. A signed-in owner sees the pending legal notice on authenticated screens and in `Settings` until the updated document is viewed and accepted.
-- **Account recovery.** From `Sign In`, Recover Access sends an email code with the same confirmation whether or not an account exists, verifies it, saves a new credential, revokes existing sessions and device registrations, and returns the owner to `Sign In`.
+- **Account recovery.** From `Sign In`, Recover Access requests a password reset email through the Authentication Service with the same confirmation whether or not an account exists; after reset completes, the Core Service revokes existing sessions and device registrations and the owner returns to `Sign In`.
 - **Error recovery.** A 5xx shows an inline error with retry, a 401 starts re-authentication, and a 403 shows an inline permission message. On a lost connection, cached screens remain readable and unsent owner text stays a local draft; no confirmation, approval, agent message, notification state change, payment-method change, or connected action executes until reconnected and reconciled.

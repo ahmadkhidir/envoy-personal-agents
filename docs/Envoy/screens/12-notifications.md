@@ -19,7 +19,7 @@
 | Component | Type | Purpose | Available On | Priority | Data Source |
 |---|---|---|---|---|---|
 | App navigation shell | Library: App navigation shell | Gives persistent access to authenticated destinations and shows approval, notification, and agent status indicators | All | — | `READ[ApprovalRequest(status -> Slot.approvals), Notification(readAt -> Slot.notifications), PersonalAgent(status -> Slot.agent-status), LegalAcceptance(documentType -> Slot.legal-document, documentVersion -> Slot.legal-version, acceptedAt)]` |
-| Enable notifications | Action | Requests device push permission, registers the device for push, and explains that the in-app list stays complete without it | All | Secondary | `WRITE[DeviceRegistration(accountId, platform, pushToken, status)]` |
+| Enable notifications | Action | Requests device push permission, obtains the Push Notification Service registration token, registers the device for push through the Core Service, and explains that the in-app list stays complete without it | All | Secondary | `WRITE[DeviceRegistration(accountId, platform, pushToken, status)]` |
 | Notification filters (Tabs) | Input | Filters between all notifications and unread notifications | All | Secondary | `READ[Notification(readAt)]` |
 | Notification list (List) | Data | Shows notifications newest first with unread indicator, kind, summary, and time; personal agent notifications name the acting personal agent; empty state shows the No notifications route illustration | All | — | `READ[Notification(kind, summary, actingPersonalAgentId, readAt, createdAt)]` |
 | Load more notifications | Action | Loads older notifications below the current list | All | Secondary | `READ[Notification(createdAt)]` |
