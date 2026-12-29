@@ -178,7 +178,7 @@ describe("Phase 0 gate: Core Service deliverable (C-055, NFR-008, NFR-014, NFR-0
   );
 
   it(
-    "applies the baseline migration through the CLI to a fresh database and records it once",
+    "applies the Phase 1 schema migrations through the CLI to a fresh database and records state",
     async () => {
       const database = await freshDatabase();
       const env = {
@@ -205,7 +205,8 @@ describe("Phase 0 gate: Core Service deliverable (C-055, NFR-008, NFR-014, NFR-0
         const logs = parseJsonLines(result.stdout);
         expect(logs.find((entry) => entry["event"] === "db.migrations.applied")).toMatchObject({
           database: database.name,
-          applied: 1,
+          applied: 2,
+          legalDocuments: 3,
         });
         expect(JSON.stringify(logs)).not.toContain(decodeURIComponent(new URL(database.url).password));
       }
@@ -217,14 +218,22 @@ describe("Phase 0 gate: Core Service deliverable (C-055, NFR-008, NFR-014, NFR-0
         const applied = await client.query<{ count: string }>(
           "SELECT count(*)::text AS count FROM drizzle.__drizzle_migrations",
         );
+        const legalDocuments = await client.query<{ count: string }>(
+          "SELECT count(*)::text AS count FROM legal_documents",
+        );
         return {
           tables: tables.rows.map((row) => row.tablename),
           applied: Number(applied.rows[0]?.count ?? "0"),
+          legalDocuments: Number(legalDocuments.rows[0]?.count ?? "0"),
         };
       });
 
-      expect(state.tables).toEqual([]);
-      expect(state.applied).toBe(1);
+      expect(state.tables).toHaveLength(27);
+      expect(state.tables).toEqual(
+        expect.arrayContaining(["accounts", "legal_documents", "policy_rules"]),
+      );
+      expect(state.applied).toBe(2);
+      expect(state.legalDocuments).toBe(3);
     },
     45_000,
   );
