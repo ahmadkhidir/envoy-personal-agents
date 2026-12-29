@@ -13,7 +13,7 @@ post:
   x-contract-entities: [DeviceRegistration]
   operationId: registerDevice
   summary: Register or refresh the device push registration.
-  description: Creates or updates an active DeviceRegistration for the signed-in owner and current device pushToken. If registration cannot be saved no active registration exists and the in-app notification list remains complete.
+  description: Creates or updates an active DeviceRegistration for the signed-in owner and current device pushToken, the registration token issued by the Push Notification Service stored for push delivery. If registration cannot be saved no active registration exists and the in-app notification list remains complete.
   tags:
   - Devices
   security:

@@ -22,17 +22,17 @@
 | Profile form (Card) | Input | Edits the owner's display name and locale | All | Secondary | `WRITE[Account(displayName, locale)]` |
 | Save profile | Action | Saves the displayed display name and locale | All | Primary | `WRITE[Account(displayName, locale, updatedAt)]` |
 | Email address field (Text field) | Input | Collects a new email address for the owner account | All | Secondary | `WRITE[Account(pendingEmail)]` |
-| Change email | Action | Saves the pending email address and sends a verification code before replacing the old address | All | Secondary | `WRITE[Account(pendingEmail)]` |
+| Change email | Action | Saves the pending email address and sends a verification code before replacing the old address; the verified address is synced to the Authentication Service | All | Secondary | `WRITE[Account(pendingEmail)]` |
 | Pending email change notice (Card) | Display | Shows the pending email address that is awaiting verification with Resend and Cancel actions | All | Secondary | `READ[Account(pendingEmail)]` |
 | Resend verification code | Action | Sends a new verification code to the pending email address and invalidates the previous code | All | Secondary | `READ[Screen state]` |
 | Cancel pending email change | Action | Clears the pending email address and keeps the old email | All | Secondary | `WRITE[Account(pendingEmail)]` |
 | Verification code (Text field) | Input | Collects the verification code sent to the pending email address | All | Secondary | `READ[Screen state]` |
-| Verify new email | Action | Verifies the code, replaces the account email address, and clears the pending email | All | Secondary | `WRITE[Account(email, emailVerifiedAt, pendingEmail)]` |
+| Verify new email | Action | Verifies the code, replaces the account email address, syncs the address to the Authentication Service, and clears the pending email | All | Secondary | `WRITE[Account(email, emailVerifiedAt, pendingEmail)]` |
 | Notification settings link | Action | Opens the device notification settings for Envoy | All | Secondary | `—` |
-| MFA switch (Switch) | Input | Turns multi-factor authentication on or off for owner sign-in | All | Secondary | `WRITE[Account(mfaEnabled)]` |
+| MFA switch (Switch) | Input | Turns multi-factor authentication on or off for owner sign-in; when on, the Core Service requires a second-factor email code delivered through the Email Delivery Service after Authentication Service identity verification | All | Secondary | `WRITE[Account(mfaEnabled)]` |
 | Save MFA setting | Action | Saves the displayed multi-factor authentication setting | All | Secondary | `WRITE[Account(mfaEnabled, updatedAt)]` |
 | New sign-in credential (Text field) | Input | Collects a replacement sign-in credential while the owner is signed in | All | Secondary | `READ[Screen state]` |
-| Change sign-in credential | Action | Saves the new credential through the authentication method, records the change time, and revokes other active sessions | All | Secondary | `WRITE[Account(credentialUpdatedAt)]; WRITE[AccountSession(status, revokedAt, updatedAt)]` |
+| Change sign-in credential | Action | Updates the new credential through the Authentication Service, records the change time in the Core Service, and revokes other active sessions | All | Secondary | `WRITE[Account(credentialUpdatedAt)]; WRITE[AccountSession(status, revokedAt, updatedAt)]` |
 | Active sessions list (List) | Data | Shows signed-in sessions with device label, platform, last activity, and status | All | — | `READ[AccountSession(deviceLabel, platform, lastActiveAt, status)]` |
 | Revoke session | Action | Revokes the selected active session | All | Tertiary | `READ[AccountSession(status)]; WRITE[AccountSession(status, revokedAt, updatedAt)]` |
 | Legal documents list (List) | Display | Shows each legal document type with accepted version, acceptance time, and current published version | All | — | `READ[LegalAcceptance(documentType, documentVersion, acceptedAt), LegalDocument(documentType, version, title)]` |
