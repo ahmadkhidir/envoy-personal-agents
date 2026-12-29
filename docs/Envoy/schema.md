@@ -1,6 +1,6 @@
 ## Schema Overview
 
-The model is a normalized set of flat records in one Relational Store, with provider credential values held outside the schema in the Secrets Store and referenced by scalar only. Action log summaries deliberately snapshot short outcome text so an owner can inspect an outcome after the originating session or thread is deleted. Evaluation cases and results are release artifacts in the same store and are not product entities referenced by screens. Friend-thread proposals and add-participant proposals are ephemeral Core Service drafts referenced by `proposalId`, not persisted product entities; each draft expires after 24 hours, when its source session closes or is deleted, or when the owner confirms or cancels it.
+The model is a normalized set of flat records in one Relational Store, with provider credential values held outside the schema in the Secrets Store and referenced by scalar only. Sign-in credentials are owned by the Authentication Service, and Envoy stores no password verifier. Short-lived authentication artifacts such as MFA challenges, email-change verification codes, session token material, and failed-attempt throttles live in private auth storage or the Secrets Store, are never exported, and are not product entities. Action log summaries deliberately snapshot short outcome text so an owner can inspect an outcome after the originating session or thread is deleted. Evaluation cases and results are release artifacts in the same store and are not product entities referenced by screens. Friend-thread proposals and add-participant proposals are ephemeral Core Service drafts referenced by `proposalId`, not persisted product entities; each draft expires after 24 hours, when its source session closes or is deleted, or when the owner confirms or cancels it.
 
 ## Entity Relationships
 
@@ -86,14 +86,14 @@ erDiagram
   "additionalProperties": false,
   "properties": {
     "id": {"type": "string", "description": "Stable identifier."},
-    "externalSubjectId": {"type": "string", "description": "Personal data. Stable subject identifier from the account authentication provider."},
+    "externalSubjectId": {"type": "string", "description": "Personal data. Stable subject identifier issued by the Authentication Service."},
     "email": {"type": "string", "format": "email", "description": "Personal data. Owner email address."},
-    "pendingEmail": {"type": "string", "format": "email", "description": "Personal data. New email address awaiting verification before it replaces email. Absent when no email change is pending."},
-    "emailVerifiedAt": {"type": "string", "format": "date-time", "description": "Personal data. Time the owner verified their email address. Present after verification."},
+    "pendingEmail": {"type": "string", "format": "email", "description": "Personal data. New email address awaiting verification through the Authentication Service before it replaces email. Absent when no email change is pending."},
+    "emailVerifiedAt": {"type": "string", "format": "date-time", "description": "Personal data. Time the owner's verified email from an Authentication Service identity assertion was recorded. Present after verification."},
     "ageConfirmedAt": {"type": "string", "format": "date-time", "description": "Personal data. Time the owner confirmed they are 18 or older. Present after confirmation."},
     "onboardingCompletedAt": {"type": "string", "format": "date-time", "description": "Personal data. Time the owner continued from onboarding to Owner Sessions. Absent until onboarding is completed."},
-    "mfaEnabled": {"type": "boolean", "description": "Personal data. Whether multi-factor authentication is required for owner sign-in."},
-    "credentialUpdatedAt": {"type": "string", "format": "date-time", "description": "Personal data. Time the owner last changed their sign-in credential."},
+    "mfaEnabled": {"type": "boolean", "description": "Personal data. Whether the Core Service multi-factor authentication gate is required for owner sign-in."},
+    "credentialUpdatedAt": {"type": "string", "format": "date-time", "description": "Personal data. Time the Core Service recorded the owner's last sign-in credential change and synced it to the Authentication Service."},
     "displayName": {"type": "string", "maxLength": 100, "description": "Personal data. Owner display name."},
     "status": {"type": "string", "enum": ["active", "deactivated", "deleted"], "description": "Account lifecycle state."},
     "locale": {"type": "string", "maxLength": 20, "description": "Personal data. Owner locale tag such as en-US."},
@@ -697,7 +697,7 @@ erDiagram
     "id": {"type": "string", "description": "Stable identifier."},
     "accountId": {"type": "string", "description": "Personal data. References the owner Account."},
     "platform": {"type": "string", "enum": ["ios", "android"], "description": "Mobile platform of the device."},
-    "pushToken": {"type": "string", "maxLength": 500, "description": "Sensitive personal data. Push delivery token for the device."},
+    "pushToken": {"type": "string", "maxLength": 500, "description": "Sensitive personal data. Push registration token issued by the Push Notification Service for the device."},
     "status": {"type": "string", "enum": ["active", "revoked"], "description": "Registration state."},
     "createdAt": {"type": "string", "format": "date-time", "description": "Creation time (UTC)."},
     "updatedAt": {"type": "string", "format": "date-time", "description": "Last update time (UTC)."}

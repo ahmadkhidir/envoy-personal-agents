@@ -17,7 +17,7 @@ Event names follow `object_action` in snake_case, in past tense for a completed 
 
 | ID | Event | Trigger | Key properties | Feature |
 |---|---|---|---|---|
-| `EVT-001` | `account_created` | Account created and its personal agent provisioned | `accountId` | `FEAT-001` |
+| `EVT-001` | `account_created` | Account created after Authentication Service sign-up verification and its personal agent provisioned | `accountId` | `FEAT-001` |
 | `EVT-002` | `friendship_invited` | Owner invites a mutual friend by exact email and the server resolves that email to an account | `friendshipId` | `FEAT-002` |
 | `EVT-003` | `friendship_activated` | The second owner's explicit consent makes the friendship active | `friendshipId` | `FEAT-002` |
 | `EVT-004` | `owner_session_started` | Owner starts a new OwnerSession | `ownerSessionId` | `FEAT-003` |
@@ -37,7 +37,7 @@ Event names follow `object_action` in snake_case, in past tense for a completed 
 | `EVT-018` | `account_settings_updated` | Owner saves a display name, locale, email, or notification setting change | `accountId`, `changedField` | `FEAT-014` |
 | `EVT-019` | `privacy_request_submitted` | Owner submits an access, export, correction, or erasure request | `privacyRequestId`, `requestType` | `FEAT-014` |
 | `EVT-020` | `payment_method_connected` | Owner connects a payment method through the provider authorization flow | `paymentMethodId` | `FEAT-008` |
-| `EVT-021` | `account_recovery_completed` | Owner saves a new credential through Recover Access | `accountId` | `FEAT-014` |
+| `EVT-021` | `account_recovery_completed` | Password reset completed through the Authentication Service and Core Service revoked prior sessions and devices | `accountId` | `FEAT-014` |
 | `EVT-022` | `legal_reacceptance_completed` | Owner accepts a current legal document version | `accountId`, `documentType` | `FEAT-014` |
 | `EVT-023` | `account_reactivated` | Owner reactivates a deactivated account from Sign In | `accountId` | `FEAT-014` |
 
