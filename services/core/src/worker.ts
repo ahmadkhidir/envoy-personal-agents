@@ -1,6 +1,6 @@
 import { pathToFileURL } from "node:url";
 
-import type PgBoss from "pg-boss";
+import type { PgBoss } from "pg-boss";
 
 import { ConfigError, loadConfig, type AppConfig } from "./config/index.js";
 import {
