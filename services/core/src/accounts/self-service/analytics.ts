@@ -1,0 +1,71 @@
+import { randomUUID } from "node:crypto";
+
+import type { AnalyticsDispatcher } from "../../analytics/index.js";
+import type { Logger } from "../../http/logger.js";
+
+/** Account self-service analytics event owned by this area (analytics.md Event Taxonomy). */
+export type AccountSettingsEventName = "account_settings_updated"; // EVT-018
+
+export interface AccountSettingsAnalyticsContext {
+  readonly correlationId: string;
+  readonly accountId: string;
+  readonly sessionId?: string;
+  readonly platform?: string;
+  readonly locale?: string;
+  readonly occurredAt?: Date;
+}
+
+const PLATFORM_PATTERN = /^[a-z][a-z0-9_-]{0,31}$/;
+const LOCALE_PATTERN = /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/;
+
+function normalizePlatform(platform: string | undefined): string {
+  const normalized = (platform ?? "server").toLowerCase();
+  return PLATFORM_PATTERN.test(normalized) ? normalized : "server";
+}
+
+function normalizeLocale(locale: string | undefined): string {
+  if (locale !== undefined && locale.length <= 20 && LOCALE_PATTERN.test(locale)) {
+    return locale;
+  }
+  return "und";
+}
+
+/**
+ * Emit EVT-018 `account_settings_updated` with the account id and changed
+ * field name only (no display name, email address, or free text). Analytics
+ * failures never block or roll back a saved setting (analytics.md § Analytics
+ * Data Governance).
+ */
+export async function emitAccountSettingsUpdatedEvent(
+  analytics: AnalyticsDispatcher,
+  logger: Logger,
+  context: AccountSettingsAnalyticsContext,
+  changedField: string,
+): Promise<void> {
+  const eventId = randomUUID();
+  const occurredAt = (context.occurredAt ?? new Date()).toISOString();
+  const event = {
+    event_name: "account_settings_updated",
+    event_id: eventId,
+    occurred_at: occurredAt,
+    user_id: context.accountId,
+    anonymous_id: "anonymous",
+    session_id: context.sessionId ?? eventId,
+    platform: normalizePlatform(context.platform),
+    app_version: "core-service",
+    locale: normalizeLocale(context.locale),
+    properties: {
+      accountId: context.accountId,
+      changedField,
+    },
+  };
+
+  try {
+    await analytics.dispatch(event, { correlationId: context.correlationId });
+  } catch (error) {
+    logger.child(context.correlationId).warn("analytics.event_rejected", {
+      eventName: "account_settings_updated",
+      errorName: error instanceof Error ? error.name : "UnknownError",
+    });
+  }
+}
