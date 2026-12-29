@@ -1,0 +1,25 @@
+{
+  "name": "envoy",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Envoy personal agents monorepo",
+  "type": "module",
+  "engines": {
+    "node": ">=22 <23",
+    "npm": ">=10"
+  },
+  "workspaces": [
+    "services/core",
+    "evaluations"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "test": "npm test --workspaces --if-present",
+    "eval": "npm run eval -w evaluations",
+    "dev": "npm run dev -w services/core",
+    "db:up": "docker compose up -d --wait postgres",
+    "db:down": "docker compose down",
+    "db:reset": "docker compose down -v && docker compose up -d --wait postgres"
+  }
+}
