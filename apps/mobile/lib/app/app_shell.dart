@@ -43,7 +43,7 @@ class AppShell extends ConsumerWidget {
         callback(destination);
         return;
       }
-      unawaited(appPush<void>(context, destination.route));
+      appGo(context, destination.route);
     }
 
     return EnvoyAppNavigationShell(
@@ -57,16 +57,7 @@ class AppShell extends ConsumerWidget {
         unawaited(controller.refreshStatus());
       },
       agentStatus: controller.agentStatus,
-      legalNotices: <EnvoyLegalNotice>[
-        for (final LegalAcceptanceStatus status
-            in controller.pendingLegalDocuments)
-          EnvoyLegalNotice(
-            documentLabel: _legalDocumentLabel(
-              status.currentDocument.documentType,
-            ),
-            acceptedVersion: status.accepted?.documentVersion,
-          ),
-      ],
+      legalNotices: buildEnvoyLegalNotices(controller.pendingLegalDocuments),
       pendingApprovalsCount: controller.pendingApprovalsCount,
       unreadNotificationsCount: controller.unreadNotificationsCount,
       status: controller.loadStatus,
@@ -74,15 +65,28 @@ class AppShell extends ConsumerWidget {
       child: child,
     );
   }
+}
 
-  static String _legalDocumentLabel(LegalDocumentType type) {
-    switch (type) {
-      case LegalDocumentType.terms:
-        return 'Terms';
-      case LegalDocumentType.privacy:
-        return 'Privacy Policy';
-      case LegalDocumentType.aiDisclosure:
-        return 'AI disclosure';
-    }
+/// Maps pending legal acceptance statuses to shell legal notices.
+List<EnvoyLegalNotice> buildEnvoyLegalNotices(
+  List<LegalAcceptanceStatus> statuses,
+) {
+  return <EnvoyLegalNotice>[
+    for (final LegalAcceptanceStatus status in statuses)
+      EnvoyLegalNotice(
+        documentLabel: _legalDocumentLabel(status.currentDocument.documentType),
+        acceptedVersion: status.accepted?.documentVersion,
+      ),
+  ];
+}
+
+String _legalDocumentLabel(LegalDocumentType type) {
+  switch (type) {
+    case LegalDocumentType.terms:
+      return 'Terms';
+    case LegalDocumentType.privacy:
+      return 'Privacy Policy';
+    case LegalDocumentType.aiDisclosure:
+      return 'AI disclosure';
   }
 }

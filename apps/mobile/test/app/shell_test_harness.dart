@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/auth/fake_auth_gateway.dart';
 import '../core/network/fake_core_transport.dart';
+import '../core/push/fake_push_gateway.dart';
 
 /// Deterministic harness for app shell gate, status, and widget tests.
 ///
@@ -23,8 +24,10 @@ class ShellHarness {
       displayName: 'Maya',
     ),
     FakeAuthGateway? authGateway,
+    FakePushGateway? pushGateway,
     ConnectionStatus connection = ConnectionStatus.online,
   }) : auth = authGateway ?? FakeAuthGateway(identity: identity),
+       push = pushGateway ?? FakePushGateway(),
        connectivity = ManualConnectivityMonitor(initial: connection) {
     transport = FakeCoreTransport()..handler = _handle;
     client = CoreServiceClient(
@@ -36,15 +39,20 @@ class ShellHarness {
     container = ProviderContainer(
       overrides: [
         authGatewayProvider.overrideWithValue(auth),
+        pushGatewayProvider.overrideWithValue(push),
         connectivityMonitorProvider.overrideWithValue(connectivity),
         coreServiceClientProvider.overrideWithValue(client),
         offlineCacheProvider.overrideWithValue(null),
+        activeAppShellControllerProvider.overrideWith(
+          (Ref ref) => ref.watch(appShellControllerProvider.notifier),
+        ),
       ],
     );
     controller = container.read(appShellControllerProvider.notifier);
   }
 
   final FakeAuthGateway auth;
+  final FakePushGateway push;
   final ManualConnectivityMonitor connectivity;
   final CoreSessionManager sessionManager = CoreSessionManager();
   late final FakeCoreTransport transport;
@@ -59,10 +67,14 @@ class ShellHarness {
   int notificationsStatus = 200;
   int unreadCount = 0;
   int notificationItems = 0;
+  List<Map<String, Object?>>? notificationItemsOverride;
+  String? onboardingCompletedAt = '2026-12-29T09:00:00.000Z';
   List<Map<String, Object?>>? legalStatuses;
   CoreHttpResponse? overrideNotificationsResponse;
   CoreHttpResponse? overrideAgentResponse;
   CoreHttpResponse? overrideLegalResponse;
+  Future<CoreHttpResponse?> Function(CoreHttpRequest request, int index)?
+  extraHandler;
   int requestCount = 0;
 
   CoreSession testSession() {
@@ -84,6 +96,7 @@ class ShellHarness {
   Future<void> dispose() async {
     container.dispose();
     await auth.dispose();
+    await push.dispose();
     await connectivity.dispose();
     await sessionManager.dispose();
     await client.close();
@@ -92,6 +105,13 @@ class ShellHarness {
   Future<CoreHttpResponse> _handle(CoreHttpRequest request, int index) async {
     requestCount++;
     final String path = request.uri.path;
+    final Future<CoreHttpResponse?>? extra = extraHandler?.call(request, index);
+    if (extra != null) {
+      final CoreHttpResponse? response = await extra;
+      if (response != null) {
+        return response;
+      }
+    }
     if (path.endsWith('/account/legal-acceptances')) {
       final CoreHttpResponse? override = overrideLegalResponse;
       if (override != null) {
@@ -117,6 +137,18 @@ class ShellHarness {
       }
       return jsonResponse(200, personalAgentJson(status: agentStatus));
     }
+    if (path.endsWith('/account/onboarding')) {
+      return jsonResponse(200, <String, Object?>{
+        'steps': <Map<String, Object?>>[
+          <String, Object?>{'step': 'ownerProfile', 'complete': true},
+          <String, Object?>{'step': 'agentControls', 'complete': true},
+          <String, Object?>{'step': 'memory', 'complete': true},
+          <String, Object?>{'step': 'friendConnections', 'complete': true},
+          <String, Object?>{'step': 'paymentMethods', 'complete': true},
+        ],
+        'onboardingCompletedAt': ?onboardingCompletedAt,
+      });
+    }
     if (path.endsWith('/notifications')) {
       final CoreHttpResponse? override = overrideNotificationsResponse;
       if (override != null) {
@@ -126,10 +158,12 @@ class ShellHarness {
         return errorResponse(notificationsStatus);
       }
       return jsonResponse(200, <String, Object?>{
-        'items': <Map<String, Object?>>[
-          for (var index = 0; index < notificationItems; index++)
-            notificationJson(id: 'n_$index'),
-        ],
+        'items':
+            notificationItemsOverride ??
+            <Map<String, Object?>>[
+              for (var index = 0; index < notificationItems; index++)
+                notificationJson(id: 'n_$index'),
+            ],
         'unreadCount': unreadCount,
       });
     }

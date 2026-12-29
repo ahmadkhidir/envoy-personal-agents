@@ -14,8 +14,9 @@ import 'app_shell_status.dart';
 /// App-level source for session gates, legal re-acceptance status, personal
 /// agent status, and navigation shell badge counts (`C-003`, `C-004`,
 /// `C-006`, `C-008`, `C-010`, `C-050`).
-final appShellControllerProvider =
-    NotifierProvider<AppShellController, int>(AppShellController.new);
+final appShellControllerProvider = NotifierProvider<AppShellController, int>(
+  AppShellController.new,
+);
 
 /// Optional shell controller for screens that can run without a shell in
 /// isolated widget tests. The running app provides the controller through a
@@ -73,9 +74,11 @@ class AppShellController extends EnvoyNotifier {
   bool _disposed = false;
   late ConnectionStatus _connection;
   String? _returnToRoute;
+  bool _suppressReturnCapture = false;
   String? _statusMessage;
   AppShellLoadStatus _loadStatus = AppShellLoadStatus.idle;
   PersonalAgent? _personalAgent;
+  bool? _onboardingCompleted;
   List<LegalAcceptanceStatus> _legalStatuses = const <LegalAcceptanceStatus>[];
   List<LegalAcceptanceStatus> _pendingLegalDocuments =
       const <LegalAcceptanceStatus>[];
@@ -120,6 +123,10 @@ class AppShellController extends EnvoyNotifier {
   /// The owner's personal agent, or null while provisioning is pending.
   PersonalAgent? get personalAgent => _personalAgent;
   PersonalAgentStatus? get agentStatus => _personalAgent?.status;
+
+  /// Whether onboarding is recorded complete on the account, or null while
+  /// C-009 onboarding state is still loading (`FEAT-012`).
+  bool? get onboardingCompleted => _onboardingCompleted;
 
   List<LegalAcceptanceStatus> get legalStatuses => _legalStatuses;
 
@@ -185,13 +192,25 @@ class AppShellController extends EnvoyNotifier {
   /// Route to reopen after successful re-authentication, if any.
   String? get returnToRoute => _returnToRoute;
 
+  /// Whether a fresh sign-in should ignore any previously requested route.
+  ///
+  /// Explicit sign-out, deactivation, deletion, and recovery clear the return
+  /// route so the next sign-in opens the normal landing destination instead of
+  /// the screen the owner just left.
+  bool get suppressesReturnToRoute => _suppressReturnCapture;
+
   /// Returns the auth gate decision for [route] and remembers it when the
   /// requested destination is protected and the owner is signed out.
   AppGateDecision gateFor(String route) {
     final bool signedOutOrBooting =
         _initializing || !_sessionManager.isAuthenticated;
-    if (signedOutOrBooting && route.isNotEmpty && route != AppRoutes.launch) {
-      _returnToRoute ??= route;
+    if (signedOutOrBooting &&
+        !_suppressReturnCapture &&
+        route.isNotEmpty &&
+        route != AppRoutes.launch &&
+        _returnToRoute == null) {
+      _returnToRoute = route;
+      _notify();
     }
     if (_initializing) {
       return const AppGateDecision.loading();
@@ -218,6 +237,29 @@ class AppShellController extends EnvoyNotifier {
     final String? route = _returnToRoute;
     _returnToRoute = null;
     return route;
+  }
+
+  /// Clears any remembered destination without consuming it for navigation.
+  void clearReturnToRoute() {
+    _returnToRoute = null;
+  }
+
+  /// Consumes the one-shot suppression of return-route capture after an
+  /// explicit sign-out, deactivation, deletion, or recovery completion.
+  bool takeReturnToRouteSuppression() {
+    final bool suppressed = _suppressReturnCapture;
+    _suppressReturnCapture = false;
+    return suppressed;
+  }
+
+  /// Records local onboarding completion after C-009 confirms it so the
+  /// onboarding gate opens without waiting for another status refresh.
+  void markOnboardingCompleted() {
+    if (_onboardingCompleted == true) {
+      return;
+    }
+    _onboardingCompleted = true;
+    _notify();
   }
 
   /// Loads or reloads account gates and badges from the Core Service.
@@ -279,6 +321,7 @@ class AppShellController extends EnvoyNotifier {
           _coreClient.listLegalAcceptances(),
           _loadPersonalAgent(),
           _coreClient.listNotifications(limit: 1),
+          _coreClient.getOnboardingState(),
         ],
       );
       if (_disposed || epoch != _sessionEpoch) {
@@ -288,6 +331,7 @@ class AppShellController extends EnvoyNotifier {
           results[0]! as List<LegalAcceptanceStatus>;
       final PersonalAgent? agent = results[1] as PersonalAgent?;
       final NotificationPage notifications = results[2]! as NotificationPage;
+      final OnboardingState onboarding = results[3]! as OnboardingState;
       _legalStatuses = List<LegalAcceptanceStatus>.unmodifiable(legal);
       _pendingLegalDocuments = List<LegalAcceptanceStatus>.unmodifiable(
         legal.where(
@@ -295,6 +339,7 @@ class AppShellController extends EnvoyNotifier {
         ),
       );
       _personalAgent = agent;
+      _onboardingCompleted = onboarding.onboardingCompletedAt != null;
       _unreadNotificationsCount = notifications.unreadCount;
       _loadStatus = AppShellLoadStatus.ready;
       _statusMessage = null;
@@ -397,6 +442,7 @@ class AppShellController extends EnvoyNotifier {
       case CoreSessionChangeKind.established:
         _sessionEpoch++;
         _refreshInFlight = null;
+        _suppressReturnCapture = false;
         _clearAccountData();
         _notify();
         unawaited(refreshStatus());
@@ -406,6 +452,18 @@ class AppShellController extends EnvoyNotifier {
         _sessionEpoch++;
         _refreshInFlight = null;
         _clearAccountData();
+        _returnToRoute = null;
+        switch (change.reason) {
+          case CoreSessionEndReason.signedOut:
+          case CoreSessionEndReason.accountDeleted:
+          case CoreSessionEndReason.accountDeactivated:
+          case CoreSessionEndReason.recoveryCompleted:
+            _suppressReturnCapture = true;
+          case CoreSessionEndReason.expired:
+          case CoreSessionEndReason.rotationRejected:
+          case null:
+            _suppressReturnCapture = false;
+        }
         _notify();
     }
   }
@@ -435,6 +493,7 @@ class AppShellController extends EnvoyNotifier {
     _loadStatus = AppShellLoadStatus.idle;
     _statusMessage = null;
     _personalAgent = null;
+    _onboardingCompleted = null;
     _legalStatuses = const <LegalAcceptanceStatus>[];
     _pendingLegalDocuments = const <LegalAcceptanceStatus>[];
     _pendingApprovalsCount = 0;
