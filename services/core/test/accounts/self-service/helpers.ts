@@ -29,6 +29,7 @@ import {
 import type {
   AuthenticationServiceAccountManager,
 } from "../../../src/accounts/self-service/types.js";
+import type { AuditLogStore } from "../../../src/audit/index.js";
 import { createDatabase } from "../../../src/db/client.js";
 import { runMigrations } from "../../../src/db/migrate.js";
 import type { schema } from "../../../src/db/schema.js";
@@ -127,6 +128,7 @@ export class FakeAuthenticationServiceAccountManager
 export interface SelfServiceStackOptions extends AccountsTestStackOptions {
   readonly emailChangeCodeGenerator?: () => string;
   readonly emailChangeCodeTtlSeconds?: number;
+  readonly auditStore?: AuditLogStore;
 }
 
 /** Shared per-file test fixture handed to registered case modules. */
@@ -256,6 +258,7 @@ export function createSelfServiceTestStack(
   const privacyService = new PrivacyService({
     db: base.db,
     analytics: base.analytics.dispatcher,
+    ...(options.auditStore === undefined ? {} : { auditStore: options.auditStore }),
     logger,
     clock,
   });
@@ -288,6 +291,8 @@ export function createSelfServiceTestStack(
 export async function resetSelfServiceDatabase(db: SelfServiceTestDb): Promise<void> {
   await resetAccountsDatabase(db);
   await db.execute(sql`DELETE FROM friend_threads`);
+  // Private audit storage is not an owner-scoped product entity (NFR-019).
+  await db.execute(sql`DELETE FROM private.audit_records`);
 }
 
 export interface SignedUpOwner {

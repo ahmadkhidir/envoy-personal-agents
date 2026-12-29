@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
 import { AuthenticationServiceError } from "../../../src/accounts/self-service/types.js";
@@ -302,6 +302,68 @@ describe("C-011 account settings", () => {
       .from(accounts)
       .where(eq(accounts.id, owner.accountId));
     expect(deletedAccount?.status).toBe("deleted");
+  });
+
+  it("passes the legal gate deterministically across 10 frozen-timestamp re-acceptance runs (FEAT-014, C-011)", async () => {
+    const stack = newStack();
+    const now = stack.clock.now();
+
+    for (let iteration = 0; iteration < 10; iteration += 1) {
+      await testDatabase.db
+        .delete(legalDocuments)
+        .where(
+          and(
+            eq(legalDocuments.documentType, "privacy"),
+            ne(legalDocuments.id, "legal_document_privacy_v1"),
+          ),
+        );
+      const owner = await signUpOwner(stack, {
+        email: `legal-gate-repeat-${iteration}@example.test`,
+      });
+      const nextVersion = `2.${iteration}`;
+      await testDatabase.db.insert(legalDocuments).values({
+        id: `legal_document_privacy_${nextVersion}_repeated_gate`,
+        documentType: "privacy",
+        version: nextVersion,
+        title: `Privacy Policy ${nextVersion}`,
+        bodyText: "Updated privacy terms for the repeated legal gate test.",
+        effectiveAt: now,
+        createdAt: now,
+        updatedAt: now,
+      });
+
+      // Sign-up accepted the previous version at the frozen timestamp; the
+      // current version is still unaccepted, so both mutations must be refused.
+      const stillBlockedPatch = await patchAccount(stack, owner.token, {
+        displayName: `Blocked ${iteration}`,
+      });
+      expect(stillBlockedPatch.status, `iteration ${iteration}`).toBe(403);
+      expect(asRecord(stillBlockedPatch.body)["code"]).toBe("legal_gate_required");
+      const stillBlockedDelete = await apiRequest(stack.app, "DELETE", "/account", {
+        token: owner.token,
+      });
+      expect(stillBlockedDelete.status, `iteration ${iteration}`).toBe(403);
+      expect(asRecord(stillBlockedDelete.body)["code"]).toBe("legal_gate_required");
+
+      const accepted = await apiRequest(stack.app, "POST", "/account/legal-acceptances", {
+        token: owner.token,
+        body: { documentType: "privacy", documentVersion: nextVersion },
+      });
+      expect(accepted.status, `iteration ${iteration}`).toBe(201);
+
+      // Re-acceptance shares the sign-up acceptance timestamp and createdAt;
+      // the gate must match accepted versions, not timestamp/UUID ordering.
+      const allowedPatch = await patchAccount(stack, owner.token, {
+        displayName: `Allowed ${iteration}`,
+      });
+      expect(allowedPatch.status, `iteration ${iteration}`).toBe(200);
+      expect(asRecord(allowedPatch.body)["displayName"]).toBe(`Allowed ${iteration}`);
+
+      const allowedDelete = await apiRequest(stack.app, "DELETE", "/account", {
+        token: owner.token,
+      });
+      expect(allowedDelete.status, `iteration ${iteration}`).toBe(204);
+    }
   });
 });
 

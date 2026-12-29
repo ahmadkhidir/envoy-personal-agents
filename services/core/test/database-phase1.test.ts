@@ -107,7 +107,7 @@ describe("Phase 1 schema migration and legal seed (schema.md, FEAT-012, NFR-039)
 
       const first = await runMigrations(config, { logger: logs.logger });
       expect(first.target.database).toBe(database.name);
-      expect(first.migrations.map((migration) => migration.id)).toEqual([1, 2]);
+      expect(first.migrations.map((migration) => migration.id)).toEqual([1, 2, 3]);
       expect(first.legalDocuments).toHaveLength(3);
 
       const second = await runMigrations(config, { logger: logs.logger });
@@ -144,7 +144,7 @@ describe("Phase 1 schema migration and legal seed (schema.md, FEAT-012, NFR-039)
       });
 
       expect(state.tables).toEqual(expectedTables);
-      expect(state.applied).toBe(2);
+      expect(state.applied).toBe(3);
       expect(state.documents).toHaveLength(3);
 
       for (const seed of seeds) {
@@ -168,7 +168,7 @@ describe("Phase 1 schema migration and legal seed (schema.md, FEAT-012, NFR-039)
         (entry) => entry["event"] === "db.migrations.applied",
       );
       expect(appliedLogs).toHaveLength(2);
-      expect(appliedLogs[0]).toMatchObject({ applied: 2, legalDocuments: 3 });
+      expect(appliedLogs[0]).toMatchObject({ applied: 3, legalDocuments: 3 });
       expect(logs.raw.join("")).not.toContain(secretValue(database.url));
     },
     30_000,
@@ -332,7 +332,7 @@ describe("Phase 1 schema migration and legal seed (schema.md, FEAT-012, NFR-039)
       await withDatabaseClient(database.url, async (client) => {
         const nonSystemTables = await client.query<{ tablename: string }>(
           `SELECT tablename FROM pg_tables
-           WHERE schemaname NOT IN ('pg_catalog', 'information_schema', 'drizzle')
+           WHERE schemaname NOT IN ('pg_catalog', 'information_schema', 'drizzle', 'private')
            ORDER BY tablename`,
         );
         expect(nonSystemTables.rows.map((row) => row.tablename)).toEqual(expectedTables);
