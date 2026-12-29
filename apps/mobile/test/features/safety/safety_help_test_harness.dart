@@ -23,6 +23,7 @@ class SafetyHelpHarness {
     String locale = 'en-US',
     OfflineCache? cache,
     bool useSupportOpener = true,
+    this.supportOpener,
   }) : connectivity = ManualConnectivityMonitor(initial: connection),
        cache = cache ?? OfflineCache(store: InMemoryOfflineCacheStore()) {
     blockedBody = <String, Object?>{
@@ -54,7 +55,8 @@ class SafetyHelpHarness {
         coreServiceClientProvider.overrideWithValue(client),
         offlineCacheProvider.overrideWithValue(this.cache),
         safetyHelpControllerConfigProvider.overrideWithValue((
-          supportContactOpener: useSupportOpener ? _openSupport : null,
+          supportContactOpener:
+              supportOpener ?? (useSupportOpener ? _openSupport : null),
           supportContactAddress: safetySupportAddress,
         )),
       ],
@@ -64,6 +66,7 @@ class SafetyHelpHarness {
 
   final ManualConnectivityMonitor connectivity;
   final OfflineCache cache;
+  final SafetySupportContactOpener? supportOpener;
   final CoreSessionManager sessions = CoreSessionManager();
   late final FakeCoreTransport transport;
   late final CoreServiceClient client;

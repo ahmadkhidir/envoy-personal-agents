@@ -650,27 +650,30 @@ void main() {
       );
     });
 
-    test('platform opener asks the host for the support mailto composer', () async {
-      final List<MethodCall> calls = <MethodCall>[];
-      const MethodChannel channel = MethodChannel('envoy/safety');
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(channel, (MethodCall call) async {
-            calls.add(call);
-            return null;
-          });
-      addTearDown(() {
+    test(
+      'platform opener asks the host for the support mailto composer',
+      () async {
+        final List<MethodCall> calls = <MethodCall>[];
+        const MethodChannel channel = MethodChannel('envoy/safety');
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-            .setMockMethodCallHandler(channel, null);
-      });
+            .setMockMethodCallHandler(channel, (MethodCall call) async {
+              calls.add(call);
+              return true;
+            });
+        addTearDown(() {
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+              .setMockMethodCallHandler(channel, null);
+        });
 
-      await openPlatformMailComposer(safetySupportAddress);
+        await openPlatformMailComposer(safetySupportAddress);
 
-      expect(calls.single.method, 'openMailComposer');
-      expect(calls.single.arguments, <String, Object?>{
-        'address': safetySupportAddress,
-        'url': 'mailto:support@envoy.app',
-      });
-    });
+        expect(calls.single.method, 'openMailComposer');
+        expect(calls.single.arguments, <String, Object?>{
+          'address': safetySupportAddress,
+          'url': 'mailto:support@envoy.app',
+        });
+      },
+    );
 
     test(
       'platform opener reports unavailable when the host has no mail handler',
@@ -678,6 +681,107 @@ void main() {
         await expectLater(
           () => openPlatformMailComposer(safetySupportAddress),
           throwsA(isA<SafetySupportUnavailableException>()),
+        );
+      },
+    );
+
+    test(
+      'platform opener reports unavailable when the host declines the composer',
+      () async {
+        const MethodChannel channel = MethodChannel('envoy/safety');
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(
+              channel,
+              (MethodCall call) async => false,
+            );
+        addTearDown(() {
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+              .setMockMethodCallHandler(channel, null);
+        });
+
+        await expectLater(
+          () => openPlatformMailComposer(safetySupportAddress),
+          throwsA(isA<SafetySupportUnavailableException>()),
+        );
+      },
+    );
+
+    test('platform opener reports host errors as unavailable', () async {
+      const MethodChannel channel = MethodChannel('envoy/safety');
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (MethodCall call) async {
+            throw PlatformException(
+              code: 'unavailable',
+              message: 'No mail app on this device.',
+            );
+          });
+      addTearDown(() {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, null);
+      });
+
+      await expectLater(
+        () => openPlatformMailComposer(safetySupportAddress),
+        throwsA(
+          isA<SafetySupportUnavailableException>().having(
+            (SafetySupportUnavailableException error) => error.message,
+            'message',
+            'No mail app on this device.',
+          ),
+        ),
+      );
+    });
+
+    test(
+      'copies the address when the platform reports no mail handler',
+      () async {
+        const MethodChannel channel = MethodChannel('envoy/safety');
+        final List<MethodCall> channelCalls = <MethodCall>[];
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, (MethodCall call) async {
+              channelCalls.add(call);
+              return false;
+            });
+        addTearDown(() {
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+              .setMockMethodCallHandler(channel, null);
+        });
+        final List<MethodCall> clipboardCalls = <MethodCall>[];
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, (
+              MethodCall call,
+            ) async {
+              if (call.method == 'Clipboard.setData') {
+                clipboardCalls.add(call);
+              }
+              return null;
+            });
+        addTearDown(() {
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+              .setMockMethodCallHandler(SystemChannels.platform, null);
+        });
+        final SafetyHelpHarness harness = SafetyHelpHarness(
+          supportOpener: openPlatformMailComposer,
+        );
+        addTearDown(harness.dispose);
+        await harness.controller.initialize();
+
+        await harness.controller.contactSupport();
+
+        expect(channelCalls.single.method, 'openMailComposer');
+        expect(channelCalls.single.arguments, <String, Object?>{
+          'address': safetySupportAddress,
+          'url': 'mailto:support@envoy.app',
+        });
+        expect(clipboardCalls.single.method, 'Clipboard.setData');
+        expect(
+          (clipboardCalls.single.arguments as Map<Object?, Object?>)['text'],
+          safetySupportAddress,
+        );
+        expect(harness.controller.isContactingSupport, isFalse);
+        expect(
+          harness.controller.takeFeedback(),
+          contains('Support email copied: support@envoy.app'),
         );
       },
     );
