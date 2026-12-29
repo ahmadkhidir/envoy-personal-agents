@@ -7,7 +7,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "lint": "tsc -p tsconfig.json --noEmit --incremental false",
-    "test": "vitest run",
+    "test": "vitest run --config src/analytics/vitest.config.mjs",
     "dev": "node --env-file-if-exists=../../.env.example --env-file-if-exists=../../.env --import tsx src/server.ts",
     "start": "node dist/server.js",
     "worker": "node --env-file-if-exists=../../.env.example --env-file-if-exists=../../.env --import tsx src/worker.ts",
