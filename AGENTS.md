@@ -115,9 +115,10 @@ Makefile           Shortcut targets for the commands below
 
 ## Area rules
 
-Area rules live in the nearest `AGENTS.md`: any coding agent working in the area loads them.
-Read the nearest `AGENTS.md` at or above the issue's `Own` paths. List them with
-`git ls-files '*AGENTS.md'` or `find . -name AGENTS.md`.
+To solve each task, the agent MUST load its nearest chain of `AGENTS.md` files — starting at the
+nearest `AGENTS.md` at or above the issue's `Own` paths, then each parent `AGENTS.md` up to and
+including the root `AGENTS.md`. Load the chain nearest-first and do not skip any file in it. List
+them with `git ls-files '*AGENTS.md'` or `find . -name AGENTS.md`.
 
 ## Work classes
 
