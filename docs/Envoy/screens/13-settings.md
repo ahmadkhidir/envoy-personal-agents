@@ -44,7 +44,7 @@
 | Request data export | Action | Submits an access or export privacy request and shows it in the request list | All | Secondary | `WRITE[PrivacyRequest(accountId, requestType, status, requestedAt)]` |
 | Request data correction | Action | Submits a correction privacy request and shows it in the request list | All | Secondary | `WRITE[PrivacyRequest(accountId, requestType, status, requestedAt)]` |
 | Request data erasure | Action | Submits an erasure privacy request and shows it in the request list | All | Secondary | `WRITE[PrivacyRequest(accountId, requestType, status, requestedAt)]` |
-| Download data export | Action | Opens or downloads a completed export request when its status is completed | All | Secondary | `READ[PrivacyRequest(requestType, status, completedAt)]` |
+| Download data export | Action | Downloads the completed export as the single UTF-8 JSON file named `envoy-export-<privacyRequestId>.json` when its status is completed | All | Secondary | `READ[PrivacyRequest(id, requestType, status, completedAt)]` |
 | Open agent controls | Action | Opens Agent Controls for policy, response design, spend limit, and connected accounts | All | Secondary | `READ[PolicyRule(effect)]` |
 | Open memory | Action | Opens Memory for confirmed memory review and editing | All | Secondary | `READ[ConfirmedMemory(label)]` |
 | Open onboarding checklist | Action | Reopens Onboarding to review the setup checklist | All | Secondary | `READ[Account(onboardingCompletedAt)]` |

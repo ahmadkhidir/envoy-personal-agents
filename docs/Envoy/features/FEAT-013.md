@@ -17,6 +17,7 @@ The owner receives a push notification where the device permits it and an in-app
 - **Given** a personal agent creates an approval request, **When** the request is pending, **Then** the owner receives a notification that opens Approvals.
 - **Given** a personal agent negotiation ends as needs owner approval or blocked, **When** the outcome is recorded, **Then** each affected owner receives a notification that opens the Friend Thread.
 - **Given** a connected action finishes as executed, failed, or unknown, **When** the result is recorded, **Then** the owner receives a notification that opens the Action Log.
+- **Given** a personal agent performs an action that creates a notification, **When** the notification is recorded, **Then** the notification names the acting personal agent.
 - **Given** the owner opens an unread notification, **When** the source screen opens, **Then** the notification is marked read and the unread count decreases.
 - **Given** device push permission is denied or push delivery fails, **When** an event occurs, **Then** the notification still appears in the in-app Notifications list.
 - **Given** an owner opens a system notification, **When** it is opened, **Then** the notification is marked read and Settings opens.
@@ -28,6 +29,7 @@ The owner receives a push notification where the device permits it and an in-app
 - The same event is recorded twice → one notification exists for that event and the source screen opens once.
 - The source record was deleted before the notification is opened → the notification opens its list with a message that the source is no longer available and is marked read.
 - A system notification has no source record → the notification opens Settings and is marked read.
+- A notification is recorded for an event with no acting personal agent → the notification names no acting personal agent.
 - The owner marks all notifications read with none unread → the list is unchanged and no error is shown.
 - The notification summary exceeds the readable length → the summary is truncated in the list and stays readable in the source screen.
 - A device push token cannot be registered → no DeviceRegistration is created and the in-app list stays complete.

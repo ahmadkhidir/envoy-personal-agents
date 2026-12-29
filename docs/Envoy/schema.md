@@ -1,6 +1,6 @@
 ## Schema Overview
 
-The model is a normalized set of flat records in one Relational Store, with provider credential values held outside the schema in the Secrets Store and referenced by scalar only. Action log summaries deliberately snapshot short outcome text so an owner can inspect an outcome after the originating session or thread is deleted. Evaluation cases and results are release artifacts in the same store and are not product entities referenced by screens.
+The model is a normalized set of flat records in one Relational Store, with provider credential values held outside the schema in the Secrets Store and referenced by scalar only. Action log summaries deliberately snapshot short outcome text so an owner can inspect an outcome after the originating session or thread is deleted. Evaluation cases and results are release artifacts in the same store and are not product entities referenced by screens. Friend-thread proposals and add-participant proposals are ephemeral Core Service drafts referenced by `proposalId`, not persisted product entities; each draft expires after 24 hours, when its source session closes or is deleted, or when the owner confirms or cancels it.
 
 ## Entity Relationships
 
@@ -15,6 +15,7 @@ erDiagram
     APPROVALREQUEST ||--o{ NOTIFICATION : "triggers"
     CONNECTEDACTION ||--o{ NOTIFICATION : "triggers"
     SAFETYREPORT ||--o{ NOTIFICATION : "triggers"
+    PERSONALAGENT ||--o{ NOTIFICATION : "acts in"
     ACCOUNT ||--|| OWNERPROFILE : "has"
     ACCOUNT ||--o{ PAYMENTMETHOD : "connects"
     ACCOUNT ||--o{ PRIVACYREQUEST : "requests"
@@ -158,7 +159,7 @@ erDiagram
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:envoy:schema:friend-group",
   "title": "FriendGroup",
-  "description": "One owner-defined group of friend accounts used to scope PolicyRule records.",
+  "description": "One owner-defined group of friend accounts used to scope PolicyRule records. Deleting a FriendGroup deletes every PolicyRule scoped to it in the same transaction.",
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -318,7 +319,7 @@ erDiagram
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:envoy:schema:policy-rule",
   "title": "PolicyRule",
-  "description": "One owner permission rule governing an action category for one specific friend, one FriendGroup, or all friends.",
+  "description": "One owner permission rule governing an action category for one specific friend, one FriendGroup, or all friends. A rule scoped to a FriendGroup is deleted with that group in the same transaction.",
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -328,7 +329,7 @@ erDiagram
     "actionCategory": {"type": "string", "enum": ["messaging", "scheduling", "dataSharing", "purchases"], "description": "Action category this rule governs."},
     "scopeType": {"type": "string", "enum": ["friend", "friendGroup", "allFriends"], "description": "How the rule's scope is identified."},
     "scopeAccountId": {"type": "string", "description": "Personal data. References the specific friend Account. Present exactly when scopeType is friend."},
-    "scopeFriendGroupId": {"type": "string", "description": "References the scoped FriendGroup. Present exactly when scopeType is friendGroup."},
+    "scopeFriendGroupId": {"type": "string", "description": "References the scoped FriendGroup. Present exactly when scopeType is friendGroup; deleted with the FriendGroup."},
     "effect": {"type": "string", "enum": ["allow", "deny", "approvalRequired"], "description": "Permission decision for matching actions. The narrower scope wins conflicts."},
     "createdAt": {"type": "string", "format": "date-time", "description": "Creation time (UTC)."},
     "updatedAt": {"type": "string", "format": "date-time", "description": "Last update time (UTC)."}
@@ -595,6 +596,7 @@ erDiagram
     "accountId": {"type": "string", "description": "Personal data. References the notified owner Account."},
     "kind": {"type": "string", "enum": ["friendInvitation", "joinRequest", "negotiationOutcome", "approvalRequest", "actionResult", "safety", "system"], "description": "Notification category."},
     "summary": {"type": "string", "maxLength": 500, "description": "Personal data. Short owner-readable notification text."},
+    "actingPersonalAgentId": {"type": "string", "description": "References the acting PersonalAgent. Present when a personal agent performed the notified action."},
     "friendshipId": {"type": "string", "description": "References the related Friendship, when applicable."},
     "friendThreadId": {"type": "string", "description": "References the related FriendThread, when applicable."},
     "approvalRequestId": {"type": "string", "description": "References the related ApprovalRequest, when applicable."},
