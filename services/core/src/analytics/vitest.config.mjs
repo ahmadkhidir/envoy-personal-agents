@@ -8,6 +8,9 @@ export default defineConfig({
   root: fileURLToPath(new URL("../..", import.meta.url)),
   test: {
     environment: "node",
+    // Migration tests create and drop isolated PostgreSQL databases; allow hooks
+    // to finish dropping under a loaded local disk before failing the run.
+    hookTimeout: 60_000,
     include: ["test/**/*.test.ts", "src/analytics/**/*.test.mts"],
   },
 });
