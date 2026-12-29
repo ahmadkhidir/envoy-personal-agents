@@ -24,18 +24,19 @@
 | Report history list (List) | Data | Shows each filed report with reason, status, filing time, and closure time | All | — | `READ[SafetyReport(reasonCode, status, createdAt, closedAt)]` |
 | Help resources list (List) | Display | Shows guidance on agent disclosure, consent, blocking, and reporting | All | — | `Static` |
 | Crisis resources (Card) | Display | Shows locale and region-specific self-harm and crisis response resources for the owner's account locale | All | — | `READ[Account(locale)]` |
-| Contact support | Action | Opens support contact for reports, safety concerns, or account help | All | Primary | `Static` |
-| Safety feedback (Snackbar) | Feedback | Shows unblock, support, offline, and server-error outcomes inline | All | — | `READ[Screen state]` |
+| Contact support | Action | Opens the device mail composer addressed to `support@envoy.app` for reports, safety concerns, or account help; when no mail handler is available, copies the address and shows feedback | All | Primary | `Static` |
+| Safety feedback (Snackbar) | Feedback | Shows unblock, support, address-copy, offline, and server-error outcomes inline | All | — | `READ[Screen state]` |
 
 ### States
 
 | Scope | State | Condition | What the User Sees |
 |---|---|---|---|
-| Screen | loading | Blocked owners and report history are being fetched | Progress indicator over the list regions |
-| Screen | empty | Owner has no safety data yet | Blocked list and report history empty states with crisis resources still available |
-| Screen | error | Blocked owners or report history failed to load | Inline error with retry; crisis resources stay available |
-| Screen | offline | No connection | Cached blocked list and report history readable; unblock and support disabled |
+| Screen | loading | Blocked owners and report history are being fetched | Progress indicator over the list regions; crisis resources stay available |
+| Screen | empty | Owner has no safety data yet | Blocked list and report history empty states with crisis resources and Contact support still available |
+| Screen | error | Blocked owners or report history failed to load | Inline error with retry; crisis resources and Contact support stay available |
+| Screen | offline | No connection | Cached blocked list and report history readable; unblock disabled; Contact support opens the mail composer or copies the address; crisis resources stay available |
 | Blocked accounts list (List) | empty | No blocked owner exists | No safety activity route illustration with the Contact support action |
 | Report history list (List) | empty | No report exists yet | Message that filed reports appear here with their status |
 | Unblock account | error | Unblock failed to save | Inline error with retry; the owner stays blocked |
+| Contact support | handlerUnavailable | No device app can open a mail composer | Copies `support@envoy.app` and shows feedback that the address was copied |
 | Crisis resources (Card) | unavailable | The account locale does not resolve to a supported region | Shows default United States and European Union crisis resources and the Contact support action |
