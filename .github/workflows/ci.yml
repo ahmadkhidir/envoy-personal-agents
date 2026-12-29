@@ -1,0 +1,94 @@
+name: CI
+
+# Phase 0 gate: every push and pull request verifies the server workspaces and
+# the Flutter app against PostgreSQL 16 and the pinned Flutter stable release
+# (NFR-008, NFR-018).
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: Build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: envoy_ci
+          POSTGRES_USER: envoy_ci
+          POSTGRES_PASSWORD: envoy_ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U envoy_ci -d envoy_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+          --health-start-period 5s
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install npm workspaces
+        run: npm ci
+
+      - name: Build npm workspaces
+        run: npm run build
+
+      - name: Lint npm workspaces
+        run: npm run lint
+
+      - name: Test npm workspaces against PostgreSQL 16
+        env:
+          # Synthetic local CI credentials only; no repository or environment
+          # secret is required, stored, or printed (NFR-015).
+          DATABASE_URL: postgresql://envoy_ci:envoy_ci_password@127.0.0.1:5432/envoy_ci
+        run: npm test
+
+      - name: Set up Java 17 for Android
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Set up Flutter stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.50.3"
+          cache: true
+
+      - name: Install Flutter dependencies
+        working-directory: apps/mobile
+        run: flutter pub get
+
+      - name: Analyze Flutter app
+        working-directory: apps/mobile
+        run: flutter analyze
+
+      - name: Test Flutter app
+        working-directory: apps/mobile
+        run: flutter test
+
+      - name: Build Android debug APK
+        working-directory: apps/mobile
+        run: flutter build apk --debug
