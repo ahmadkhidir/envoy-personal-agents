@@ -1,8 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_routes.dart';
+import '../../../app/app_navigation.dart';
 import '../../../core/contracts/contracts.dart';
 import '../../../theme/theme.dart';
 import '../../../widgets/notice_banner.dart';
@@ -16,16 +19,13 @@ import 'onboarding_controller.dart';
 /// detail screens remain separate destinations. Navigation is injected through
 /// callbacks; when omitted, controls open the declared route targets from
 /// `docs/Envoy/screens.md` so future-phase screens wire in without placeholders.
-class OnboardingScreen extends StatefulWidget {
+class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({
     super.key,
-    required this.controller,
     this.onStartSetup,
     this.onOpenStep,
     this.onCompleted,
   });
-
-  final OnboardingController controller;
 
   /// Called when the owner chooses Start setup or an empty-state start action.
   final VoidCallback? onStartSetup;
@@ -40,30 +40,19 @@ class OnboardingScreen extends StatefulWidget {
   static const String route = AppRoutes.onboarding;
 
   @override
-  State<OnboardingScreen> createState() => _OnboardingScreenState();
+  ConsumerState<OnboardingScreen> createState() => _OnboardingScreenState();
 }
 
-class _OnboardingScreenState extends State<OnboardingScreen> {
+class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
+  Object? _lastController;
+  OnboardingController get _controller =>
+      ref.read(onboardingControllerProvider.notifier);
   bool _completionHandled = false;
 
   @override
   void initState() {
     super.initState();
-    widget.controller.addListener(_onControllerChanged);
-    unawaited(widget.controller.initialize());
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleCompletion());
-  }
-
-  @override
-  void didUpdateWidget(OnboardingScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.controller != widget.controller) {
-      oldWidget.controller.removeListener(_onControllerChanged);
-      widget.controller.addListener(_onControllerChanged);
-      _completionHandled = false;
-      unawaited(widget.controller.initialize());
-      WidgetsBinding.instance.addPostFrameCallback((_) => _handleCompletion());
-    }
   }
 
   void _onControllerChanged() {
@@ -74,7 +63,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     if (!mounted || _completionHandled) {
       return;
     }
-    final OnboardingCompletion? completion = widget.controller.completion;
+    final OnboardingCompletion? completion = _controller.completion;
     if (completion == null) {
       return;
     }
@@ -89,17 +78,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         callback(completion);
         return;
       }
-      unawaited(
-        Navigator.of(context)
-            .pushNamedAndRemoveUntil(completion.nextRoute, (Route<dynamic> _) {
-              return false;
-            }),
-      );
+      appGo(context, completion.nextRoute);
     });
   }
 
   void _handleStartSetup() {
-    final OnboardingController controller = widget.controller;
+    final OnboardingController controller = _controller;
     if (!mounted || !controller.canStartSetup) {
       return;
     }
@@ -109,11 +93,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       callback();
       return;
     }
-    unawaited(Navigator.of(context).pushNamed(controller.startSetupRoute));
+    unawaited(appPush<void>(context, controller.startSetupRoute));
   }
 
   void _handleOpenStep(OnboardingStepKey step) {
-    final OnboardingController controller = widget.controller;
+    final OnboardingController controller = _controller;
     if (!mounted || !controller.canOpenSetupStep) {
       return;
     }
@@ -123,16 +107,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       callback(step);
       return;
     }
-    unawaited(
-      Navigator.of(context).pushNamed(controller.destinationForStep(step)),
-    );
+    unawaited(appPush<void>(context, controller.destinationForStep(step)));
   }
 
   void _handleComplete() {
     if (!mounted) {
       return;
     }
-    unawaited(widget.controller.completeOnboarding());
+    unawaited(_controller.completeOnboarding());
   }
 
   void _showFeedback(String message) {
@@ -143,13 +125,24 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   @override
-  void dispose() {
-    widget.controller.removeListener(_onControllerChanged);
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
+    ref.watch(onboardingControllerProvider);
+    final onboardingController = ref.read(onboardingControllerProvider.notifier);
+    if (!identical(onboardingController, _lastController)) {
+      _lastController = onboardingController;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) {
+          return;
+        }
+        _completionHandled = false;
+        _controller.initialize().ignore();
+        _handleCompletion();
+      });
+    }
+    ref.listen<int>(
+      onboardingControllerProvider,
+      (int? previous, int next) => _onControllerChanged(),
+    );
     final colors = context.colors;
     final spacing = context.spacing;
     final sizing = context.sizing;
@@ -158,10 +151,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       backgroundColor: colors.surface,
       body: SafeArea(
         bottom: false,
-        child: AnimatedBuilder(
-          animation: widget.controller,
-          builder: (BuildContext context, Widget? _) {
-            final OnboardingController controller = widget.controller;
+        child: Builder(
+          builder: (BuildContext context) {
+            final OnboardingController controller = _controller;
             final bool showWelcomeStart = !controller.isEmptyChecklist;
             return SingleChildScrollView(
               padding: EdgeInsets.fromLTRB(
@@ -209,11 +201,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       ),
       bottomNavigationBar: SafeArea(
         top: false,
-        child: AnimatedBuilder(
-          animation: widget.controller,
-          builder: (BuildContext context, Widget? _) {
+        child: Builder(
+          builder: (BuildContext context) {
             return _SetupBottomBar(
-              controller: widget.controller,
+              controller: _controller,
               onComplete: _handleComplete,
             );
           },
@@ -250,7 +241,7 @@ class _OfflineNotice extends StatelessWidget {
           'Your explanation and setup checklist stay readable. Opening setup '
           'steps and Continue to Owner Sessions are paused until you reconnect.',
       tone: EnvoyNoticeTone.warning,
-      icon: Icons.cloud_off_outlined,
+      icon: LucideIcons.cloudOff,
     );
   }
 }
@@ -395,7 +386,7 @@ class _AgentStatus extends StatelessWidget {
           children: <Widget>[
             ExcludeSemantics(
               child: Icon(
-                Icons.error_outline_rounded,
+                LucideIcons.circleAlert,
                 size: sizing.iconSm,
                 color: colors.danger700,
               ),
@@ -433,7 +424,7 @@ class _AgentStatus extends StatelessWidget {
         children: <Widget>[
           _StatusLine(
             icon: Icon(
-              Icons.pending_outlined,
+              LucideIcons.circleDashed,
               size: sizing.iconSm,
               color: colors.warning700,
             ),
@@ -465,7 +456,7 @@ class _AgentStatus extends StatelessWidget {
         return _StatusLine(
           key: const ValueKey<String>('onboarding-agent-paused'),
           icon: Icon(
-            Icons.pause_circle_outline_rounded,
+            LucideIcons.circlePause,
             size: sizing.iconSm,
             color: colors.warning700,
           ),
@@ -477,7 +468,7 @@ class _AgentStatus extends StatelessWidget {
         return _StatusLine(
           key: const ValueKey<String>('onboarding-agent-suspended'),
           icon: Icon(
-            Icons.block_rounded,
+            LucideIcons.ban,
             size: sizing.iconSm,
             color: colors.danger700,
           ),
@@ -554,7 +545,7 @@ class _DisclosureNotice extends StatelessWidget {
           children: <Widget>[
             ExcludeSemantics(
               child: Icon(
-                Icons.verified_user_outlined,
+                LucideIcons.shieldCheck,
                 size: sizing.iconSm,
                 color: colors.lagoon700,
               ),
@@ -642,7 +633,7 @@ class _SetupChecklistCard extends StatelessWidget {
               children: <Widget>[
                 ExcludeSemantics(
                   child: Icon(
-                    Icons.fact_check_outlined,
+                    LucideIcons.clipboardCheck,
                     size: sizing.iconMd,
                     color: colors.lagoon700,
                   ),
@@ -868,7 +859,7 @@ class _ChecklistOffline extends StatelessWidget {
           children: <Widget>[
             ExcludeSemantics(
               child: Icon(
-                Icons.cloud_off_outlined,
+                LucideIcons.cloudOff,
                 size: sizing.iconLg,
                 color: colors.neutral700,
               ),
@@ -918,7 +909,7 @@ class _ChecklistError extends StatelessWidget {
           children: <Widget>[
             ExcludeSemantics(
               child: Icon(
-                Icons.error_outline_rounded,
+                LucideIcons.circleAlert,
                 size: sizing.iconLg,
                 color: colors.danger700,
               ),
@@ -965,7 +956,7 @@ class _ChecklistInlineError extends StatelessWidget {
       key: const ValueKey<String>('onboarding-checklist-inline-error'),
       message: message,
       tone: EnvoyNoticeTone.danger,
-      icon: Icons.error_outline_rounded,
+      icon: LucideIcons.circleAlert,
       actionLabel: 'Try again',
       actionEnabled: canRetry,
       onAction: onRetry,
@@ -1054,7 +1045,7 @@ class _AllStepsCompleteNotice extends StatelessWidget {
           children: <Widget>[
             ExcludeSemantics(
               child: Icon(
-                Icons.check_circle_outline_rounded,
+                LucideIcons.circleCheck,
                 size: sizing.iconSm,
                 color: colors.success700,
               ),
@@ -1129,8 +1120,8 @@ class _SetupStepRow extends StatelessWidget {
                   ExcludeSemantics(
                     child: Icon(
                       complete
-                          ? Icons.check_circle_rounded
-                          : Icons.radio_button_unchecked_rounded,
+                          ? LucideIcons.circleCheck
+                          : LucideIcons.circle,
                       size: sizing.iconMd,
                       color: complete ? colors.success700 : colors.neutral500,
                     ),
@@ -1157,7 +1148,7 @@ class _SetupStepRow extends StatelessWidget {
                   SizedBox(width: spacing.space2),
                   ExcludeSemantics(
                     child: Icon(
-                      Icons.chevron_right_rounded,
+                      LucideIcons.chevronRight,
                       size: sizing.iconSm,
                       color: enabled ? colors.lagoon700 : colors.neutral300,
                     ),
@@ -1210,7 +1201,7 @@ class _StepErrorRow extends StatelessWidget {
             children: <Widget>[
               ExcludeSemantics(
                 child: Icon(
-                  Icons.error_outline_rounded,
+                  LucideIcons.circleAlert,
                   size: sizing.iconMd,
                   color: colors.danger700,
                 ),
@@ -1285,7 +1276,7 @@ class _SetupBottomBar extends StatelessWidget {
                   key: const ValueKey<String>('onboarding-completion-error'),
                   message: completionError,
                   tone: EnvoyNoticeTone.danger,
-                  icon: Icons.error_outline_rounded,
+                  icon: LucideIcons.circleAlert,
                   actionLabel: showRetry ? 'Try again' : null,
                   actionEnabled: showRetry,
                   onAction: showRetry ? onComplete : null,
@@ -1318,7 +1309,7 @@ class _BusyIndicator extends StatelessWidget {
     final sizing = context.sizing;
     if (context.motion.isReduced) {
       return Icon(
-        Icons.hourglass_empty_rounded,
+        LucideIcons.hourglass,
         size: sizing.iconSm,
         color: color,
       );

@@ -587,7 +587,9 @@ void main() {
         expect(harness.transport.requests, isEmpty);
 
         var notifications = 0;
-        harness.controller.addListener(() => notifications++);
+        harness.container.listen(signInControllerProvider, (_, _) {
+          notifications++;
+        });
         harness.connectivity.setStatus(ConnectionStatus.online);
         expect(harness.controller.isOffline, isFalse);
         expect(notifications, greaterThan(0));

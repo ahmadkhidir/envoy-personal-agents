@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/theme.dart';
@@ -94,14 +95,14 @@ class EnvoyStateView extends StatelessWidget {
       ),
       EnvoyStateTreatment.error => ExcludeSemantics(
         child: Icon(
-          Icons.error_outline_rounded,
+          LucideIcons.circleAlert,
           size: sizing.iconLg * 2,
           color: colors.danger700,
         ),
       ),
       EnvoyStateTreatment.offline => ExcludeSemantics(
         child: Icon(
-          Icons.cloud_off_outlined,
+          LucideIcons.cloudOff,
           size: sizing.iconLg * 2,
           color: colors.neutral700,
         ),
@@ -179,7 +180,7 @@ class _LoadingVisual extends StatelessWidget {
     if (reduced) {
       return ExcludeSemantics(
         child: Icon(
-          Icons.hourglass_empty_rounded,
+          LucideIcons.hourglass,
           size: sizing.iconLg,
           color: colors.lagoon700,
         ),
@@ -244,7 +245,7 @@ class _StateActionButton extends StatelessWidget {
                   )
                 else
                   Icon(
-                    Icons.hourglass_empty_rounded,
+                    LucideIcons.hourglass,
                     size: sizing.iconSm,
                     color: colors.lagoon100,
                   ),

@@ -6,29 +6,33 @@ import 'package:envoy/core/offline/offline.dart';
 import 'package:envoy/features/auth/sign_up/sign_up.dart';
 import 'package:envoy/theme/theme.dart';
 import 'package:envoy/widgets/route_illustration.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/network/fake_core_transport.dart';
 import 'sign_up_test_harness.dart';
 
 Widget _host(
-  SignUpController controller, {
+  SignUpHarness harness, {
   ThemeMode themeMode = ThemeMode.light,
   VoidCallback? onBackToSignIn,
   VoidCallback? onAccountCreated,
   Map<String, WidgetBuilder>? routes,
 }) {
-  return MaterialApp(
-    theme: EnvoyTheme.light(),
-    darkTheme: EnvoyTheme.dark(),
-    themeMode: themeMode,
-    home: SignUpScreen(
-      controller: controller,
-      onBackToSignIn: onBackToSignIn,
-      onAccountCreated: onAccountCreated,
+  return UncontrolledProviderScope(
+    container: harness.container,
+    child: MaterialApp(
+      theme: EnvoyTheme.light(),
+      darkTheme: EnvoyTheme.dark(),
+      themeMode: themeMode,
+      home: SignUpScreen(
+        onBackToSignIn: onBackToSignIn,
+        onAccountCreated: onAccountCreated,
+      ),
+      routes: routes ?? const <String, WidgetBuilder>{},
     ),
-    routes: routes ?? const <String, WidgetBuilder>{},
   );
 }
 
@@ -59,8 +63,7 @@ Future<SignUpHarness> _pumpScreen(
     body: signUpLegalItems(legalDocuments ?? signUpDefaultLegalDocuments()),
   );
   await tester.pumpWidget(
-    _host(
-      harness.controller,
+    _host(harness,
       themeMode: themeMode,
       onBackToSignIn: onBackToSignIn,
       onAccountCreated: onAccountCreated,
@@ -389,7 +392,7 @@ void main() {
         200,
         body: signUpLegalItems(signUpDefaultLegalDocuments()),
       );
-      await tester.pumpWidget(_host(harness.controller));
+      await tester.pumpWidget(_host(harness));
       await tester.pumpAndSettle();
 
       await tester.enterText(
@@ -582,7 +585,7 @@ void main() {
         connection: ConnectionStatus.offline,
       );
       addTearDown(harness.dispose);
-      await tester.pumpWidget(_host(harness.controller));
+      await tester.pumpWidget(_host(harness));
       await tester.pumpAndSettle();
 
       expect(find.text("You're offline"), findsOneWidget);
@@ -713,7 +716,7 @@ void main() {
       };
 
       await tester.pumpWidget(
-        _host(harness.controller, onAccountCreated: () => created++),
+        _host(harness, onAccountCreated: () => created++),
       );
       await tester.pumpAndSettle();
       await _tapVisible(
@@ -737,7 +740,7 @@ void main() {
         isNull,
       );
       expect(find.byType(CircularProgressIndicator), findsNothing);
-      expect(find.byIcon(Icons.hourglass_empty_rounded), findsWidgets);
+      expect(find.byIcon(LucideIcons.hourglass), findsWidgets);
       await tester.tap(find.byType(FilledButton), warnIfMissed: false);
       await tester.pump();
       expect(createRequests, 1);
@@ -763,7 +766,7 @@ void main() {
       );
 
       await tester.pumpWidget(
-        _host(harness.controller, onAccountCreated: () => created++),
+        _host(harness, onAccountCreated: () => created++),
       );
       await tester.pumpAndSettle();
       await _tapVisible(

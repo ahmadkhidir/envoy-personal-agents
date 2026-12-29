@@ -7,6 +7,7 @@ import 'package:envoy/app/app_shell_gate.dart';
 import 'package:envoy/core/auth/auth.dart';
 import 'package:envoy/theme/theme.dart';
 import 'package:envoy/widgets/envoy_app_navigation_shell.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -34,14 +35,16 @@ void main() {
     addTearDown(harness.dispose);
 
     await tester.pumpWidget(
-      EnvoyApp(
-        themeMode: ThemeMode.light,
-        home: AppShellGate(
-          controller: harness.controller,
-          signedOutBuilder: (context, decision) =>
-              const Scaffold(body: Text('Sign in route')),
-          signedInBuilder: (context, decision) =>
-              const Scaffold(body: Text('Authenticated route')),
+      UncontrolledProviderScope(
+        container: harness.container,
+        child: EnvoyApp(
+          themeMode: ThemeMode.light,
+          home: AppShellGate(
+            signedOutBuilder: (context, decision) =>
+                const Scaffold(body: Text('Sign in route')),
+            signedInBuilder: (context, decision) =>
+                const Scaffold(body: Text('Authenticated route')),
+          ),
         ),
       ),
     );
@@ -75,12 +78,14 @@ void main() {
     await harness.authenticate();
 
     await tester.pumpWidget(
-      EnvoyApp(
-        themeMode: ThemeMode.light,
-        home: AppShell(
-          controller: harness.controller,
-          selectedDestination: EnvoyShellDestination.sessions,
-          child: const Text('Owner sessions body'),
+      UncontrolledProviderScope(
+        container: harness.container,
+        child: const EnvoyApp(
+          themeMode: ThemeMode.light,
+          home: AppShell(
+            selectedDestination: EnvoyShellDestination.sessions,
+            child: Text('Owner sessions body'),
+          ),
         ),
       ),
     );
@@ -107,19 +112,21 @@ void main() {
       var openedSettings = 0;
       AgentWorkAvailability? availability;
       await tester.pumpWidget(
-        MaterialApp(
-          theme: EnvoyTheme.light(),
-          home: Scaffold(
-            body: AgentWorkGate(
-              controller: harness.controller,
-              onOpenSettings: () => openedSettings++,
+        UncontrolledProviderScope(
+          container: harness.container,
+          child: MaterialApp(
+            theme: EnvoyTheme.light(),
+            home: Scaffold(
+              body: AgentWorkGate(
+                onOpenSettings: () => openedSettings++,
               builder: (context, current) {
                 availability = current;
-                return FilledButton(
-                  onPressed: current.allowed ? () => taps++ : null,
-                  child: const Text('Start session'),
-                );
-              },
+                  return FilledButton(
+                    onPressed: current.allowed ? () => taps++ : null,
+                    child: const Text('Start session'),
+                  );
+                },
+              ),
             ),
           ),
         ),
@@ -156,18 +163,20 @@ void main() {
     var taps = 0;
     AgentWorkAvailability? availability;
     await tester.pumpWidget(
-      MaterialApp(
-        theme: EnvoyTheme.light(),
-        home: Scaffold(
-          body: AgentWorkGate(
-            controller: harness.controller,
-            builder: (context, current) {
-              availability = current;
-              return FilledButton(
-                onPressed: current.allowed ? () => taps++ : null,
-                child: const Text('Start session'),
-              );
-            },
+      UncontrolledProviderScope(
+        container: harness.container,
+        child: MaterialApp(
+          theme: EnvoyTheme.light(),
+          home: Scaffold(
+            body: AgentWorkGate(
+              builder: (context, current) {
+                availability = current;
+                return FilledButton(
+                  onPressed: current.allowed ? () => taps++ : null,
+                  child: const Text('Start session'),
+                );
+              },
+            ),
           ),
         ),
       ),
@@ -196,18 +205,20 @@ void main() {
     var taps = 0;
     AgentWorkAvailability? availability;
     await tester.pumpWidget(
-      MaterialApp(
-        theme: EnvoyTheme.light(),
-        home: Scaffold(
-          body: AgentWorkGate(
-            controller: harness.controller,
-            builder: (context, current) {
-              availability = current;
-              return FilledButton(
-                onPressed: current.allowed ? () => taps++ : null,
-                child: const Text('Start session'),
-              );
-            },
+      UncontrolledProviderScope(
+        container: harness.container,
+        child: MaterialApp(
+          theme: EnvoyTheme.light(),
+          home: Scaffold(
+            body: AgentWorkGate(
+              builder: (context, current) {
+                availability = current;
+                return FilledButton(
+                  onPressed: current.allowed ? () => taps++ : null,
+                  child: const Text('Start session'),
+                );
+              },
+            ),
           ),
         ),
       ),

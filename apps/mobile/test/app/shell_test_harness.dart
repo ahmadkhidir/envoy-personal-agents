@@ -5,6 +5,8 @@ import 'package:envoy/core/auth/auth.dart';
 import 'package:envoy/core/contracts/contracts.dart';
 import 'package:envoy/core/network/network.dart';
 import 'package:envoy/core/offline/offline.dart';
+import 'package:envoy/core/providers.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/auth/fake_auth_gateway.dart';
 import '../core/network/fake_core_transport.dart';
@@ -31,11 +33,15 @@ class ShellHarness {
       sessionManager: sessionManager,
       correlationIdGenerator: () => 'corr-shell-test',
     );
-    controller = AppShellController(
-      authGateway: auth,
-      coreClient: client,
-      connectivity: connectivity,
+    container = ProviderContainer(
+      overrides: [
+        authGatewayProvider.overrideWithValue(auth),
+        connectivityMonitorProvider.overrideWithValue(connectivity),
+        coreServiceClientProvider.overrideWithValue(client),
+        offlineCacheProvider.overrideWithValue(null),
+      ],
     );
+    controller = container.read(appShellControllerProvider.notifier);
   }
 
   final FakeAuthGateway auth;
@@ -43,6 +49,7 @@ class ShellHarness {
   final CoreSessionManager sessionManager = CoreSessionManager();
   late final FakeCoreTransport transport;
   late final CoreServiceClient client;
+  late final ProviderContainer container;
   late final AppShellController controller;
 
   String agentStatus = 'active';
@@ -75,7 +82,7 @@ class ShellHarness {
   }
 
   Future<void> dispose() async {
-    controller.dispose();
+    container.dispose();
     await auth.dispose();
     await connectivity.dispose();
     await sessionManager.dispose();

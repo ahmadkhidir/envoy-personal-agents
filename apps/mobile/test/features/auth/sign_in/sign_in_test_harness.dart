@@ -4,7 +4,9 @@ import 'package:envoy/core/auth/auth.dart';
 import 'package:envoy/core/contracts/contracts.dart';
 import 'package:envoy/core/network/network.dart';
 import 'package:envoy/core/offline/offline.dart';
+import 'package:envoy/core/providers.dart';
 import 'package:envoy/features/auth/sign_in/sign_in.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/auth/fake_auth_gateway.dart';
 import '../../../core/network/fake_core_transport.dart';
@@ -20,9 +22,10 @@ class SignInHarness {
       emailVerified: true,
       displayName: 'Maya',
     ),
+    FakeAuthGateway? authGateway,
     ConnectionStatus connection = ConnectionStatus.online,
     String? returnToRoute,
-  }) : auth = FakeAuthGateway(identity: identity),
+  }) : auth = authGateway ?? FakeAuthGateway(identity: identity),
        connectivity = ManualConnectivityMonitor(initial: connection) {
     transport = FakeCoreTransport();
     client = CoreServiceClient(
@@ -31,14 +34,21 @@ class SignInHarness {
       sessionManager: sessions,
       correlationIdGenerator: () => 'corr-sign-in-test',
     );
-    controller = SignInController(
-      authGateway: auth,
-      coreClient: client,
-      connectivity: connectivity,
-      platform: Platform.ios,
-      deviceLabel: 'Maya iPhone',
-      returnToRoute: returnToRoute,
+    container = ProviderContainer(
+      overrides: [
+        authGatewayProvider.overrideWithValue(auth),
+        connectivityMonitorProvider.overrideWithValue(connectivity),
+        coreSessionManagerProvider.overrideWithValue(sessions),
+        coreServiceClientProvider.overrideWithValue(client),
+        offlineCacheProvider.overrideWithValue(null),
+        signInControllerConfigProvider.overrideWithValue((
+          deviceLabel: 'Maya iPhone',
+          platform: Platform.ios,
+          returnToRoute: returnToRoute,
+        )),
+      ],
     );
+    controller = container.read(signInControllerProvider.notifier);
   }
 
   final FakeAuthGateway auth;
@@ -46,10 +56,11 @@ class SignInHarness {
   final CoreSessionManager sessions = CoreSessionManager();
   late final FakeCoreTransport transport;
   late final CoreServiceClient client;
+  late final ProviderContainer container;
   late final SignInController controller;
 
   Future<void> dispose() async {
-    controller.dispose();
+    container.dispose();
     await auth.dispose();
     await connectivity.dispose();
     await sessions.dispose();

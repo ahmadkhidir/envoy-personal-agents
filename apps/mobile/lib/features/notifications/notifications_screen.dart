@@ -1,8 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart' hide Notification;
 
 import '../../../app/app_routes.dart';
+import '../../../app/app_navigation.dart';
 import '../../../app/app_shell_status.dart';
 import '../../../core/contracts/contracts.dart';
 import '../../../theme/theme.dart';
@@ -23,10 +26,9 @@ import 'notifications_controller.dart';
 /// failure never hides or changes the in-app list. Every declared state is
 /// composed, themed through `lib/theme/`, and navigates only after the server
 /// confirms the read state (`C-050`, `C-051`, `C-052`).
-class NotificationsScreen extends StatefulWidget {
+class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({
     super.key,
-    required this.controller,
     this.wrapInNavigationShell = true,
     this.onDestinationSelected,
     this.onOpenDestination,
@@ -40,8 +42,6 @@ class NotificationsScreen extends StatefulWidget {
     this.shellStatusMessage,
     this.resolvePersonalAgentLabel,
   });
-
-  final NotificationsController controller;
 
   /// Wraps the screen in the shared authenticated navigation shell. Route
   /// wiring that supplies its own shell can turn this off.
@@ -69,38 +69,25 @@ class NotificationsScreen extends StatefulWidget {
   final String Function(String personalAgentId)? resolvePersonalAgentLabel;
 
   @override
-  State<NotificationsScreen> createState() => _NotificationsScreenState();
+  ConsumerState<NotificationsScreen> createState() =>
+      _NotificationsScreenState();
 }
 
-class _NotificationsScreenState extends State<NotificationsScreen> {
+class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
+  Object? _lastController;
+  NotificationsController get _controller =>
+      ref.read(notificationsControllerProvider.notifier);
+
   @override
   void initState() {
     super.initState();
-    widget.controller.addListener(_onControllerChanged);
-    unawaited(widget.controller.initialize());
-  }
-
-  @override
-  void didUpdateWidget(NotificationsScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.controller != widget.controller) {
-      oldWidget.controller.removeListener(_onControllerChanged);
-      widget.controller.addListener(_onControllerChanged);
-      unawaited(widget.controller.initialize());
-    }
-  }
-
-  @override
-  void dispose() {
-    widget.controller.removeListener(_onControllerChanged);
-    super.dispose();
   }
 
   void _onControllerChanged() {
     if (!mounted) {
       return;
     }
-    final String? feedback = widget.controller.takeFeedback();
+    final String? feedback = _controller.takeFeedback();
     if (feedback == null) {
       return;
     }
@@ -149,7 +136,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     if (!mounted) {
       return;
     }
-    unawaited(Navigator.of(context).pushNamed(route));
+    unawaited(appPush<void>(context, route));
   }
 
   void _handleOpenOutcome(NotificationOpenOutcome? outcome) {
@@ -163,31 +150,45 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   Future<void> _openNotification(String notificationId) async {
-    final NotificationOpenOutcome outcome = await widget.controller
+    final NotificationOpenOutcome outcome = await _controller
         .openNotification(notificationId);
     _handleOpenOutcome(outcome);
   }
 
   Future<void> _retryFailure() async {
-    final NotificationOpenOutcome? outcome = await widget.controller
+    final NotificationOpenOutcome? outcome = await _controller
         .retryFailure();
     _handleOpenOutcome(outcome);
   }
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: widget.controller,
-      builder: (BuildContext context, Widget? _) {
+    ref.watch(notificationsControllerProvider);
+    final notificationsController = ref.read(notificationsControllerProvider.notifier);
+    if (!identical(notificationsController, _lastController)) {
+      _lastController = notificationsController;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) {
+          return;
+        }
+        _controller.initialize();
+      });
+    }
+    ref.listen<int>(
+      notificationsControllerProvider,
+      (int? previous, int next) => _onControllerChanged(),
+    );
+    return Builder(
+      builder: (BuildContext context) {
         final Widget content = _NotificationsContent(
-          controller: widget.controller,
+          controller: _controller,
           resolvePersonalAgentLabel: widget.resolvePersonalAgentLabel,
           onOpenNotification: _openNotification,
           onRetryFailure: _retryFailure,
           onOpenSessions: () => _pushRoute(AppRoutes.ownerSessions),
           onOpenDeviceSettings: widget.onOpenDeviceSettings,
           onDismissSourceUnavailable:
-              widget.controller.dismissSourceUnavailable,
+              _controller.dismissSourceUnavailable,
         );
         if (!widget.wrapInNavigationShell) {
           final colors = context.colors;
@@ -216,7 +217,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           agentStatus: widget.agentStatus,
           legalNotices: widget.legalNotices,
           pendingApprovalsCount: widget.pendingApprovalsCount,
-          unreadNotificationsCount: widget.controller.unreadCount,
+          unreadNotificationsCount: _controller.unreadCount,
           status: widget.shellStatus,
           statusMessage: widget.shellStatusMessage,
           child: content,
@@ -463,7 +464,7 @@ class _NotificationsContent extends StatelessWidget {
                 : 'Showing saved notifications. Reconnect to open a '
                       'notification or mark it as read.',
             tone: EnvoyNoticeTone.warning,
-            icon: Icons.cloud_off_outlined,
+            icon: LucideIcons.cloudOff,
           ),
         ],
         if (controller.sourceUnavailableMessage != null) ...<Widget>[
@@ -473,7 +474,7 @@ class _NotificationsContent extends StatelessWidget {
             title: 'Source no longer available',
             message: controller.sourceUnavailableMessage!,
             tone: EnvoyNoticeTone.info,
-            icon: Icons.info_outline_rounded,
+            icon: LucideIcons.info,
             actionLabel: 'Dismiss',
             onAction: onDismissSourceUnavailable,
           ),
@@ -523,7 +524,7 @@ class _NotificationsContent extends StatelessWidget {
               'This device can receive push alerts. Your in-app list remains '
               'the complete record of every notification.',
           tone: EnvoyNoticeTone.info,
-          icon: Icons.notifications_active_outlined,
+          icon: LucideIcons.bellRing,
         );
       case NotificationPushState.denied:
         return EnvoyNoticeBanner(
@@ -533,7 +534,7 @@ class _NotificationsContent extends StatelessWidget {
               'Your in-app list is still complete. To get push alerts, allow '
               'notifications for Envoy in your device settings.',
           tone: EnvoyNoticeTone.warning,
-          icon: Icons.notifications_off_outlined,
+          icon: LucideIcons.bellOff,
           actionLabel: onOpenDeviceSettings == null
               ? null
               : 'Open device settings',
@@ -548,7 +549,7 @@ class _NotificationsContent extends StatelessWidget {
               "We couldn't save this device for push notifications. Your "
                   'in-app list is still complete. Try again.',
           tone: EnvoyNoticeTone.danger,
-          icon: Icons.error_outline_rounded,
+          icon: LucideIcons.circleAlert,
           actionLabel: 'Try again',
           actionEnabled: controller.canEnablePush,
           onAction: () => unawaited(controller.enableNotifications()),
@@ -571,7 +572,7 @@ class _NotificationsContent extends StatelessWidget {
                 children: <Widget>[
                   ExcludeSemantics(
                     child: Icon(
-                      Icons.notifications_active_outlined,
+                      LucideIcons.bellRing,
                       size: sizing.iconMd,
                       color: colors.lagoon700,
                     ),
@@ -724,7 +725,7 @@ class _FilterBar extends StatelessWidget {
                   color: markAllEnabled ? colors.lagoon700 : colors.neutral500,
                 )
               : Icon(
-                  Icons.done_all_rounded,
+                  LucideIcons.checkCheck,
                   size: sizing.iconSm,
                   color: markAllEnabled ? colors.lagoon700 : colors.neutral500,
                 ),
@@ -870,7 +871,7 @@ class _NotificationRow extends StatelessWidget {
                               children: <Widget>[
                                 ExcludeSemantics(
                                   child: Icon(
-                                    Icons.smart_toy_outlined,
+                                    LucideIcons.bot,
                                     size: sizing.iconSm,
                                     color: colors.textSecondary,
                                   ),
@@ -935,7 +936,7 @@ class _RowTrailing extends StatelessWidget {
       );
     }
     return Icon(
-      Icons.chevron_right_rounded,
+      LucideIcons.chevronRight,
       size: sizing.iconMd,
       color: enabled ? colors.textSecondary : colors.neutral500,
     );
@@ -1048,7 +1049,7 @@ class _FilteredEmptyView extends StatelessWidget {
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
-                    Icons.mark_email_read_outlined,
+                    LucideIcons.mailCheck,
                     size: sizing.iconMd,
                     color: colors.lagoon700,
                   ),
@@ -1125,7 +1126,7 @@ class _FailureBanner extends StatelessWidget {
       title: _title,
       message: failure.message,
       tone: EnvoyNoticeTone.danger,
-      icon: Icons.error_outline_rounded,
+      icon: LucideIcons.circleAlert,
       actionLabel: 'Try again',
       actionEnabled: enabled,
       onAction: onRetry,
@@ -1149,7 +1150,7 @@ class _RefreshingIndicator extends StatelessWidget {
           children: <Widget>[
             ExcludeSemantics(
               child: Icon(
-                Icons.hourglass_empty_rounded,
+                LucideIcons.hourglass,
                 size: sizing.iconSm,
                 color: colors.lagoon700,
               ),
@@ -1191,7 +1192,7 @@ class _InlineSpinner extends StatelessWidget {
     if (context.motion.isReduced) {
       return ExcludeSemantics(
         child: Icon(
-          Icons.hourglass_empty_rounded,
+          LucideIcons.hourglass,
           size: sizing.iconSm,
           color: color,
         ),

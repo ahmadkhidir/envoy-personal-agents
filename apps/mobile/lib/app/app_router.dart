@@ -1,79 +1,128 @@
+/// Route table built on `go_router` for the declared routes in
+/// `docs/Envoy/screens.md` § Screen Inventory (`AppRoutes`).
+///
+/// Path matching and path-parameter decoding are owned by `go_router`.
+/// Authentication, legal re-acceptance, and return-to-destination redirects
+/// read the app shell gate (`docs/Envoy/user-flow.md` Authentication and legal
+/// re-acceptance gates; `EVT-001`, `EVT-003`).
+library;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_routes.dart';
+import 'app_shell_controller.dart';
 import 'launch_surface.dart';
 
 /// Builds a screen for a matched route and its decoded path parameters.
-typedef AppRouteWidgetBuilder = Widget Function(
-  BuildContext context,
-  Map<String, String> parameters,
-);
+typedef AppRouteWidgetBuilder =
+    Widget Function(BuildContext context, Map<String, String> parameters);
 
-/// Resolves named routes against the declared path patterns.
+/// Public routes available without an authenticated Core session.
+const Set<String> publicAppRoutes = <String>{
+  AppRoutes.launch,
+  AppRoutes.signIn,
+  AppRoutes.signUp,
+  AppRoutes.recoverAccess,
+};
+
+/// Creates the app [GoRouter].
 ///
-/// Feature phases add their screen builders to [routes]; the launch surface is
-/// the only root destination until the authentication gate lands.
-class AppRouter {
-  const AppRouter({this.routes = const <String, AppRouteWidgetBuilder>{}});
+/// Feature route wiring supplies [routes] keyed by declared path pattern, for
+/// example `/sessions/:id`; `go_router` decodes `:name` parameters into the
+/// builder's `parameters` map. The launch surface is always registered at
+/// [AppRoutes.launch].
+GoRouter createEnvoyRouter({
+  required Ref ref,
+  Map<String, AppRouteWidgetBuilder> routes =
+      const <String, AppRouteWidgetBuilder>{},
+  String initialLocation = AppRoutes.launch,
+  GlobalKey<NavigatorState>? navigatorKey,
+  List<NavigatorObserver> observers = const <NavigatorObserver>[],
+}) {
+  final List<RouteBase> goRoutes = <RouteBase>[
+    GoRoute(
+      path: AppRoutes.launch,
+      builder: (BuildContext context, GoRouterState state) =>
+          const AppLaunchSurface(),
+    ),
+    for (final MapEntry<String, AppRouteWidgetBuilder> entry in routes.entries)
+      if (entry.key != AppRoutes.launch)
+        GoRoute(
+          path: entry.key,
+          builder: (BuildContext context, GoRouterState state) {
+            return entry.value(
+              context,
+              Map<String, String>.unmodifiable(state.pathParameters),
+            );
+          },
+        ),
+  ];
 
-  /// Route pattern to screen builder, for example `/sessions/:id`.
-  final Map<String, AppRouteWidgetBuilder> routes;
+  return GoRouter(
+    initialLocation: initialLocation,
+    navigatorKey: navigatorKey,
+    observers: observers,
+    routes: goRoutes,
+    redirect: (BuildContext context, GoRouterState state) =>
+        _gateRedirect(ref, state),
+  );
+}
 
-  Route<dynamic>? onGenerateRoute(RouteSettings settings) {
-    final name = settings.name ?? AppRoutes.launch;
-    if (name == AppRoutes.launch) {
-      return MaterialPageRoute<void>(
-        settings: settings,
-        builder: (_) => const AppLaunchSurface(),
-      );
+String? _gateRedirect(Ref ref, GoRouterState state) {
+  final String location = state.matchedLocation.isNotEmpty
+      ? state.matchedLocation
+      : state.uri.path;
+  if (location == AppRoutes.launch) {
+    return null;
+  }
+  final AppShellController shell = ref.read(
+    appShellControllerProvider.notifier,
+  );
+  final bool isPublic = publicAppRoutes.contains(location);
+
+  if (isPublic) {
+    final String? from = state.uri.queryParameters['from'];
+    if (location == AppRoutes.signIn &&
+        !shell.isAuthenticated &&
+        from != null &&
+        from.isNotEmpty) {
+      shell.gateFor(from);
     }
-    for (final entry in routes.entries) {
-      final parameters = matchRoute(entry.key, name);
-      if (parameters != null) {
-        return MaterialPageRoute<void>(
-          settings: settings,
-          builder: (context) => entry.value(context, parameters),
-        );
-      }
+    if (shell.isAuthenticated) {
+      return shell.consumeReturnToRoute() ??
+          (from != null && from.isNotEmpty
+              ? from
+              : AppRoutes.ownerSessions);
     }
     return null;
   }
 
-  /// Matches [path] against a route [pattern] with `:name` segments.
-  ///
-  /// Returns decoded path parameters on a match, or null otherwise.
-  static Map<String, String>? matchRoute(String pattern, String path) {
-    if (!pattern.contains(':')) {
-      return pattern == path ? const <String, String>{} : null;
-    }
-    final names = <String>[];
-    final buffer = StringBuffer('^');
-    var lastIndex = 0;
-    for (final match in RegExp(
-      r':([A-Za-z_][A-Za-z0-9_]*)',
-    ).allMatches(pattern)) {
-      buffer
-        ..write(RegExp.escape(pattern.substring(lastIndex, match.start)))
-        ..write('([^/]+)');
-      names.add(match.group(1)!);
-      lastIndex = match.end;
-    }
-    buffer
-      ..write(RegExp.escape(pattern.substring(lastIndex)))
-      ..write(r'$');
-    final match = RegExp(buffer.toString()).firstMatch(path);
-    if (match == null) {
-      return null;
-    }
-    try {
-      return <String, String>{
-        for (var index = 0; index < names.length; index++)
-          names[index]: Uri.decodeComponent(match.group(index + 1)!),
-      };
-    } on FormatException {
-      return null;
-    } on ArgumentError {
-      return null;
-    }
+  final String requested = state.uri.hasQuery
+      ? state.uri.toString()
+      : location;
+  final AppGateDecision decision = shell.gateFor(requested);
+  if (decision.isLoading) {
+    return null;
   }
+  if (decision.requiresSignIn) {
+    final String from = decision.returnToRoute ?? requested;
+    return Uri(
+      path: AppRoutes.signIn,
+      queryParameters: <String, String>{'from': from},
+    ).toString();
+  }
+  if (shell.legalReacceptanceRequired && location != AppRoutes.settings) {
+    return AppRoutes.settings;
+  }
+  return null;
 }
+
+/// Application router provided through Riverpod so tests override shell
+/// providers with deterministic fakes.
+final appRouterProvider = Provider<GoRouter>((ref) {
+  final GoRouter router = createEnvoyRouter(ref: ref);
+  ref.onDispose(router.dispose);
+  return router;
+});

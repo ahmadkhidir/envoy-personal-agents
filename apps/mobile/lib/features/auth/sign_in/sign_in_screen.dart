@@ -1,8 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_routes.dart';
+import '../../../app/app_navigation.dart';
 import '../../../core/contracts/contracts.dart';
 import '../../../theme/theme.dart';
 import '../../../widgets/notice_banner.dart';
@@ -16,25 +19,27 @@ import 'sign_in_controller.dart';
 /// provisioning steps while keeping the screen's visual focus on the active
 /// form. Navigation is injected through callbacks; when omitted, the screen
 /// opens the declared routes from `docs/Envoy/screens.md`.
-class SignInScreen extends StatefulWidget {
+class SignInScreen extends ConsumerStatefulWidget {
   const SignInScreen({
     super.key,
-    required this.controller,
     this.onCreateAccount,
     this.onForgotAccess,
     this.onSignedIn,
   });
 
-  final SignInController controller;
   final VoidCallback? onCreateAccount;
   final VoidCallback? onForgotAccess;
   final VoidCallback? onSignedIn;
 
   @override
-  State<SignInScreen> createState() => _SignInScreenState();
+  ConsumerState<SignInScreen> createState() => _SignInScreenState();
 }
 
-class _SignInScreenState extends State<SignInScreen> {
+class _SignInScreenState extends ConsumerState<SignInScreen> {
+  Object? _lastController;
+
+  SignInController get _controller =>
+      ref.read(signInControllerProvider.notifier);
   late final TextEditingController _emailField;
   late final TextEditingController _passwordField;
   late final TextEditingController _mfaField;
@@ -45,27 +50,14 @@ class _SignInScreenState extends State<SignInScreen> {
   @override
   void initState() {
     super.initState();
-    _emailField = TextEditingController(text: widget.controller.email);
-    _passwordField = TextEditingController(text: widget.controller.password);
-    _mfaField = TextEditingController(text: widget.controller.mfaCode);
-    widget.controller.addListener(_onControllerChanged);
+    _emailField = TextEditingController(text: _controller.email);
+    _passwordField = TextEditingController(text: _controller.password);
+    _mfaField = TextEditingController(text: _controller.mfaCode);
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleCompletion());
   }
 
-  @override
-  void didUpdateWidget(SignInScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.controller != widget.controller) {
-      oldWidget.controller.removeListener(_onControllerChanged);
-      widget.controller.addListener(_onControllerChanged);
-      _syncFields();
-      _completionHandled = false;
-      WidgetsBinding.instance.addPostFrameCallback((_) => _handleCompletion());
-    }
-  }
-
   void _syncFields() {
-    final SignInController controller = widget.controller;
+    final SignInController controller = _controller;
     if (_emailField.text != controller.email) {
       _emailField.value = TextEditingValue(
         text: controller.email,
@@ -94,7 +86,7 @@ class _SignInScreenState extends State<SignInScreen> {
   void _handleCompletion() {
     if (!mounted ||
         _completionHandled ||
-        widget.controller.completion == null) {
+        _controller.completion == null) {
       return;
     }
     _completionHandled = true;
@@ -107,10 +99,7 @@ class _SignInScreenState extends State<SignInScreen> {
         callback();
         return;
       }
-      Navigator.of(context).pushNamedAndRemoveUntil(
-        widget.controller.postSignInDestination,
-        (Route<dynamic> route) => false,
-      );
+      appGo(context, _controller.postSignInDestination);
     });
   }
 
@@ -120,7 +109,7 @@ class _SignInScreenState extends State<SignInScreen> {
       callback();
       return;
     }
-    unawaited(Navigator.of(context).pushNamed<void>(AppRoutes.signUp));
+    unawaited(appPush<void>(context, AppRoutes.signUp));
   }
 
   void _openForgotAccess() {
@@ -129,7 +118,7 @@ class _SignInScreenState extends State<SignInScreen> {
       callback();
       return;
     }
-    unawaited(Navigator.of(context).pushNamed<void>(AppRoutes.recoverAccess));
+    unawaited(appPush<void>(context, AppRoutes.recoverAccess));
   }
 
   Future<void> _openLegalDocument() async {
@@ -137,11 +126,11 @@ class _SignInScreenState extends State<SignInScreen> {
       return;
     }
     _legalDialogOpen = true;
-    unawaited(widget.controller.loadCurrentLegalDocument());
+    unawaited(_controller.loadCurrentLegalDocument());
     await showDialog<void>(
       context: context,
       builder: (BuildContext context) {
-        return _LegalDocumentModal(controller: widget.controller);
+        return const _LegalDocumentModal();
       },
     );
     _legalDialogOpen = false;
@@ -149,7 +138,6 @@ class _SignInScreenState extends State<SignInScreen> {
 
   @override
   void dispose() {
-    widget.controller.removeListener(_onControllerChanged);
     _emailField.dispose();
     _passwordField.dispose();
     _mfaField.dispose();
@@ -158,6 +146,23 @@ class _SignInScreenState extends State<SignInScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(signInControllerProvider);
+    ref.listen<int>(
+      signInControllerProvider,
+      (int? previous, int next) => _onControllerChanged(),
+    );
+    final signInController = ref.read(signInControllerProvider.notifier);
+    if (!identical(signInController, _lastController)) {
+      _lastController = signInController;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) {
+          return;
+        }
+        _syncFields();
+        _completionHandled = false;
+        _handleCompletion();
+      });
+    }
     final colors = context.colors;
     final spacing = context.spacing;
     final sizing = context.sizing;
@@ -178,10 +183,9 @@ class _SignInScreenState extends State<SignInScreen> {
                   constraints: BoxConstraints(
                     maxWidth: sizing.controlPrimary * 8,
                   ),
-                  child: AnimatedBuilder(
-                    animation: widget.controller,
-                    builder: (BuildContext context, Widget? _) {
-                      final SignInController controller = widget.controller;
+                  child: Builder(
+                    builder: (BuildContext context) {
+                      final SignInController controller = _controller;
                       final bool compact =
                           constraints.maxHeight < sizing.controlPrimary * 14 ||
                           constraints.maxWidth < sizing.controlPrimary * 7;
@@ -235,7 +239,7 @@ class _SignInScreenState extends State<SignInScreen> {
                                   'Sign in again to continue to '
                                   '${controller.reauthDestinationLabel}. '
                                   "We'll take you there after authentication.",
-                              icon: Icons.lock_outline_rounded,
+                              icon: LucideIcons.lock,
                               tone: EnvoyNoticeTone.info,
                             ),
                             SizedBox(height: spacing.space4),
@@ -247,7 +251,7 @@ class _SignInScreenState extends State<SignInScreen> {
                                   'Reconnect to sign in or recover your '
                                   'account.',
                               tone: EnvoyNoticeTone.warning,
-                              icon: Icons.cloud_off_outlined,
+                              icon: LucideIcons.cloudOff,
                             ),
                             SizedBox(height: spacing.space4),
                           ],
@@ -256,7 +260,7 @@ class _SignInScreenState extends State<SignInScreen> {
                               title: controller.recoveryFeedback!.title,
                               message: controller.recoveryFeedback!.message,
                               tone: EnvoyNoticeTone.danger,
-                              icon: Icons.error_outline_rounded,
+                              icon: LucideIcons.circleAlert,
                               actionLabel: controller.canRetryRecovery
                                   ? 'Try again'
                                   : null,
@@ -433,8 +437,8 @@ class _SignInFormCard extends StatelessWidget {
                     : onTogglePasswordVisibility,
                 icon: Icon(
                   obscurePassword
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
+                      ? LucideIcons.eye
+                      : LucideIcons.eyeOff,
                   size: sizing.iconSm,
                   color: colors.textSecondary,
                 ),
@@ -804,7 +808,7 @@ class _SignedInCard extends StatelessWidget {
           children: <Widget>[
             ExcludeSemantics(
               child: Icon(
-                Icons.check_circle_outline_rounded,
+                LucideIcons.circleCheck,
                 size: sizing.iconMd,
                 color: colors.success700,
               ),
@@ -837,13 +841,21 @@ class _SignedInCard extends StatelessWidget {
   }
 }
 
-class _LegalDocumentModal extends StatelessWidget {
-  const _LegalDocumentModal({required this.controller});
+class _LegalDocumentModal extends ConsumerStatefulWidget {
+  const _LegalDocumentModal();
 
-  final SignInController controller;
+  @override
+  ConsumerState<_LegalDocumentModal> createState() =>
+      _LegalDocumentModalState();
+}
+
+class _LegalDocumentModalState extends ConsumerState<_LegalDocumentModal> {
+  SignInController get controller =>
+      ref.read(signInControllerProvider.notifier);
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(signInControllerProvider);
     final colors = context.colors;
     final spacing = context.spacing;
     final sizing = context.sizing;
@@ -862,9 +874,8 @@ class _LegalDocumentModal extends StatelessWidget {
         ),
         child: Padding(
           padding: EdgeInsets.all(spacing.space5),
-          child: AnimatedBuilder(
-            animation: controller,
-            builder: (BuildContext context, Widget? _) {
+          child: Builder(
+            builder: (BuildContext context) {
               final String title =
                   controller.loadedLegalDocument?.title ??
                   controller.currentLegalDocument?.title ??
@@ -893,7 +904,7 @@ class _LegalDocumentModal extends StatelessWidget {
                         tooltip: 'Close legal document',
                         onPressed: () => Navigator.of(context).pop(),
                         icon: Icon(
-                          Icons.close_rounded,
+                          LucideIcons.x,
                           size: sizing.iconMd,
                           color: colors.textSecondary,
                         ),
@@ -1047,7 +1058,7 @@ class _InlineError extends StatelessWidget {
     return EnvoyNoticeBanner(
       message: message,
       tone: EnvoyNoticeTone.danger,
-      icon: Icons.error_outline_rounded,
+      icon: LucideIcons.circleAlert,
       actionLabel: onRetry == null ? null : 'Try again',
       onAction: onRetry,
     );
@@ -1094,7 +1105,7 @@ class _BusySpinner extends StatelessWidget {
     if (context.motion.isReduced) {
       return ExcludeSemantics(
         child: Icon(
-          Icons.hourglass_empty_rounded,
+          LucideIcons.hourglass,
           size: sizing.iconSm,
           color: color,
         ),

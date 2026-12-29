@@ -11,12 +11,17 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/app_routes.dart';
 import '../../../core/contracts/contracts.dart';
 import '../../../core/network/network.dart';
 import '../../../core/offline/offline.dart';
+import '../../../core/providers.dart';
+import '../../../core/state/envoy_notifier.dart';
+
+final onboardingControllerProvider =
+    NotifierProvider<OnboardingController, int>(OnboardingController.new);
 
 /// Checklist order declared by `docs/Envoy/screens/11-onboarding.md`.
 const List<OnboardingStepKey> onboardingStepOrder = <OnboardingStepKey>[
@@ -60,22 +65,34 @@ class OnboardingCompletion {
 }
 
 /// Drives every Screen 11 state and Core Service exchange without navigation.
-class OnboardingController extends ChangeNotifier {
-  OnboardingController({
-    required this.coreClient,
-    ConnectivityMonitor? connectivity,
-  }) : _isOffline = connectivity?.current == ConnectionStatus.offline {
-    _connectivitySubscription = connectivity?.changes.listen(
-      _onConnectivityChanged,
-    );
-  }
-
-  final CoreServiceClient coreClient;
+class OnboardingController extends EnvoyNotifier {
+  late final CoreServiceClient coreClient;
 
   StreamSubscription<ConnectionStatus>? _connectivitySubscription;
   bool _disposed = false;
   bool _initialized = false;
-  bool _isOffline;
+  late bool _isOffline;
+
+  @override
+  int build() {
+    final int revision = super.build();
+    _disposed = false;
+    _initialized = false;
+    coreClient = ref.watch(coreServiceClientProvider);
+    final ConnectivityMonitor connectivity = ref.watch(
+      connectivityMonitorProvider,
+    );
+    _isOffline = connectivity.current == ConnectionStatus.offline;
+    _connectivitySubscription = connectivity.changes.listen(
+      _onConnectivityChanged,
+    );
+    ref.onDispose(() {
+      _disposed = true;
+      markDisposed();
+      unawaited(_connectivitySubscription?.cancel());
+    });
+    return revision;
+  }
 
   // C-009 checklist state.
   Future<void>? _checklistInFlight;
@@ -590,15 +607,8 @@ class OnboardingController extends ChangeNotifier {
 
   void _notify() {
     if (!_disposed) {
-      notifyListeners();
+      notifyChanged();
     }
-  }
-
-  @override
-  void dispose() {
-    _disposed = true;
-    unawaited(_connectivitySubscription?.cancel());
-    super.dispose();
   }
 
   static const String _connectionMessage =

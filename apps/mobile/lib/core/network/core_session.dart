@@ -4,6 +4,7 @@ library;
 import 'dart:async';
 
 import '../contracts/auth_contract_models.dart';
+import 'session_store.dart';
 
 /// Bearer and rotating refresh credentials held in memory by the app.
 ///
@@ -54,9 +55,11 @@ class CoreSessionChange {
 /// registration, offline cache purge) observe rotation and revocation without
 /// polling. It holds no account or feature state beyond the session tuple.
 class CoreSessionManager {
-  CoreSessionManager({CoreSession? initialSession}) : _session = initialSession;
+  CoreSessionManager({CoreSession? initialSession, this.store})
+    : _session = initialSession;
 
   CoreSession? _session;
+  final CoreSessionStore? store;
   final StreamController<CoreSessionChange> _changes =
       StreamController<CoreSessionChange>.broadcast(sync: true);
 
@@ -69,9 +72,43 @@ class CoreSessionManager {
   /// Broadcast stream of establish, rotate, and revoke events.
   Stream<CoreSessionChange> get changes => _changes.stream;
 
+  /// Restores credentials saved by a previous launch, if any.
+  ///
+  /// Returns the restored session or null when none is stored or the platform
+  /// secret store is unavailable.
+  Future<CoreSession?> restore() async {
+    final CoreSessionStore? store = this.store;
+    if (store == null) {
+      return _session;
+    }
+    CoreSession? restored;
+    try {
+      restored = await store.read();
+    } catch (_) {
+      return _session;
+    }
+    if (restored == null) {
+      return _session;
+    }
+    if (_session != null) {
+      return _session;
+    }
+    _session = restored;
+    if (!_changes.isClosed) {
+      _changes.add(
+        CoreSessionChange(
+          kind: CoreSessionChangeKind.established,
+          session: restored,
+        ),
+      );
+    }
+    return restored;
+  }
+
   /// Installs credentials returned by sign-up, sign-in, or continuation.
   void establish(CoreSession session) {
     _session = session;
+    _persist(session);
     _changes.add(
       CoreSessionChange(
         kind: CoreSessionChangeKind.established,
@@ -85,6 +122,7 @@ class CoreSessionManager {
   void applyRotation(CoreSession session) {
     final bool hadSession = _session != null;
     _session = session;
+    _persist(session);
     _changes.add(
       CoreSessionChange(
         kind: hadSession
@@ -101,8 +139,33 @@ class CoreSessionManager {
       return;
     }
     _session = null;
+    _clearPersisted();
     _changes.add(
       CoreSessionChange(kind: CoreSessionChangeKind.revoked, reason: reason),
+    );
+  }
+
+  void _persist(CoreSession session) {
+    final CoreSessionStore? store = this.store;
+    if (store == null) {
+      return;
+    }
+    unawaited(
+      store.write(session).catchError((Object _) {
+        // The in-memory session stays authoritative if secret storage fails.
+      }),
+    );
+  }
+
+  void _clearPersisted() {
+    final CoreSessionStore? store = this.store;
+    if (store == null) {
+      return;
+    }
+    unawaited(
+      store.clear().catchError((Object _) {
+        // The in-memory session is already cleared; log-free best effort.
+      }),
     );
   }
 

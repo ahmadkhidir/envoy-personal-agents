@@ -5,7 +5,9 @@ import 'package:envoy/core/auth/auth.dart';
 import 'package:envoy/core/contracts/contracts.dart';
 import 'package:envoy/core/network/network.dart';
 import 'package:envoy/core/offline/offline.dart';
+import 'package:envoy/core/providers.dart';
 import 'package:envoy/features/auth/sign_up/sign_up.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/auth/fake_auth_gateway.dart';
 import '../../../core/network/fake_core_transport.dart';
@@ -78,15 +80,22 @@ class SignUpHarness {
       sessionManager: sessions,
       correlationIdGenerator: () => 'corr-sign-up-test',
     );
-    controller = SignUpController(
-      authGateway: auth,
-      coreClient: client,
-      connectivity: connectivity,
-      platform: Platform.ios,
-      deviceLabel: deviceLabel,
-      initialLocale: initialLocale,
-      now: now,
+    container = ProviderContainer(
+      overrides: [
+        authGatewayProvider.overrideWithValue(auth),
+        connectivityMonitorProvider.overrideWithValue(connectivity),
+        coreSessionManagerProvider.overrideWithValue(sessions),
+        coreServiceClientProvider.overrideWithValue(client),
+        offlineCacheProvider.overrideWithValue(null),
+        signUpControllerConfigProvider.overrideWithValue((
+          deviceLabel: deviceLabel,
+          platform: Platform.ios,
+          initialLocale: initialLocale,
+          now: now,
+        )),
+      ],
     );
+    controller = container.read(signUpControllerProvider.notifier);
   }
 
   final SignUpFakeAuthGateway auth;
@@ -94,10 +103,11 @@ class SignUpHarness {
   final CoreSessionManager sessions = CoreSessionManager();
   late final FakeCoreTransport transport;
   late final CoreServiceClient client;
+  late final ProviderContainer container;
   late final SignUpController controller;
 
   Future<void> dispose() async {
-    controller.dispose();
+    container.dispose();
     await auth.dispose();
     await connectivity.dispose();
     await sessions.dispose();

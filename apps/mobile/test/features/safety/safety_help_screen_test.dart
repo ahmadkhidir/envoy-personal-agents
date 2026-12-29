@@ -6,35 +6,39 @@ import 'package:envoy/features/safety/safety.dart';
 import 'package:envoy/theme/theme.dart';
 import 'package:envoy/widgets/envoy_app_navigation_shell.dart';
 import 'package:envoy/widgets/route_illustration.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/network/fake_core_transport.dart' hide safetyReportJson;
 import 'safety_help_test_harness.dart';
 
 Widget _host(
-  SafetyHelpController controller, {
+  SafetyHelpHarness harness, {
   ThemeMode themeMode = ThemeMode.light,
   bool wrapInNavigationShell = true,
   bool disableAnimations = false,
 }) {
-  return MaterialApp(
-    theme: EnvoyTheme.light(),
-    darkTheme: EnvoyTheme.dark(),
-    themeMode: themeMode,
-    routes: const <String, WidgetBuilder>{},
-    builder: (BuildContext context, Widget? child) {
-      return MediaQuery(
-        data: MediaQuery.of(context)
-            .copyWith(disableAnimations: disableAnimations),
-        child: child ?? const SizedBox.shrink(),
-      );
-    },
-    home: SafetyHelpScreen(
-      controller: controller,
-      wrapInNavigationShell: wrapInNavigationShell,
-      onDestinationSelected: (EnvoyShellDestination _) {},
-      onOpenSettings: () {},
+  return UncontrolledProviderScope(
+    container: harness.container,
+    child: MaterialApp(
+      theme: EnvoyTheme.light(),
+      darkTheme: EnvoyTheme.dark(),
+      themeMode: themeMode,
+      routes: const <String, WidgetBuilder>{},
+      builder: (BuildContext context, Widget? child) {
+        return MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(disableAnimations: disableAnimations),
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
+      home: SafetyHelpScreen(
+        wrapInNavigationShell: wrapInNavigationShell,
+        onDestinationSelected: (EnvoyShellDestination _) {},
+        onOpenSettings: () {},
+      ),
     ),
   );
 }
@@ -50,8 +54,7 @@ Future<SafetyHelpHarness> _pumpScreen(
   final SafetyHelpHarness active = harness ?? SafetyHelpHarness();
   addTearDown(active.dispose);
   await tester.pumpWidget(
-    _host(
-      active.controller,
+    _host(active,
       themeMode: themeMode,
       wrapInNavigationShell: wrapInNavigationShell,
       disableAnimations: disableAnimations,
@@ -614,7 +617,7 @@ void main() {
       );
 
       expect(find.byType(CircularProgressIndicator), findsNothing);
-      expect(find.byIcon(Icons.hourglass_empty_rounded), findsWidgets);
+      expect(find.byIcon(LucideIcons.hourglass), findsWidgets);
       expect(
         find.byKey(const ValueKey<String>('safety-blocked-loading')),
         findsOneWidget,

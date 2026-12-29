@@ -251,7 +251,9 @@ void main() {
       await harness.initialize();
 
       var notifications = 0;
-      harness.controller.addListener(() => notifications++);
+      harness.container.listen(appShellControllerProvider, (_, _) {
+        notifications++;
+      });
 
       harness.controller.updatePendingApprovalsCount(3);
       harness.controller.updatePendingApprovalsCount(3);

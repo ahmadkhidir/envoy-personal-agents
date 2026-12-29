@@ -8,7 +8,9 @@ import 'package:envoy/theme/theme.dart';
 import 'package:envoy/widgets/destructive_confirmation.dart';
 import 'package:envoy/widgets/route_illustration.dart';
 import 'package:envoy/widgets/state_views.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'friend_connections_test_harness.dart';
@@ -24,19 +26,19 @@ enum _RenderedState {
 }
 
 Widget _host(
-  FriendConnectionsController controller, {
+  FriendConnectionsHarness harness, {
   Key? key,
   ThemeMode themeMode = ThemeMode.light,
   VoidCallback? onOpenSafetyHelp,
 }) {
-  return MaterialApp(
-    key: key,
-    theme: EnvoyTheme.light(),
-    darkTheme: EnvoyTheme.dark(),
-    themeMode: themeMode,
-    home: FriendConnectionsScreen(
-      controller: controller,
-      onOpenSafetyHelp: onOpenSafetyHelp,
+  return UncontrolledProviderScope(
+    container: harness.container,
+    child: MaterialApp(
+      key: key,
+      theme: EnvoyTheme.light(),
+      darkTheme: EnvoyTheme.dark(),
+      themeMode: themeMode,
+      home: FriendConnectionsScreen(onOpenSafetyHelp: onOpenSafetyHelp),
     ),
   );
 }
@@ -163,8 +165,7 @@ void main() {
             ThemeMode.dark,
           ]) {
             await tester.pumpWidget(
-              _host(
-                harness.controller,
+              _host(harness,
                 key: ValueKey<String>('$state-$mode-$size'),
                 themeMode: mode,
               ),
@@ -215,7 +216,7 @@ void main() {
     addTearDown(harness.dispose);
     await harness.load();
 
-    await tester.pumpWidget(_host(harness.controller));
+    await tester.pumpWidget(_host(harness));
     await tester.pumpAndSettle();
 
     await _tapVisible(
@@ -282,7 +283,7 @@ void main() {
         ],
       );
 
-      await tester.pumpWidget(_host(harness.controller));
+      await tester.pumpWidget(_host(harness));
       await tester.pumpAndSettle();
       expect(find.text('Sam'), findsOneWidget);
       expect(find.text('Jordan'), findsOneWidget);
@@ -380,7 +381,7 @@ void main() {
     addTearDown(harness.dispose);
     await harness.load(friendships: <Map<String, Object?>>[sentPendingView()]);
 
-    await tester.pumpWidget(_host(harness.controller));
+    await tester.pumpWidget(_host(harness));
     await tester.pumpAndSettle();
     await _tapVisible(
       tester,
@@ -449,7 +450,7 @@ void main() {
         friendships: <Map<String, Object?>>[activeFriendView()],
       );
 
-      await tester.pumpWidget(_host(harness.controller));
+      await tester.pumpWidget(_host(harness));
       await tester.pumpAndSettle();
       expect(find.text('No friend groups yet'), findsOneWidget);
 
@@ -580,7 +581,7 @@ void main() {
         ],
       );
 
-      await tester.pumpWidget(_host(harness.controller));
+      await tester.pumpWidget(_host(harness));
       await tester.pumpAndSettle();
       expect(find.textContaining('Report or block'), findsNothing);
 
@@ -726,7 +727,7 @@ void main() {
         friendships: <Map<String, Object?>>[activeFriendView()],
       );
 
-      await tester.pumpWidget(_host(harness.controller));
+      await tester.pumpWidget(_host(harness));
       await tester.pumpAndSettle();
       await _tapVisible(
         tester,
@@ -802,7 +803,7 @@ void main() {
       addTearDown(offline.dispose);
       await offline.controller.initialize();
 
-      await tester.pumpWidget(_host(offline.controller));
+      await tester.pumpWidget(_host(offline));
       await tester.pumpAndSettle();
       expect(find.text('Sam'), findsOneWidget);
       expect(find.text('Alex'), findsOneWidget);
@@ -876,7 +877,7 @@ void main() {
     addTearDown(harness.dispose);
     harness.transport.enqueueJson(500, body: errorJson(message: 'boom'));
 
-    await tester.pumpWidget(_host(harness.controller));
+    await tester.pumpWidget(_host(harness));
     await tester.pumpAndSettle();
     expect(find.text("Couldn't load friend connections"), findsOneWidget);
     expect(find.byType(EnvoyStateView), findsOneWidget);
@@ -904,7 +905,7 @@ void main() {
       return consentCompleter.future;
     }).install(harness.transport);
 
-    await tester.pumpWidget(_host(harness.controller));
+    await tester.pumpWidget(_host(harness));
     await tester.pumpAndSettle();
     await _tapVisible(
       tester,
@@ -917,7 +918,7 @@ void main() {
     );
     await tester.pump();
     expect(find.text('Saving consent…'), findsOneWidget);
-    expect(find.byIcon(Icons.hourglass_empty_rounded), findsWidgets);
+    expect(find.byIcon(LucideIcons.hourglass), findsWidgets);
     expect(find.byType(CircularProgressIndicator), findsNothing);
 
     final Size overflowSize = tester.getSize(
@@ -947,7 +948,7 @@ void main() {
     await harness.load();
     var opened = 0;
     await tester.pumpWidget(
-      _host(harness.controller, onOpenSafetyHelp: () => opened++),
+      _host(harness, onOpenSafetyHelp: () => opened++),
     );
     await tester.pumpAndSettle();
     await _tapVisible(

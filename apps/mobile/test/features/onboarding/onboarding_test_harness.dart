@@ -3,7 +3,9 @@ import 'dart:convert';
 import 'package:envoy/core/contracts/contracts.dart';
 import 'package:envoy/core/network/network.dart';
 import 'package:envoy/core/offline/offline.dart';
+import 'package:envoy/core/providers.dart';
 import 'package:envoy/features/onboarding/onboarding.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/network/fake_core_transport.dart';
 
@@ -37,16 +39,22 @@ class OnboardingHarness {
         accountSession: AccountSession.fromJson(sessionJson()),
       ),
     );
-    controller = OnboardingController(
-      coreClient: client,
-      connectivity: connectivity,
+    container = ProviderContainer(
+      overrides: [
+        connectivityMonitorProvider.overrideWithValue(connectivity),
+        coreSessionManagerProvider.overrideWithValue(sessions),
+        coreServiceClientProvider.overrideWithValue(client),
+        offlineCacheProvider.overrideWithValue(null),
+      ],
     );
+    controller = container.read(onboardingControllerProvider.notifier);
   }
 
   final ManualConnectivityMonitor connectivity;
   final CoreSessionManager sessions = CoreSessionManager();
   late final FakeCoreTransport transport;
   late final CoreServiceClient client;
+  late final ProviderContainer container;
   late final OnboardingController controller;
 
   Map<String, Object?> checklistBody = onboardingStateJson();
@@ -70,7 +78,7 @@ class OnboardingHarness {
   bool completeThrowsTransport = false;
 
   Future<void> dispose() async {
-    controller.dispose();
+    container.dispose();
     await connectivity.dispose();
     await sessions.dispose();
     await client.close();

@@ -10,9 +10,12 @@ import 'push_gateway.dart';
 
 class FirebasePushGateway implements PushGateway {
   FirebasePushGateway({FirebaseMessaging? messaging})
-    : _messaging = messaging ?? FirebaseMessaging.instance;
+    : _messagingInstance = messaging;
 
-  final FirebaseMessaging _messaging;
+  FirebaseMessaging? _messagingInstance;
+
+  FirebaseMessaging get _messaging =>
+      _messagingInstance ??= FirebaseMessaging.instance;
 
   @override
   Future<PushPermissionStatus> getPermissionStatus() async {

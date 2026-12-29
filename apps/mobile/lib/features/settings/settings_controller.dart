@@ -12,14 +12,39 @@ library;
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/app_routes.dart';
 import '../../../core/auth/auth.dart';
 import '../../../core/contracts/contracts.dart';
 import '../../../core/network/network.dart';
 import '../../../core/offline/offline.dart';
+import '../../../core/providers.dart';
+import '../../../core/state/envoy_notifier.dart';
 import 'settings_platform.dart';
+
+/// Per-screen configuration for the Settings controller.
+typedef SettingsControllerConfig = ({
+  NotificationSettingsLauncher? notificationSettingsLauncher,
+  ExportFileSaver? exportFileSaver,
+  String? deviceRegistrationId,
+  Future<String?> Function()? deviceRegistrationIdProvider,
+  DateTime Function()? now,
+});
+
+final settingsControllerConfigProvider =
+    Provider<SettingsControllerConfig>((ref) {
+      return (
+        notificationSettingsLauncher: null,
+        exportFileSaver: null,
+        deviceRegistrationId: null,
+        deviceRegistrationIdProvider: null,
+        now: null,
+      );
+    });
+
+final settingsControllerProvider =
+    NotifierProvider<SettingsController, int>(SettingsController.new);
 
 /// Owner-readable failure thrown by destructive account lifecycle actions so
 /// the shared destructive confirmation can show it inline with retry.
@@ -38,28 +63,7 @@ class SettingsActionException implements Exception {
 /// version awaits acceptance. Reconnect refreshes server reads but never
 /// auto-retries an unconfirmed mutation (`apps/mobile/AGENTS.md` offline and
 /// reconciliation invariant).
-class SettingsController extends ChangeNotifier {
-  SettingsController({
-    required this.authGateway,
-    required this.coreClient,
-    ConnectivityMonitor? connectivity,
-    this.offlineCache,
-    NotificationSettingsLauncher? notificationSettingsLauncher,
-    ExportFileSaver? exportFileSaver,
-    this.deviceRegistrationId,
-    this.deviceRegistrationIdProvider,
-    DateTime Function()? now,
-  }) : notificationSettingsLauncher =
-           notificationSettingsLauncher ??
-           const PlatformNotificationSettingsLauncher(),
-       exportFileSaver = exportFileSaver ?? LocalExportFileSaver(),
-       _now = now ?? DateTime.now,
-       _isOffline = connectivity?.current == ConnectionStatus.offline {
-    _connectivitySubscription = connectivity?.changes.listen(
-      _onConnectivityChanged,
-    );
-  }
-
+class SettingsController extends EnvoyNotifier {
   static const String _accountCacheKey = 'settings.account';
   static const String _legalCacheKey = 'settings.legal';
   static const String _sessionsCacheKey = 'settings.sessions';
@@ -74,26 +78,58 @@ class SettingsController extends ChangeNotifier {
   static const String _legalBlockReason =
       'Accept the updated legal documents before changing your account.';
 
-  final AuthGateway authGateway;
-  final CoreServiceClient coreClient;
-  final OfflineCache? offlineCache;
-  final NotificationSettingsLauncher notificationSettingsLauncher;
-  final ExportFileSaver exportFileSaver;
+  late final AuthGateway authGateway;
+  late final CoreServiceClient coreClient;
+  late final OfflineCache? offlineCache;
+  late final NotificationSettingsLauncher notificationSettingsLauncher;
+  late final ExportFileSaver exportFileSaver;
 
   /// Device push registration id supplied to `C-006` sign-out, when known.
-  final String? deviceRegistrationId;
+  late final String? deviceRegistrationId;
 
   /// Optional resolver for the current device push registration id.
-  final Future<String?> Function()? deviceRegistrationIdProvider;
+  late final Future<String?> Function()? deviceRegistrationIdProvider;
 
-  final DateTime Function() _now;
+  late final DateTime Function() _now;
 
   StreamSubscription<ConnectionStatus>? _connectivitySubscription;
   bool _disposed = false;
-  bool _isOffline;
+  late bool _isOffline;
   bool _isInitialLoading = true;
   bool _hasInitialized = false;
   Future<void>? _initializeFuture;
+
+  @override
+  int build() {
+    final int revision = super.build();
+    _disposed = false;
+    final SettingsControllerConfig config = ref.watch(
+      settingsControllerConfigProvider,
+    );
+    authGateway = ref.watch(authGatewayProvider);
+    coreClient = ref.watch(coreServiceClientProvider);
+    offlineCache = ref.watch(offlineCacheProvider);
+    notificationSettingsLauncher =
+        config.notificationSettingsLauncher ??
+        const PlatformNotificationSettingsLauncher();
+    exportFileSaver = config.exportFileSaver ?? LocalExportFileSaver();
+    deviceRegistrationId = config.deviceRegistrationId;
+    deviceRegistrationIdProvider = config.deviceRegistrationIdProvider;
+    _now = config.now ?? DateTime.now;
+    final ConnectivityMonitor connectivity = ref.watch(
+      connectivityMonitorProvider,
+    );
+    _isOffline = connectivity.current == ConnectionStatus.offline;
+    _connectivitySubscription = connectivity.changes.listen(
+      _onConnectivityChanged,
+    );
+    ref.onDispose(() {
+      _disposed = true;
+      markDisposed();
+      unawaited(_connectivitySubscription?.cancel());
+    });
+    return revision;
+  }
 
   AccountView? _account;
   List<LegalAcceptanceStatus> _legalStatuses = const <LegalAcceptanceStatus>[];
@@ -1778,14 +1814,7 @@ class SettingsController extends ChangeNotifier {
 
   void _notify() {
     if (!_disposed) {
-      notifyListeners();
+      notifyChanged();
     }
-  }
-
-  @override
-  void dispose() {
-    _disposed = true;
-    unawaited(_connectivitySubscription?.cancel());
-    super.dispose();
   }
 }

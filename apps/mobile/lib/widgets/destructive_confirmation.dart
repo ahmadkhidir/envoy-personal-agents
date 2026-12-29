@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/theme.dart';
@@ -156,7 +157,7 @@ class _EnvoyDestructiveConfirmationState
                     children: <Widget>[
                       ExcludeSemantics(
                         child: Icon(
-                          Icons.warning_amber_rounded,
+                          LucideIcons.triangleAlert,
                           size: sizing.iconLg,
                           color: colors.danger700,
                         ),
@@ -186,7 +187,7 @@ class _EnvoyDestructiveConfirmationState
                     SizedBox(height: spacing.space4),
                     EnvoyNoticeBanner(
                       tone: EnvoyNoticeTone.warning,
-                      icon: Icons.cloud_off_outlined,
+                      icon: LucideIcons.cloudOff,
                       message: widget.offlineReason,
                       liveRegion: false,
                     ),
@@ -195,7 +196,7 @@ class _EnvoyDestructiveConfirmationState
                     SizedBox(height: spacing.space4),
                     EnvoyNoticeBanner(
                       tone: EnvoyNoticeTone.danger,
-                      icon: Icons.error_outline_rounded,
+                      icon: LucideIcons.circleAlert,
                       message: _errorMessage!,
                     ),
                   ],
@@ -248,7 +249,7 @@ class _EnvoyDestructiveConfirmationState
                                 )
                               else
                                 Icon(
-                                  Icons.hourglass_empty_rounded,
+                                  LucideIcons.hourglass,
                                   size: sizing.iconSm,
                                   color: colors.danger100,
                                 ),

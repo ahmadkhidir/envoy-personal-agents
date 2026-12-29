@@ -2,6 +2,7 @@ import 'package:envoy/theme/theme.dart';
 import 'package:envoy/widgets/route_illustration.dart';
 import 'package:envoy/widgets/state_views.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 Widget _stateApp(
@@ -47,7 +48,7 @@ void main() {
 
     expect(find.text('Loading'), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsNothing);
-    expect(find.byIcon(Icons.hourglass_empty_rounded), findsOneWidget);
+    expect(find.byIcon(LucideIcons.hourglass), findsOneWidget);
   });
 
   testWidgets(
@@ -99,7 +100,7 @@ void main() {
 
       expect(find.text('Something went wrong'), findsOneWidget);
       expect(find.text('Sessions failed to load.'), findsOneWidget);
-      expect(find.byIcon(Icons.error_outline_rounded), findsOneWidget);
+      expect(find.byIcon(LucideIcons.circleAlert), findsOneWidget);
       await tester.tap(find.widgetWithText(FilledButton, 'Try again'));
       expect(retries, 1);
 
@@ -140,7 +141,7 @@ void main() {
       find.text('Showing saved sessions. Reconnect to make changes.'),
       findsOneWidget,
     );
-    expect(find.byIcon(Icons.cloud_off_outlined), findsOneWidget);
+    expect(find.byIcon(LucideIcons.cloudOff), findsOneWidget);
   });
 
   testWidgets('all state treatments lay out at narrow and widest targets with '

@@ -8,7 +8,9 @@ import 'package:envoy/features/settings/settings.dart';
 import 'package:envoy/theme/theme.dart';
 import 'package:envoy/widgets/destructive_confirmation.dart';
 import 'package:envoy/widgets/route_illustration.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/network/fake_core_transport.dart';
@@ -27,23 +29,23 @@ enum _RenderedState {
 }
 
 Widget _host(
-  SettingsController controller, {
+  SettingsHarness harness, {
   Key? key,
   ThemeMode themeMode = ThemeMode.light,
   ValueChanged<String>? onOpenRoute,
   VoidCallback? onSignedOut,
-  AppShellController? shellController,
 }) {
-  return MaterialApp(
-    key: key,
-    theme: EnvoyTheme.light(),
-    darkTheme: EnvoyTheme.dark(),
-    themeMode: themeMode,
-    home: SettingsScreen(
-      controller: controller,
-      shellController: shellController,
-      onOpenRoute: onOpenRoute,
-      onSignedOut: onSignedOut,
+  return UncontrolledProviderScope(
+    container: harness.container,
+    child: MaterialApp(
+      key: key,
+      theme: EnvoyTheme.light(),
+      darkTheme: EnvoyTheme.dark(),
+      themeMode: themeMode,
+      home: SettingsScreen(
+        onOpenRoute: onOpenRoute,
+        onSignedOut: onSignedOut,
+      ),
     ),
   );
 }
@@ -170,8 +172,7 @@ void main() {
             ThemeMode.dark,
           ]) {
             await tester.pumpWidget(
-              _host(
-                harness.controller,
+              _host(harness,
                 key: ValueKey<String>('$state-$mode-$size'),
                 themeMode: mode,
               ),
@@ -208,7 +209,7 @@ void main() {
       final SettingsHarness harness = SettingsHarness();
       addTearDown(harness.dispose);
       await harness.initialize();
-      await tester.pumpWidget(_host(harness.controller));
+      await tester.pumpWidget(_host(harness));
       await tester.pumpAndSettle();
 
       final EnvoyRouteIllustration illustration = tester
@@ -261,7 +262,7 @@ void main() {
       final SettingsHarness harness = SettingsHarness();
       addTearDown(harness.dispose);
       await harness.initialize();
-      await tester.pumpWidget(_host(harness.controller));
+      await tester.pumpWidget(_host(harness));
       await tester.pumpAndSettle();
 
       await tester.enterText(
@@ -361,7 +362,7 @@ void main() {
     );
     addTearDown(harness.dispose);
     await harness.initialize();
-    await tester.pumpWidget(_host(harness.controller));
+    await tester.pumpWidget(_host(harness));
     await tester.pumpAndSettle();
 
     final TextField credentialField = tester.widget<TextField>(
@@ -431,7 +432,7 @@ void main() {
     final SettingsHarness harness = SettingsHarness(backend: backend);
     addTearDown(harness.dispose);
     await harness.initialize();
-    await tester.pumpWidget(_host(harness.controller));
+    await tester.pumpWidget(_host(harness));
     await tester.pumpAndSettle();
 
     expect(find.text('Review updated Terms'), findsOneWidget);
@@ -466,7 +467,7 @@ void main() {
       500,
     );
     await harness.initialize();
-    await tester.pumpWidget(_host(harness.controller));
+    await tester.pumpWidget(_host(harness));
     await tester.pumpAndSettle();
 
     await _tapVisible(
@@ -494,7 +495,7 @@ void main() {
     final SettingsHarness harness = SettingsHarness();
     addTearDown(harness.dispose);
     await harness.initialize();
-    await tester.pumpWidget(_host(harness.controller));
+    await tester.pumpWidget(_host(harness));
     await tester.pumpAndSettle();
 
     await _tapVisible(
@@ -546,7 +547,7 @@ void main() {
               .failures['GET /v1/account/privacy-requests/pr_done/export'] =
           settingsErrorResponse(409);
       await harness.initialize();
-      await tester.pumpWidget(_host(harness.controller));
+      await tester.pumpWidget(_host(harness));
       await tester.pumpAndSettle();
 
       await _tapVisible(
@@ -577,7 +578,7 @@ void main() {
     final SettingsHarness harness = SettingsHarness();
     addTearDown(harness.dispose);
     await harness.initialize();
-    await tester.pumpWidget(_host(harness.controller));
+    await tester.pumpWidget(_host(harness));
     await tester.pumpAndSettle();
 
     await _tapVisible(
@@ -616,7 +617,7 @@ void main() {
     addTearDown(harness.dispose);
     await harness.initialize();
     final List<String> opened = <String>[];
-    await tester.pumpWidget(_host(harness.controller, onOpenRoute: opened.add));
+    await tester.pumpWidget(_host(harness, onOpenRoute: opened.add));
     await tester.pumpAndSettle();
 
     final List<(String, String)> links = <(String, String)>[
@@ -650,7 +651,7 @@ void main() {
     await harness.initialize();
     var signedOut = 0;
     await tester.pumpWidget(
-      _host(harness.controller, onSignedOut: () => signedOut++),
+      _host(harness, onSignedOut: () => signedOut++),
     );
     await tester.pumpAndSettle();
 
@@ -692,7 +693,7 @@ void main() {
     await harness.initialize();
     var signedOut = 0;
     await tester.pumpWidget(
-      _host(harness.controller, onSignedOut: () => signedOut++),
+      _host(harness, onSignedOut: () => signedOut++),
     );
     await tester.pumpAndSettle();
 
@@ -727,7 +728,7 @@ void main() {
     await harness.initialize();
     var signedOut = 0;
     await tester.pumpWidget(
-      _host(harness.controller, onSignedOut: () => signedOut++),
+      _host(harness, onSignedOut: () => signedOut++),
     );
     await tester.pumpAndSettle();
 
@@ -752,7 +753,7 @@ void main() {
       );
       addTearDown(offline.dispose);
       await offline.initialize();
-      await tester.pumpWidget(_host(offline.controller));
+      await tester.pumpWidget(_host(offline));
       await tester.pumpAndSettle();
 
       expect(find.text("You're offline"), findsOneWidget);
@@ -786,7 +787,7 @@ void main() {
         }
         return harness.backend.handle(request);
       };
-      await tester.pumpWidget(_host(harness.controller));
+      await tester.pumpWidget(_host(harness));
       await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const ValueKey('settings-display-name')),
@@ -799,7 +800,7 @@ void main() {
       await tester.pump();
 
       expect(find.text('Saving…'), findsOneWidget);
-      expect(find.byIcon(Icons.hourglass_empty_rounded), findsWidgets);
+      expect(find.byIcon(LucideIcons.hourglass), findsWidgets);
       expect(find.byType(CircularProgressIndicator), findsNothing);
 
       saveGate.complete();
@@ -810,19 +811,13 @@ void main() {
   testWidgets(
     'uses the shared app navigation shell when a shell controller is supplied',
     (WidgetTester tester) async {
-      final SettingsHarness harness = SettingsHarness();
+      final SettingsHarness harness = SettingsHarness(withActiveShell: true);
       addTearDown(harness.dispose);
-      final AppShellController shell = AppShellController(
-        authGateway: harness.auth,
-        coreClient: harness.client,
-        connectivity: harness.connectivity,
-      );
-      addTearDown(shell.dispose);
       await harness.initialize();
-      await shell.initialize();
-      await tester.pumpWidget(
-        _host(harness.controller, shellController: shell),
-      );
+      await harness.container
+          .read(appShellControllerProvider.notifier)
+          .initialize();
+      await tester.pumpWidget(_host(harness));
       await tester.pumpAndSettle();
 
       expect(find.byTooltip('Open navigation'), findsOneWidget);

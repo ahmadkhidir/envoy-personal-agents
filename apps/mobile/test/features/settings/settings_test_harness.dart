@@ -1,9 +1,12 @@
 import 'dart:convert';
 
+import 'package:envoy/app/app_shell_controller.dart';
 import 'package:envoy/core/contracts/contracts.dart';
 import 'package:envoy/core/network/network.dart';
 import 'package:envoy/core/offline/offline.dart';
+import 'package:envoy/core/providers.dart';
 import 'package:envoy/features/settings/settings.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/auth/fake_auth_gateway.dart';
 import '../../core/network/fake_core_transport.dart';
@@ -445,6 +448,7 @@ class SettingsHarness {
     FakeExportFileSaver? exportFileSaver,
     String? deviceRegistrationId,
     Future<String?> Function()? deviceRegistrationIdProvider,
+    bool withActiveShell = false,
   }) : backend = backend ?? SettingsBackend(),
        auth = FakeAuthGateway(),
        connectivity = ManualConnectivityMonitor(initial: connection),
@@ -459,16 +463,27 @@ class SettingsHarness {
       sessionManager: sessions,
       correlationIdGenerator: () => 'corr-settings-test',
     );
-    controller = SettingsController(
-      authGateway: auth,
-      coreClient: client,
-      connectivity: connectivity,
-      offlineCache: offlineCache,
-      notificationSettingsLauncher: launcher,
-      exportFileSaver: saver,
-      deviceRegistrationId: deviceRegistrationId,
-      deviceRegistrationIdProvider: deviceRegistrationIdProvider,
+    container = ProviderContainer(
+      overrides: [
+        authGatewayProvider.overrideWithValue(auth),
+        connectivityMonitorProvider.overrideWithValue(connectivity),
+        coreSessionManagerProvider.overrideWithValue(sessions),
+        coreServiceClientProvider.overrideWithValue(client),
+        offlineCacheProvider.overrideWithValue(offlineCache),
+        if (withActiveShell)
+          activeAppShellControllerProvider.overrideWith(
+            (Ref ref) => ref.watch(appShellControllerProvider.notifier),
+          ),
+        settingsControllerConfigProvider.overrideWithValue((
+          notificationSettingsLauncher: launcher,
+          exportFileSaver: saver,
+          deviceRegistrationId: deviceRegistrationId,
+          deviceRegistrationIdProvider: deviceRegistrationIdProvider,
+          now: null,
+        )),
+      ],
     );
+    controller = container.read(settingsControllerProvider.notifier);
   }
 
   final SettingsBackend backend;
@@ -495,12 +510,13 @@ class SettingsHarness {
   );
   late final FakeCoreTransport transport;
   late final CoreServiceClient client;
+  late final ProviderContainer container;
   late final SettingsController controller;
 
   Future<void> initialize() => controller.initialize();
 
   Future<void> dispose() async {
-    controller.dispose();
+    container.dispose();
     await auth.dispose();
     await connectivity.dispose();
     await sessions.dispose();

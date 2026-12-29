@@ -1,9 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/contracts/contracts.dart';
 import '../widgets/envoy_app_navigation_shell.dart';
+import 'app_navigation.dart';
 import 'app_shell_controller.dart';
 
 /// Authenticated app shell boundary that binds controller state to the shared
@@ -12,10 +14,9 @@ import 'app_shell_controller.dart';
 /// When no destination callback is supplied, selecting a destination pushes
 /// its declared route name; route wiring can override that with
 /// [onDestinationSelected].
-class AppShell extends StatelessWidget {
+class AppShell extends ConsumerWidget {
   const AppShell({
     super.key,
-    required this.controller,
     required this.child,
     this.selectedDestination,
     this.title,
@@ -23,7 +24,6 @@ class AppShell extends StatelessWidget {
     this.onOpenSettings,
   });
 
-  final AppShellController controller;
   final Widget child;
   final EnvoyShellDestination? selectedDestination;
   final String? title;
@@ -31,48 +31,47 @@ class AppShell extends StatelessWidget {
   final VoidCallback? onOpenSettings;
 
   @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: controller,
-      builder: (BuildContext context, Widget? _) {
-        void openDestination(EnvoyShellDestination destination) {
-          final ValueChanged<EnvoyShellDestination>? callback =
-              onDestinationSelected;
-          if (callback != null) {
-            callback(destination);
-            return;
-          }
-          Navigator.of(context).pushNamed(destination.route);
-        }
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(appShellControllerProvider);
+    final AppShellController controller = ref.read(
+      appShellControllerProvider.notifier,
+    );
+    void openDestination(EnvoyShellDestination destination) {
+      final ValueChanged<EnvoyShellDestination>? callback =
+          onDestinationSelected;
+      if (callback != null) {
+        callback(destination);
+        return;
+      }
+      unawaited(appPush<void>(context, destination.route));
+    }
 
-        return EnvoyAppNavigationShell(
-          selectedDestination: selectedDestination,
-          title: title,
-          onDestinationSelected: openDestination,
-          onOpenSettings:
-              onOpenSettings ??
-              () => openDestination(EnvoyShellDestination.settings),
-          onRetryStatus: () {
-            unawaited(controller.refreshStatus());
-          },
-          agentStatus: controller.agentStatus,
-          legalNotices: <EnvoyLegalNotice>[
-            for (final LegalAcceptanceStatus status
-                in controller.pendingLegalDocuments)
-              EnvoyLegalNotice(
-                documentLabel: _legalDocumentLabel(
-                  status.currentDocument.documentType,
-                ),
-                acceptedVersion: status.accepted?.documentVersion,
-              ),
-          ],
-          pendingApprovalsCount: controller.pendingApprovalsCount,
-          unreadNotificationsCount: controller.unreadNotificationsCount,
-          status: controller.loadStatus,
-          statusMessage: controller.statusMessage,
-          child: child,
-        );
+    return EnvoyAppNavigationShell(
+      selectedDestination: selectedDestination,
+      title: title,
+      onDestinationSelected: openDestination,
+      onOpenSettings:
+          onOpenSettings ??
+          () => openDestination(EnvoyShellDestination.settings),
+      onRetryStatus: () {
+        unawaited(controller.refreshStatus());
       },
+      agentStatus: controller.agentStatus,
+      legalNotices: <EnvoyLegalNotice>[
+        for (final LegalAcceptanceStatus status
+            in controller.pendingLegalDocuments)
+          EnvoyLegalNotice(
+            documentLabel: _legalDocumentLabel(
+              status.currentDocument.documentType,
+            ),
+            acceptedVersion: status.accepted?.documentVersion,
+          ),
+      ],
+      pendingApprovalsCount: controller.pendingApprovalsCount,
+      unreadNotificationsCount: controller.unreadNotificationsCount,
+      status: controller.loadStatus,
+      statusMessage: controller.statusMessage,
+      child: child,
     );
   }
 

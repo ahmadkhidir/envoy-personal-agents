@@ -1,8 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_routes.dart';
+import '../../../app/app_navigation.dart';
 import '../../../app/app_shell_status.dart';
 import '../../../core/contracts/contracts.dart';
 import '../../../theme/theme.dart';
@@ -21,10 +24,9 @@ import 'safety_help_resources.dart';
 /// through C-022 and report history through C-054. Every declared state is
 /// composed, themed through `lib/theme/`, and navigates only through the
 /// declared routes from `docs/Envoy/screens.md`.
-class SafetyHelpScreen extends StatefulWidget {
+class SafetyHelpScreen extends ConsumerStatefulWidget {
   const SafetyHelpScreen({
     super.key,
-    required this.controller,
     this.wrapInNavigationShell = true,
     this.onDestinationSelected,
     this.onOpenSettings,
@@ -36,8 +38,6 @@ class SafetyHelpScreen extends StatefulWidget {
     this.shellStatus = AppShellLoadStatus.ready,
     this.shellStatusMessage,
   });
-
-  final SafetyHelpController controller;
 
   /// Wraps the screen in the shared authenticated navigation shell. Route
   /// wiring that supplies its own shell can turn this off.
@@ -55,38 +55,24 @@ class SafetyHelpScreen extends StatefulWidget {
   static const String route = AppRoutes.safetyHelp;
 
   @override
-  State<SafetyHelpScreen> createState() => _SafetyHelpScreenState();
+  ConsumerState<SafetyHelpScreen> createState() => _SafetyHelpScreenState();
 }
 
-class _SafetyHelpScreenState extends State<SafetyHelpScreen> {
+class _SafetyHelpScreenState extends ConsumerState<SafetyHelpScreen> {
+  Object? _lastController;
+  SafetyHelpController get _controller =>
+      ref.read(safetyHelpControllerProvider.notifier);
+
   @override
   void initState() {
     super.initState();
-    widget.controller.addListener(_onControllerChanged);
-    unawaited(widget.controller.initialize());
-  }
-
-  @override
-  void didUpdateWidget(SafetyHelpScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.controller != widget.controller) {
-      oldWidget.controller.removeListener(_onControllerChanged);
-      widget.controller.addListener(_onControllerChanged);
-      unawaited(widget.controller.initialize());
-    }
-  }
-
-  @override
-  void dispose() {
-    widget.controller.removeListener(_onControllerChanged);
-    super.dispose();
   }
 
   void _onControllerChanged() {
     if (!mounted) {
       return;
     }
-    final String? feedback = widget.controller.takeFeedback();
+    final String? feedback = _controller.takeFeedback();
     if (feedback == null) {
       return;
     }
@@ -125,7 +111,7 @@ class _SafetyHelpScreenState extends State<SafetyHelpScreen> {
     if (!mounted) {
       return;
     }
-    unawaited(Navigator.of(context).pushNamed(route));
+    unawaited(appPush<void>(context, route));
   }
 
   void _onShellDestinationSelected(EnvoyShellDestination destination) {
@@ -133,28 +119,42 @@ class _SafetyHelpScreenState extends State<SafetyHelpScreen> {
   }
 
   void _retryBlocked() {
-    unawaited(widget.controller.loadBlockedOwners());
+    unawaited(_controller.loadBlockedOwners());
   }
 
   void _retryReports() {
-    unawaited(widget.controller.loadReportHistory());
+    unawaited(_controller.loadReportHistory());
   }
 
   void _unblock(String friendshipId) {
-    unawaited(widget.controller.unblockOwner(friendshipId));
+    unawaited(_controller.unblockOwner(friendshipId));
   }
 
   void _contactSupport() {
-    unawaited(widget.controller.contactSupport());
+    unawaited(_controller.contactSupport());
   }
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: widget.controller,
-      builder: (BuildContext context, Widget? _) {
+    ref.watch(safetyHelpControllerProvider);
+    final safetyHelpController = ref.read(safetyHelpControllerProvider.notifier);
+    if (!identical(safetyHelpController, _lastController)) {
+      _lastController = safetyHelpController;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) {
+          return;
+        }
+        _controller.initialize();
+      });
+    }
+    ref.listen<int>(
+      safetyHelpControllerProvider,
+      (int? previous, int next) => _onControllerChanged(),
+    );
+    return Builder(
+      builder: (BuildContext context) {
         final Widget content = _SafetyHelpContent(
-          controller: widget.controller,
+          controller: _controller,
           onRetryBlocked: _retryBlocked,
           onRetryReports: _retryReports,
           onUnblock: _unblock,
@@ -242,7 +242,7 @@ class _SafetyHelpContent extends StatelessWidget {
                       'readable. Reconnect to unblock an owner or contact '
                       'support.',
                   tone: EnvoyNoticeTone.warning,
-                  icon: Icons.cloud_off_outlined,
+                  icon: LucideIcons.cloudOff,
                 ),
                 SizedBox(height: spacing.space4),
               ],
@@ -305,7 +305,7 @@ class _BlockedAccountsSection extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             _SectionHeader(
-              icon: Icons.block_outlined,
+              icon: LucideIcons.ban,
               iconColor: colors.danger700,
               title: 'Blocked accounts',
               subtitle:
@@ -355,7 +355,7 @@ class _BlockedAccountsSection extends StatelessWidget {
           key: const ValueKey<String>('safety-blocked-refresh-error'),
           message: controller.blockedError!,
           tone: EnvoyNoticeTone.danger,
-          icon: Icons.error_outline_rounded,
+          icon: LucideIcons.circleAlert,
           actionLabel: 'Try again',
           actionEnabled: controller.canRetryBlocked,
           onAction: controller.canRetryBlocked ? onRetry : null,
@@ -511,7 +511,7 @@ class _BlockedOwnerRow extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
-                  Icons.block_rounded,
+                  LucideIcons.ban,
                   size: sizing.iconSm,
                   color: colors.danger700,
                 ),
@@ -532,7 +532,7 @@ class _BlockedOwnerRow extends StatelessWidget {
                   const _StatusChip(
                     label: 'Blocked',
                     tone: _StatusTone.danger,
-                    icon: Icons.block_rounded,
+                    icon: LucideIcons.ban,
                   ),
                   SizedBox(height: spacing.space1),
                   Text(
@@ -602,7 +602,7 @@ class _ReportHistorySection extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             _SectionHeader(
-              icon: Icons.flag_outlined,
+              icon: LucideIcons.flag,
               iconColor: colors.lagoon700,
               title: 'Report history',
               subtitle:
@@ -651,7 +651,7 @@ class _ReportHistorySection extends StatelessWidget {
           key: const ValueKey<String>('safety-reports-refresh-error'),
           message: controller.reportsError!,
           tone: EnvoyNoticeTone.danger,
-          icon: Icons.error_outline_rounded,
+          icon: LucideIcons.circleAlert,
           actionLabel: 'Try again',
           actionEnabled: controller.canRetryReports,
           onAction: controller.canRetryReports ? onRetry : null,
@@ -715,7 +715,7 @@ class _ReportsEmpty extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
               child: Icon(
-                Icons.flag_outlined,
+                LucideIcons.flag,
                 size: sizing.iconMd,
                 color: colors.lagoon700,
               ),
@@ -811,11 +811,11 @@ class _ReportRow extends StatelessWidget {
   static IconData _statusIcon(SafetyReportStatus status) {
     switch (status) {
       case SafetyReportStatus.open:
-        return Icons.schedule_rounded;
+        return LucideIcons.clock;
       case SafetyReportStatus.actioned:
-        return Icons.check_circle_outline_rounded;
+        return LucideIcons.circleCheck;
       case SafetyReportStatus.dismissed:
-        return Icons.remove_circle_outline_rounded;
+        return LucideIcons.circleMinus;
     }
   }
 }
@@ -850,7 +850,7 @@ class _CrisisResourcesCard extends StatelessWidget {
             children: <Widget>[
               ExcludeSemantics(
                 child: Icon(
-                  Icons.health_and_safety_outlined,
+                  LucideIcons.heartPulse,
                   size: sizing.iconMd,
                   color: colors.lagoon700,
                 ),
@@ -905,7 +905,7 @@ class _CrisisResourcesCard extends StatelessWidget {
                   children: <Widget>[
                     ExcludeSemantics(
                       child: Icon(
-                        Icons.info_outline_rounded,
+                        LucideIcons.info,
                         size: sizing.iconSm,
                         color: colors.warning700,
                       ),
@@ -1011,7 +1011,7 @@ class _ContactSupportSection extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             _SectionHeader(
-              icon: Icons.support_agent_outlined,
+              icon: LucideIcons.headset,
               iconColor: colors.lagoon700,
               title: 'Need help from a person?',
               subtitle:
@@ -1050,10 +1050,10 @@ class _SafetyGuidanceSection extends StatelessWidget {
   const _SafetyGuidanceSection();
 
   static const List<IconData> _icons = <IconData>[
-    Icons.verified_user_outlined,
-    Icons.handshake_outlined,
-    Icons.block_outlined,
-    Icons.flag_outlined,
+    LucideIcons.shieldCheck,
+    LucideIcons.handshake,
+    LucideIcons.ban,
+    LucideIcons.flag,
   ];
 
   @override
@@ -1076,7 +1076,7 @@ class _SafetyGuidanceSection extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             _SectionHeader(
-              icon: Icons.menu_book_outlined,
+              icon: LucideIcons.bookOpen,
               iconColor: colors.lagoon700,
               title: 'Safety guidance',
               subtitle:
@@ -1316,7 +1316,7 @@ class _InlineActionError extends StatelessWidget {
             children: <Widget>[
               ExcludeSemantics(
                 child: Icon(
-                  Icons.error_outline_rounded,
+                  LucideIcons.circleAlert,
                   size: sizing.iconSm,
                   color: colors.danger700,
                 ),
@@ -1397,7 +1397,7 @@ class _BusyIndicator extends StatelessWidget {
     final EnvoySizing sizing = context.sizing;
     if (context.motion.isReduced) {
       return Icon(
-        Icons.hourglass_empty_rounded,
+        LucideIcons.hourglass,
         size: sizing.iconSm,
         color: color,
       );
