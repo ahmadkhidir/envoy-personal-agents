@@ -21,6 +21,7 @@ import '../../../core/network/network.dart';
 import '../../../core/offline/offline.dart';
 import '../../../core/providers.dart';
 import '../../../core/state/envoy_notifier.dart';
+import '../notifications/device_registration_state.dart';
 import 'settings_platform.dart';
 
 /// Per-screen configuration for the Settings controller.
@@ -38,7 +39,10 @@ final settingsControllerConfigProvider =
         notificationSettingsLauncher: null,
         exportFileSaver: null,
         deviceRegistrationId: null,
-        deviceRegistrationIdProvider: null,
+        deviceRegistrationIdProvider: () async =>
+            ref
+                .read(activeDeviceRegistrationProvider.notifier)
+                .deviceRegistrationId,
         now: null,
       );
     });
@@ -1565,6 +1569,7 @@ class SettingsController extends EnvoyNotifier {
     } catch (_) {
       // The Core session is revoked even if the provider sign-out is slow.
     }
+    ref.read(activeDeviceRegistrationProvider.notifier).clear();
     _exitRoute = AppRoutes.signIn;
   }
 

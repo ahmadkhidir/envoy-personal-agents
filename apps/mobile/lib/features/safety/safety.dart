@@ -5,3 +5,4 @@ library;
 export 'safety_help_controller.dart';
 export 'safety_help_resources.dart';
 export 'safety_help_screen.dart';
+export 'safety_platform.dart';
