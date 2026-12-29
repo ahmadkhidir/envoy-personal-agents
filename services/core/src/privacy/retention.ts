@@ -46,9 +46,10 @@ type RetentionDatabase = PgDatabase<
  * - Friendship consent on the deleted side is withdrawn (NFR-029) and thread
  *   participation is marked left/declined so agent context excludes it
  *   (NFR-031);
- * - ActionLogEntry, ApprovalRequest, PrivacyRequest, and SafetyReport rows are
- *   retained for their documented retention windows (NFR-033, NFR-035,
- *   NFR-043).
+ * - ActionLogEntry, ApprovalRequest, PrivacyRequest, SafetyReport, and private
+ *   audit records are retained for their documented retention windows
+ *   (NFR-019, NFR-033, NFR-035, NFR-043). Private audit records live outside
+ *   the public owner tables and are never cascaded by account deletion.
  */
 export async function applyAccountDeletionRetention(
   executor: RetentionDatabase,

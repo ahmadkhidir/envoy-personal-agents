@@ -85,7 +85,7 @@ describe("Drizzle migration harness (schema.md Schema Overview)", () => {
 
       const first = await runMigrations(config, { logger: logs.logger });
       expect(first.target.database).toBe(database.name);
-      expect(first.migrations.map((migration) => migration.id)).toEqual([1, 2]);
+      expect(first.migrations.map((migration) => migration.id)).toEqual([1, 2, 3]);
       for (const migration of first.migrations) {
         expect(migration.hash).toMatch(/^[a-f0-9]{64}$/);
       }
@@ -118,13 +118,13 @@ describe("Drizzle migration harness (schema.md Schema Overview)", () => {
       expect(state.tables).toEqual(
         expect.arrayContaining(["accounts", "legal_documents", "policy_rules"]),
       );
-      expect(state.applied).toBe(2);
+      expect(state.applied).toBe(3);
       expect(state.legalDocuments).toBe(3);
       const appliedLogs = logs.entries.filter(
         (entry) => entry["event"] === "db.migrations.applied",
       );
       expect(appliedLogs).toHaveLength(2);
-      expect(appliedLogs[0]).toMatchObject({ applied: 2, legalDocuments: 3 });
+      expect(appliedLogs[0]).toMatchObject({ applied: 3, legalDocuments: 3 });
       expect(logs.raw.join("")).not.toContain(secretValue(database.url));
     },
     15_000,

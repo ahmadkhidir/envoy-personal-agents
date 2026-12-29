@@ -11,6 +11,7 @@ import {
   type SelfServiceTestDatabase,
   type SelfServiceStackOptions,
 } from "./helpers.js";
+import { registerPostgresAuditLogTests } from "../../audit/postgres-audit-log.cases.js";
 import { registerPrivacyRequestAndExportTests } from "../../privacy/privacy-requests.cases.js";
 import { registerAccountDeletionRetentionTests } from "../../privacy/retention.cases.js";
 
@@ -47,3 +48,4 @@ registerEmailChangeAndProfileTests(context);
 registerFirebaseAccountManagerTests();
 registerPrivacyRequestAndExportTests(context);
 registerAccountDeletionRetentionTests(context);
+registerPostgresAuditLogTests(context);
