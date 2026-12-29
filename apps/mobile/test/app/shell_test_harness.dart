@@ -1,0 +1,179 @@
+import 'dart:convert';
+
+import 'package:envoy/app/app_shell_controller.dart';
+import 'package:envoy/core/auth/auth.dart';
+import 'package:envoy/core/contracts/contracts.dart';
+import 'package:envoy/core/network/network.dart';
+import 'package:envoy/core/offline/offline.dart';
+
+import '../core/auth/fake_auth_gateway.dart';
+import '../core/network/fake_core_transport.dart';
+
+/// Deterministic harness for app shell gate, status, and widget tests.
+///
+/// No live provider or Core Service calls are made; [transport] answers the
+/// exact `C-008`, `C-010`, and `C-050` routes from in-memory fixtures.
+class ShellHarness {
+  ShellHarness({
+    AuthIdentity? identity = const AuthIdentity(
+      email: 'maya@example.com',
+      emailVerified: true,
+      displayName: 'Maya',
+    ),
+    FakeAuthGateway? authGateway,
+    ConnectionStatus connection = ConnectionStatus.online,
+  }) : auth = authGateway ?? FakeAuthGateway(identity: identity),
+       connectivity = ManualConnectivityMonitor(initial: connection) {
+    transport = FakeCoreTransport()..handler = _handle;
+    client = CoreServiceClient(
+      baseUri: Uri.parse('https://core.example.test'),
+      transport: transport,
+      sessionManager: sessionManager,
+      correlationIdGenerator: () => 'corr-shell-test',
+    );
+    controller = AppShellController(
+      authGateway: auth,
+      coreClient: client,
+      connectivity: connectivity,
+    );
+  }
+
+  final FakeAuthGateway auth;
+  final ManualConnectivityMonitor connectivity;
+  final CoreSessionManager sessionManager = CoreSessionManager();
+  late final FakeCoreTransport transport;
+  late final CoreServiceClient client;
+  late final AppShellController controller;
+
+  String agentStatus = 'active';
+  bool agentNotFound = false;
+  int legalStatus = 200;
+  int agentStatusCode = 200;
+  int notificationsStatus = 200;
+  int unreadCount = 0;
+  int notificationItems = 0;
+  List<Map<String, Object?>>? legalStatuses;
+  CoreHttpResponse? overrideNotificationsResponse;
+  CoreHttpResponse? overrideAgentResponse;
+  CoreHttpResponse? overrideLegalResponse;
+  int requestCount = 0;
+
+  CoreSession testSession() {
+    return CoreSession(
+      accessToken: 'access-1',
+      refreshToken: 'refresh-1',
+      expiresAt: DateTime.utc(2027, 1, 1),
+      accountSession: AccountSession.fromJson(sessionJson()),
+    );
+  }
+
+  Future<void> initialize() => controller.initialize();
+
+  Future<void> authenticate() async {
+    sessionManager.establish(testSession());
+    await controller.refreshStatus();
+  }
+
+  Future<void> dispose() async {
+    controller.dispose();
+    await auth.dispose();
+    await connectivity.dispose();
+    await sessionManager.dispose();
+    await client.close();
+  }
+
+  Future<CoreHttpResponse> _handle(CoreHttpRequest request, int index) async {
+    requestCount++;
+    final String path = request.uri.path;
+    if (path.endsWith('/account/legal-acceptances')) {
+      final CoreHttpResponse? override = overrideLegalResponse;
+      if (override != null) {
+        return override;
+      }
+      if (legalStatus != 200) {
+        return errorResponse(legalStatus);
+      }
+      return jsonResponse(200, <String, Object?>{
+        'items': legalStatuses ?? defaultLegalStatuses,
+      });
+    }
+    if (path.endsWith('/account/personal-agent')) {
+      final CoreHttpResponse? override = overrideAgentResponse;
+      if (override != null) {
+        return override;
+      }
+      if (agentNotFound) {
+        return errorResponse(404);
+      }
+      if (agentStatusCode != 200) {
+        return errorResponse(agentStatusCode);
+      }
+      return jsonResponse(200, personalAgentJson(status: agentStatus));
+    }
+    if (path.endsWith('/notifications')) {
+      final CoreHttpResponse? override = overrideNotificationsResponse;
+      if (override != null) {
+        return override;
+      }
+      if (notificationsStatus != 200) {
+        return errorResponse(notificationsStatus);
+      }
+      return jsonResponse(200, <String, Object?>{
+        'items': <Map<String, Object?>>[
+          for (var index = 0; index < notificationItems; index++)
+            notificationJson(id: 'n_$index'),
+        ],
+        'unreadCount': unreadCount,
+      });
+    }
+    if (path.endsWith('/auth/session')) {
+      return errorResponse(401);
+    }
+    return errorResponse(404);
+  }
+
+  static List<Map<String, Object?>> get defaultLegalStatuses =>
+      <Map<String, Object?>>[
+        legalStatusJson(documentType: 'terms'),
+        legalStatusJson(documentType: 'privacy'),
+        legalStatusJson(documentType: 'aiDisclosure'),
+      ];
+}
+
+CoreHttpResponse jsonResponse(int statusCode, Object? body) {
+  return CoreHttpResponse(
+    statusCode: statusCode,
+    headers: const <String, String>{'content-type': 'application/json'},
+    body: jsonEncode(body),
+  );
+}
+
+CoreHttpResponse errorResponse(
+  int statusCode, {
+  String code = 'request_failed',
+  String message = 'The request could not be completed.',
+}) {
+  return jsonResponse(statusCode, errorJson(code: code, message: message));
+}
+
+Map<String, Object?> legalStatusJson({
+  required String documentType,
+  bool requiresAcceptance = false,
+  String acceptedVersion = '1.0',
+  String currentVersion = '2.0',
+}) {
+  return <String, Object?>{
+    'currentDocument': legalDocumentJson(
+      id: 'doc_$documentType',
+      documentType: documentType,
+      version: currentVersion,
+    ),
+    if (requiresAcceptance)
+      'accepted': legalAcceptanceJson(
+        id: 'la_$documentType',
+        documentType: documentType,
+        documentVersion: acceptedVersion,
+      ),
+    'requiresAcceptance': requiresAcceptance,
+  };
+}
