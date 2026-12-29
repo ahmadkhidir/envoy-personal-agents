@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Brand neutral-100 dark surface token, branding.md § Color Palette. -->
+<resources>
+    <color name="launch_background">#12201E</color>
+</resources>
