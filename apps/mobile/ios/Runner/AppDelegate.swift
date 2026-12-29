@@ -19,6 +19,9 @@ import UIKit
 // build and test the Android target only.
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
+  private static let safetyChannelName = "envoy/safety"
+  private static let openMailComposerMethod = "openMailComposer"
+
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
@@ -28,5 +31,63 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    let safetyChannel = FlutterMethodChannel(
+      name: Self.safetyChannelName,
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    )
+    safetyChannel.setMethodCallHandler { [weak self] call, result in
+      guard call.method == Self.openMailComposerMethod else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      guard let self = self else {
+        result(false)
+        return
+      }
+      self.openMailComposer(call: call, result: result)
+    }
+  }
+
+  /// Opens the device mail composer for Screen 16 Contact support
+  /// (`docs/Envoy/screens/16-safety-help.md`; `FEAT-011`). Reports `false`
+  /// instead of failing when no mail app is installed so Dart can copy the
+  /// support address.
+  private func openMailComposer(
+    call: FlutterMethodCall,
+    result: @escaping FlutterResult
+  ) {
+    guard let mailtoURL = Self.mailComposerURL(arguments: call.arguments) else {
+      result(false)
+      return
+    }
+    UIApplication.shared.open(mailtoURL, options: [:]) { opened in
+      result(opened)
+    }
+  }
+
+  private static func mailComposerURL(arguments: Any?) -> URL? {
+    let args = arguments as? [String: Any]
+    let rawURL = (args?["url"] as? String)?
+      .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    let address = (args?["address"] as? String)?
+      .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    let candidate: String
+    if !rawURL.isEmpty {
+      candidate = rawURL
+    } else if !address.isEmpty {
+      candidate = "mailto:\(address)"
+    } else {
+      return nil
+    }
+    guard let url = URL(string: candidate),
+          url.scheme?.lowercased() == "mailto" else {
+      return nil
+    }
+    let recipient = (url.path.removingPercentEncoding ?? url.path)
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !recipient.isEmpty, recipient.contains("@") else {
+      return nil
+    }
+    return url
   }
 }

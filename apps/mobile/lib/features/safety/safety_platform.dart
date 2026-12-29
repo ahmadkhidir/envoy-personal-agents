@@ -11,24 +11,31 @@ import 'package:flutter/services.dart';
 
 /// Asks the host platform to open a mail composer for [supportAddress].
 ///
-/// Host handlers live in the platform projects; a missing or failing handler
-/// throws so the controller can fall back to copying the address.
+/// Host handlers live in the platform projects and answer `true` when the
+/// composer opened or `false` when no mail app can handle the request. A
+/// declined, missing, or failing handler throws so the controller can fall
+/// back to copying the address.
 Future<void> openPlatformMailComposer(String supportAddress) async {
   const MethodChannel channel = MethodChannel('envoy/safety');
   final Uri mailto = Uri(scheme: 'mailto', path: supportAddress);
+  final bool? handled;
   try {
-    await channel.invokeMethod<void>('openMailComposer', <String, Object?>{
-      'address': supportAddress,
-      'url': mailto.toString(),
-    });
+    handled = await channel.invokeMethod<bool>(
+      'openMailComposer',
+      <String, Object?>{'address': supportAddress, 'url': mailto.toString()},
+    );
   } on MissingPluginException {
     throw const SafetySupportUnavailableException(
       'No app on this device can open a mail composer.',
     );
   } on PlatformException catch (error) {
     throw SafetySupportUnavailableException(
-      error.message ??
-          'No app on this device can open a mail composer.',
+      error.message ?? 'No app on this device can open a mail composer.',
+    );
+  }
+  if (handled != true) {
+    throw const SafetySupportUnavailableException(
+      'No app on this device can open a mail composer.',
     );
   }
 }
