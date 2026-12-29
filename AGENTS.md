@@ -80,15 +80,15 @@ repository. Never copy live state into a file.
 
 | Layer | Choice | Version or pin |
 |---|---|---|
-| Mobile app | Flutter (Dart) for iOS and Android | Flutter stable 3.50, Dart 3.x |
+| Mobile app | Flutter (Dart) for iOS and Android | Flutter stable 3.50.3, Dart 3.14 |
 | Backend runtime | Node.js with TypeScript and the Hono HTTP framework | Node.js 22 LTS, TypeScript 5.x, Hono 4.x |
 | Data store | PostgreSQL relational store with Drizzle ORM and drizzle-kit migrations | PostgreSQL 16, Drizzle ORM 0.4x |
 | Queue and workers | pg-boss Postgres-backed queue; Core Service HTTP process plus worker process | pg-boss 10.x |
 | Monorepo packages | npm workspaces for `services/core` and `evaluations`; `apps/mobile` is a Flutter package | npm bundled with Node.js 22 |
 | Contracts | OpenAPI 3.1 under `.contracts/`, linted with Redocly CLI | OpenAPI 3.1 |
 | Tests | Vitest for server and evaluations; `flutter_test` and `integration_test` for mobile | Vitest 3.x |
-| Model access | Server-side Model Gateway to the pinned provider and model the specification names | Pinned in configuration |
-| Secrets | Cloud Secrets Store; provider selected in Phase 0 | — |
+| Model access | Server-side Model Gateway to the pinned provider and model the specification names (OpenCode Go, Muse Ember 1.1) | Pinned in `evaluations/config/pinned-model.json` |
+| Secrets | Environment configuration from `.env` locally and CI environment variables; managed cloud Secrets Store provider not yet selected | — |
 
 Changing a stack choice is a decision: record it in `.decisions/` and update this table.
 
@@ -104,6 +104,8 @@ evaluations/       Evaluation Harness — NFR-020 to NFR-022 evaluation sets and
 .contracts/        frozen OpenAPI 3.1 contract and entity schemas
 .assets/           asset ledger and generated assets
 .decisions/        decision records
+.github/workflows/ CI workflow (Ubuntu, PostgreSQL 16, Flutter, Android debug APK)
+Makefile           Shortcut targets for the commands below
 ```
 
 ## Area rules
@@ -336,22 +338,34 @@ one.
 ## Commands
 
 Phase 0 wires and verifies these commands; update this table and `README.md` in the same PR when a
-command changes.
+command changes. `make help` lists the equivalent Makefile targets. Copy `.env.example` to `.env`
+before booting the server or worker; the Core Service tests and worker need PostgreSQL 16 running
+(`npm run db:up`), and if host port 5432 is occupied set `POSTGRES_PORT` for Compose and use the
+same port in `DATABASE_URL`.
 
 | Task | Command | Runner |
 |---|---|---|
 | Install JS workspaces | `npm install` | npm (Node.js 22) |
-| Install mobile package | `flutter pub get` (in `apps/mobile/`) | Flutter SDK |
+| Install mobile package | `flutter pub get` (in `apps/mobile/`) | Flutter SDK 3.50.3 |
+| Configure local environment | `cp .env.example .env` | shell |
+| Start local PostgreSQL 16 | `npm run db:up` | Docker Compose |
+| Stop local PostgreSQL 16 | `npm run db:down` | Docker Compose |
+| Reset local PostgreSQL 16 | `npm run db:reset` | Docker Compose |
+| Apply database migrations | `npm run db:migrate -w services/core` | npm workspace |
 | Build server | `npm run build -w services/core` | npm workspace |
-| Build mobile | `flutter build apk --debug` and `flutter build ios --simulator` (in `apps/mobile/`) | Flutter SDK |
+| Build evaluations | `npm run build -w evaluations` | npm workspace |
+| Build mobile (Android) | `flutter build apk --debug` (in `apps/mobile/`) | Flutter SDK, JDK 17, Android SDK |
+| Build mobile (iOS simulator) | `flutter build ios --simulator` (in `apps/mobile/`, macOS with Xcode only; not run in Linux CI) | Flutter SDK, Xcode |
 | Lint server | `npm run lint -w services/core` | npm workspace |
+| Lint evaluations | `npm run lint -w evaluations` | npm workspace |
 | Analyze mobile | `flutter analyze` (in `apps/mobile/`) | Flutter SDK |
-| Test server | `npm test -w services/core` | Vitest |
+| Test server | `npm test -w services/core` (PostgreSQL running) | Vitest |
 | Test mobile | `flutter test` (in `apps/mobile/`) | Flutter test |
 | Test evaluations | `npm test -w evaluations` | Vitest |
 | Run evaluations | `npm run eval -w evaluations` | npm workspace |
 | Dev server | `npm run dev -w services/core` | npm workspace |
-| Dev mobile | `flutter run` (in `apps/mobile/`) | Flutter SDK |
+| Dev worker | `npm run worker -w services/core` | npm workspace |
+| Dev mobile | `flutter run` (in `apps/mobile/`, connected device or simulator/emulator) | Flutter SDK |
 
 ## Boundaries
 
