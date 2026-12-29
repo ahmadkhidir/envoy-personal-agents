@@ -11,6 +11,14 @@ export {
   type DatabaseTarget,
 } from "./client.js";
 export {
+  loadLegalDocumentSeeds,
+  legalDocumentSources,
+  seedLegalDocuments,
+  type LegalDocumentSeed,
+  type LegalDocumentSource,
+  type LegalDocumentType,
+} from "./legal-seed.js";
+export {
   runMigrations,
   type AppliedMigration,
   type MigrationResult,

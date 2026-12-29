@@ -77,7 +77,7 @@ describe("PostgreSQL connection module (NFR-014, NFR-015)", () => {
 
 describe("Drizzle migration harness (schema.md Schema Overview)", () => {
   it(
-    "applies the baseline migration to a fresh database and records migration state",
+    "applies the Phase 1 schema migrations to a fresh database and records migration state",
     async () => {
       const database = await freshDatabase();
       const config = configFor(database.url);
@@ -85,12 +85,17 @@ describe("Drizzle migration harness (schema.md Schema Overview)", () => {
 
       const first = await runMigrations(config, { logger: logs.logger });
       expect(first.target.database).toBe(database.name);
-      expect(first.migrations).toHaveLength(1);
-      expect(first.migrations[0]).toMatchObject({ id: 1 });
-      expect(first.migrations[0]?.hash).toMatch(/^[a-f0-9]{64}$/);
+      expect(first.migrations.map((migration) => migration.id)).toEqual([1, 2]);
+      for (const migration of first.migrations) {
+        expect(migration.hash).toMatch(/^[a-f0-9]{64}$/);
+      }
+      expect(first.legalDocuments).toHaveLength(3);
 
       const second = await runMigrations(config, { logger: logs.logger });
       expect(second.migrations).toEqual(first.migrations);
+      expect(second.legalDocuments.map((document) => document.id)).toEqual(
+        first.legalDocuments.map((document) => document.id),
+      );
 
       const state = await withDatabaseClient(database.url, async (client) => {
         const tables = await client.query<{ tablename: string }>(
@@ -99,17 +104,27 @@ describe("Drizzle migration harness (schema.md Schema Overview)", () => {
         const applied = await client.query<{ count: string }>(
           "SELECT count(*)::text AS count FROM drizzle.__drizzle_migrations",
         );
+        const legalDocuments = await client.query<{ count: string }>(
+          "SELECT count(*)::text AS count FROM legal_documents",
+        );
         return {
           tables: tables.rows.map((row) => row.tablename),
           applied: Number(applied.rows[0]?.count ?? "0"),
+          legalDocuments: Number(legalDocuments.rows[0]?.count ?? "0"),
         };
       });
 
-      expect(state.tables).toEqual([]);
-      expect(state.applied).toBe(1);
-      expect(logs.entries.filter((entry) => entry["event"] === "db.migrations.applied")).toHaveLength(
-        2,
+      expect(state.tables).toHaveLength(27);
+      expect(state.tables).toEqual(
+        expect.arrayContaining(["accounts", "legal_documents", "policy_rules"]),
       );
+      expect(state.applied).toBe(2);
+      expect(state.legalDocuments).toBe(3);
+      const appliedLogs = logs.entries.filter(
+        (entry) => entry["event"] === "db.migrations.applied",
+      );
+      expect(appliedLogs).toHaveLength(2);
+      expect(appliedLogs[0]).toMatchObject({ applied: 2, legalDocuments: 3 });
       expect(logs.raw.join("")).not.toContain(secretValue(database.url));
     },
     15_000,
