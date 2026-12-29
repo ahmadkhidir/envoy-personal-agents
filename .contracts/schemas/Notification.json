@@ -32,6 +32,10 @@
       "maxLength": 500,
       "description": "Personal data. Short owner-readable notification text."
     },
+    "actingPersonalAgentId": {
+      "type": "string",
+      "description": "References the acting PersonalAgent. Present when a personal agent performed the notified action."
+    },
     "friendshipId": {
       "type": "string",
       "description": "References the related Friendship, when applicable."

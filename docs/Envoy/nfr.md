@@ -98,8 +98,9 @@ Planned maintenance is announced in the mobile client at least 72 hours before i
 | `NFR-043` | Privacy requests | Retained 24 months after request closure | Single beta region (provisional) | Deleted or anonymized at retention expiry |
 | `NFR-044` | Device push registrations | Until sign-out, revocation, or account deletion | Single beta region (provisional) | Token deleted immediately on sign-out or revocation; backups purged within 30 days |
 | `NFR-045` | Active account sessions | While active; revoked sessions retained 12 months for security audit | Single beta region (provisional) | Deleted or anonymized at retention expiry or account deletion |
+| `NFR-046` | Proposal drafts | Until confirmed, cancelled, source session closed, or 24 hours after creation | Single beta region (provisional) | Deleted immediately on confirmation, cancellation, or source session close; otherwise within 24 hours |
 
-Access, correction, export, and deletion requests are submitted through account self-service under [FEAT-014](features/FEAT-014.md) and targeted for completion within 30 days. Consent is captured explicitly for mutual-friendship personal agent contact and for each personal agent joining a friend thread, and withdrawal stops future personal agent contact under [FEAT-002](features/FEAT-002.md) and [FEAT-011](features/FEAT-011.md). Account creation records age confirmation and acceptance of Terms, Privacy, and AI disclosure documents under [FEAT-012](features/FEAT-012.md).
+Access, correction, export, and deletion requests are submitted through account self-service under [FEAT-014](features/FEAT-014.md) and targeted for completion within 30 days. Completed exports follow the single UTF-8 JSON file format and exclusions defined under [FEAT-014](features/FEAT-014.md). Consent is captured explicitly for mutual-friendship personal agent contact and for each personal agent joining a friend thread, and withdrawal stops future personal agent contact under [FEAT-002](features/FEAT-002.md) and [FEAT-011](features/FEAT-011.md). Account creation records age confirmation and acceptance of Terms, Privacy, and AI disclosure documents under [FEAT-012](features/FEAT-012.md).
 
 ## Measurement & Verification
 
@@ -150,3 +151,4 @@ Access, correction, export, and deletion requests are submitted through account 
 | `NFR-043` | Privacy request closure and retention review | Quarterly during beta | Trust and Safety Handler |
 | `NFR-044` | Device push registration revocation drill | Quarterly during beta | Engineering |
 | `NFR-045` | Active session revocation and retention review | Quarterly during beta | Trust and Safety Handler |
+| `NFR-046` | Proposal draft confirmation, cancellation, session-close, and 24-hour expiry check | Quarterly during beta | Engineering |

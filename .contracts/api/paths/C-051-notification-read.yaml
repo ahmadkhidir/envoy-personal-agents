@@ -19,7 +19,7 @@ put:
   x-contract-entities: [Notification]
   operationId: markNotificationRead
   summary: Mark one notification read.
-  description: Marks the selected Notification read by setting readAt when absent and returns the Notification. The response keeps the related record identifiers so the app can open the source screen; a system notification opens Settings, and a deleted source leaves the list readable with a source-unavailable message.
+  description: Marks the selected Notification read by setting readAt when absent and returns the Notification, naming actingPersonalAgentId when a personal agent performed the notified action and never carrying source message bodies. The response keeps the related record identifiers so the app can open the source screen; a system notification opens Settings, and a deleted source leaves the list readable with a source-unavailable message.
   tags:
   - Notifications
   security:

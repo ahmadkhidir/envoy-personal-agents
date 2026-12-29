@@ -138,8 +138,8 @@ flowchart TD
     MemoryChoice -- Dismiss --> Proposal
     SaveMemory --> Proposal
     Proposal --> SendChoice{Inline: Send invitations or cancel?}
-    SendChoice -- Cancel --> DraftKept[Inline: Keep proposal draft in Owner Session]
-    DraftKept --> Session
+    SendChoice -- Cancel --> ProposalDiscarded[Inline: Discard the proposal; no invitation or thread is created]
+    ProposalDiscarded --> Session
     SendChoice -- Send invitations --> Present[API: Present joining confirmation to each invited owner]
     Present --> End([Screen: Friend Connections])
 ```
@@ -162,7 +162,7 @@ flowchart TD
 12. System presents joining confirmation separately to each invited owner under FEAT-004; no owner can confirm for another owner.
 13. User sees `Friend Connections` with each invitation pending that owner's confirmation.
 
-**Alternate path A: Maya cancels the proposal.** At step 11, `Owner Session` keeps the proposal as a draft inline, and the user returns to step 3.
+**Alternate path A: Maya cancels the proposal.** At step 11, `Owner Session` discards the cancelled proposal, no invitation, message, or thread is created, and the user returns to step 3.
 
 **Alternate path B: Maya dismisses the remembered detail.** At step 8, `Owner Session` discards the proposed detail without saving it, and the user continues to step 10.
 
@@ -178,7 +178,7 @@ flowchart TD
 |---|---|
 | Owner Sessions | loading, empty, error, offline |
 | Owner Session | loading, empty, error, offline |
-| Join Confirmation | loading, error, offline |
+| Join Confirmation | loading, error, offline, expired |
 
 ## Flow 3: Coordinate confirmed friend thread
 
@@ -253,7 +253,7 @@ flowchart TD
 
 **Alternate path D: Jonas opens safety controls.** At step 7, Jonas selects a message or the thread and opens `Report and Block`, which lets him cancel back to step 7, or submit a report, block, or withdraw consent; contact then stops under FEAT-011 and the user lands on `Friend Connections`.
 
-**Alternate path E: Jonas adds a participant through his personal agent.** At step 7, Jonas either taps Add participant in `Friend Thread` or states the addition in `Owner Session`. His personal agent presents the add-participant proposal there, with prospective-only access and plan-reopen consequences; Jonas confirms or cancels it, and no invitation is sent before confirmation. On confirmation, the agent adds the consenting mutual friend as invited and notifies existing participants, and the invited owner joins through steps 1 to 5 in `Friend Connections`. The new participant sees only messages after joining, and a confirmed plan reopens to proposed when joining completes.
+**Alternate path E: Jonas adds a participant through his personal agent.** At step 7, Jonas either taps Add participant in `Friend Thread` or states the addition in `Owner Session`. His personal agent presents the add-participant proposal there, with prospective-only access and plan-reopen consequences; Jonas confirms or cancels it, cancelling discards the add-participant proposal, and no invitation is sent before confirmation. On confirmation, the agent adds the consenting mutual friend as invited and notifies existing participants, and the invited owner joins through steps 1 to 5 in `Friend Connections`. The new participant sees only messages after joining, and a confirmed plan reopens to proposed when joining completes.
 
 **Alternate path F: Jonas leaves the thread.** At step 7, Jonas confirms leaving; his participant state becomes left, his personal agent sends and receives no further messages, and `Friend Connections` opens.
 
