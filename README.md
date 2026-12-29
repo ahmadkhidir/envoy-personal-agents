@@ -1,5 +1,7 @@
 # Envoy
 
+[![CI](https://github.com/ahmadkhidir/envoy-personal-agents/actions/workflows/ci.yml/badge.svg)](https://github.com/ahmadkhidir/envoy-personal-agents/actions/workflows/ci.yml)
+
 Your personal agent coordinates with friends' agents, inside rules you set.
 
 ## Overview
@@ -11,6 +13,22 @@ complete action log the owner can inspect.
 
 The product launches as a mobile app for iOS and Android in the US and EU markets.
 
+## Status
+
+Pre-release. The Phase 0 foundation is implemented: the npm and Flutter workspaces, the Core
+Service health baseline, the PostgreSQL 16 migration and pg-boss worker baseline, structured
+logging, the analytics event dispatchers, the mobile theme tokens and app shell, the Evaluation
+Harness scaffold, and the CI workflow. Roadmap feature phases 1–4 (Consented connections, Owner
+control, Confirmed coordination, Real-world execution) have not started; see
+[`docs/Envoy/roadmap.md`](docs/Envoy/roadmap.md).
+
+## Requirements
+
+- Node.js 22 LTS with npm 10 or newer
+- Flutter stable 3.50.3 (Dart 3.14) for the mobile app
+- PostgreSQL 16 for the Core Service database, tests, and worker; Docker Compose provides it locally
+- JDK 17 and the Android SDK for Android builds; iOS simulator builds require macOS with Xcode
+
 ## Project structure
 
 ```
@@ -21,23 +39,110 @@ evaluations/       Evaluation Harness for the model quality gate
 .contracts/        frozen OpenAPI 3.1 contract and entity schemas
 .assets/           asset ledger and generated visual assets
 .decisions/        decision records
+.github/workflows/ CI workflow
 ```
 
-## Specification
+## Quick start
 
-The product specification is the source of truth for what to build: [`docs/Envoy`](docs/Envoy).
+```bash
+cp .env.example .env
+npm install
+npm run db:up
+npm run db:migrate -w services/core
+npm run dev -w services/core
+```
 
-## Development
+The server listens on `http://localhost:3000` with the values from `.env`. Health requests carry a
+correlation ID per the `C-055` contract:
 
-This repository is a greenfield scaffold. **Phase 0 (Foundation & Tooling)** creates the workspace
-manifests, toolchains, build/test/lint commands, CI workflow, theme tokens, and base database and
-telemetry harness before any roadmap feature work begins. The canonical build, test, lint, and run
-commands live in [`AGENTS.md`](AGENTS.md) under `## Commands`.
+```bash
+curl -H 'X-Correlation-Id: 11111111-1111-1111-1111-111111111111' http://localhost:3000/healthz
+# {"status":"ok"}
+```
 
-Agent rules live in [`AGENTS.md`](AGENTS.md); read the nearest file at or above the paths you change.
-Specification work follows [`docs/AGENTS.md`](docs/AGENTS.md) and the `authoring-bprd` skill.
+For the mobile app:
 
-## Status
+```bash
+cd apps/mobile
+flutter pub get
+flutter run
+```
 
-Pre-release: specification complete, implementation not started. Roadmap delivery phases are listed in
-[`docs/Envoy/roadmap.md`](docs/Envoy/roadmap.md).
+## Environment setup
+
+Copy [`.env.example`](.env.example) to `.env` and adjust values as needed. The template documents
+every setting the Core Service reads at boot:
+
+| Variable | Purpose |
+|---|---|
+| `NODE_ENV` | Runtime mode: `development`, `test`, or `production` |
+| `HOST` | Bind address for the HTTP server |
+| `PORT` | Port for the HTTP server |
+| `LOG_LEVEL` | Minimum structured log level: `debug`, `info`, `warn`, or `error` |
+| `DATABASE_URL` | PostgreSQL 16 connection URL used by the Core Service, worker, and migrations |
+
+The template's credentials are synthetic local development values that match
+[`docker-compose.yml`](docker-compose.yml). `.env` is gitignored; never commit it or real
+credentials. If port 5432 is already in use, set `POSTGRES_PORT` for Compose and use the same port
+in `DATABASE_URL`. `npm run db:down` stops PostgreSQL while keeping its data volume;
+`npm run db:reset` recreates an empty volume.
+
+## Development commands
+
+Run these from the repository root unless a working directory is noted. `make help` lists the
+equivalent Makefile shortcuts.
+
+| Task | Command |
+|---|---|
+| Install JS workspaces | `npm install` |
+| Install mobile package | `flutter pub get` (in `apps/mobile/`) |
+| Start local PostgreSQL 16 | `npm run db:up` |
+| Stop local PostgreSQL 16 | `npm run db:down` |
+| Reset local PostgreSQL 16 | `npm run db:reset` |
+| Apply database migrations | `npm run db:migrate -w services/core` |
+| Build server | `npm run build -w services/core` |
+| Build evaluations | `npm run build -w evaluations` |
+| Build Android debug APK | `flutter build apk --debug` (in `apps/mobile/`) |
+| Build iOS simulator app | `flutter build ios --simulator` (in `apps/mobile/`, macOS with Xcode only) |
+| Lint server | `npm run lint -w services/core` |
+| Lint evaluations | `npm run lint -w evaluations` |
+| Analyze mobile | `flutter analyze` (in `apps/mobile/`) |
+| Test server | `npm test -w services/core` |
+| Test mobile | `flutter test` (in `apps/mobile/`) |
+| Test evaluations | `npm test -w evaluations` |
+| Run evaluations | `npm run eval -w evaluations` |
+| Dev server | `npm run dev -w services/core` |
+| Dev worker | `npm run worker -w services/core` |
+| Dev mobile | `flutter run` (in `apps/mobile/`) |
+
+The Core Service test suite needs PostgreSQL running (`npm run db:up`); it creates and drops its
+own temporary databases. `npm test` runs both npm workspace suites, `npm run build` and
+`npm run lint` run both workspaces, and `npm run eval` runs the Evaluation Harness gate, which
+currently holds the Phase 0 harness scaffold until feature datasets and deterministic checks are
+added. `flutter run` and the simulator build need a connected device, Android emulator, or iOS
+simulator.
+
+## Continuous integration
+
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every push and pull request on
+`ubuntu-latest` with PostgreSQL 16 and Flutter 3.50.3. It installs the npm workspaces with
+`npm ci`, builds, lints, and tests both npm workspaces against PostgreSQL, then runs
+`flutter pub get`, `flutter analyze`, `flutter test`, and `flutter build apk --debug`. The iOS
+simulator build is not part of the workflow because it requires macOS with Xcode; run it on a Mac
+when changing iOS-specific code.
+
+## Specification and agent rules
+
+The product specification is the source of truth for what to build:
+[`docs/Envoy`](docs/Envoy).
+
+Agent rules live in [`AGENTS.md`](AGENTS.md); read the nearest file at or above the paths you
+change:
+
+- [`AGENTS.md`](AGENTS.md) — build guide, workflow, stack, and verified commands
+- [`docs/AGENTS.md`](docs/AGENTS.md) — specification ownership and validation
+- [`services/core/AGENTS.md`](services/core/AGENTS.md) — Core Service rules
+- [`apps/mobile/AGENTS.md`](apps/mobile/AGENTS.md) — mobile app rules
+- [`evaluations/AGENTS.md`](evaluations/AGENTS.md) — Evaluation Harness rules
+- [`.contracts/AGENTS.md`](.contracts/AGENTS.md) — contract profiles and conformance
+- [`.assets/AGENTS.md`](.assets/AGENTS.md) — asset ledger and generation rules
