@@ -9,11 +9,11 @@ parameters:
   description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
 post:
   x-contract-id: C-004
-  x-contract-status: frozen
+  x-contract-status: frozen-revision-1
   x-contract-entities: [Account, AccountSession, LegalAcceptance, LegalDocument]
   operationId: continueSignIn
   summary: Complete an MFA, legal re-acceptance, or reactivation sign-in step.
-  description: Continues sign-in after POST /auth/sign-in returns mfaRequired, legalReacceptanceRequired, or reactivationRequired. An MFA step verifies the second factor; a legal step records LegalAcceptance of the current published document version; a reactivation step restores a deactivated Account to active and signs the owner out of prior sessions. The response continues the same SignInResult state machine.
+  description: Continues sign-in after POST /auth/sign-in returns mfaRequired, legalReacceptanceRequired, or reactivationRequired. The Core Service issues the continuation tokens and MFA challenge reference after verifying the Authentication Service identity assertion; no sign-in credential is accepted here. An MFA step verifies the Core Service second factor delivered through the Email Delivery Service; a legal step records LegalAcceptance of the current published document version; a reactivation step restores a deactivated Account to active and signs the owner out of prior sessions. The response continues the same SignInResult state machine.
   tags:
   - Auth
   security: []
@@ -37,10 +37,10 @@ post:
                 description: Transport-only continuation step selector.
               mfaChallengeId:
                 type: string
-                description: Transport-only MFA challenge reference.
+                description: Transport-only MFA challenge reference issued by the Core Service.
               code:
                 type: string
-                description: Transport-only second-factor code.
+                description: Transport-only second-factor code delivered through the Email Delivery Service.
           - type: object
             additionalProperties: false
             required:
@@ -56,7 +56,7 @@ post:
                 description: Transport-only continuation step selector.
               reacceptanceToken:
                 type: string
-                description: Transport-only token from SignInResult.
+                description: Transport-only continuation token issued by the Core Service in SignInResult.
               documentType:
                 $ref: ../../schemas/LegalAcceptance.json#/properties/documentType
               documentVersion:
@@ -74,7 +74,7 @@ post:
                 description: Transport-only continuation step selector.
               reactivationToken:
                 type: string
-                description: Transport-only token from SignInResult.
+                description: Transport-only continuation token issued by the Core Service in SignInResult.
   responses:
     '200':
       description: Next sign-in step reached.
