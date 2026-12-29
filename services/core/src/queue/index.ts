@@ -1,4 +1,4 @@
-import PgBoss from "pg-boss";
+import { PgBoss } from "pg-boss";
 
 import type { DatabaseHandle } from "../db/client.js";
 
@@ -24,7 +24,7 @@ export function createQueueBoss(
 ): PgBoss {
   return new PgBoss({
     db: {
-      executeSql: async (text, values) => {
+      executeSql: async (text: string, values?: unknown[]) => {
         const result = await database.pool.query(text, values);
         return { rows: result.rows };
       },
