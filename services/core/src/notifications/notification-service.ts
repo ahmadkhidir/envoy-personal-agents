@@ -66,6 +66,11 @@ export interface WriteNotificationOptions {
   readonly db?: NotificationsDatabase;
 }
 
+export interface DeviceRevocationOptions {
+  /** Optional caller transaction so session and device revocation stay atomic. */
+  readonly db?: NotificationsDatabase;
+}
+
 export interface WrittenNotification {
   readonly notification: NotificationView;
   /** False when the source event was already recorded (FEAT-013 dedupe). */
@@ -503,7 +508,11 @@ export class NotificationService {
    * token immediately (NFR-044). Unknown or foreign ids return 404.
    */
   async revokeDevice(accountId: string, deviceRegistrationId: string): Promise<void> {
-    const revoked = await this.revokeOwnedDevice(accountId, deviceRegistrationId);
+    const revoked = await this.revokeOwnedDevice(
+      accountId,
+      deviceRegistrationId,
+      this.db,
+    );
     if (!revoked) {
       throw new HttpError(404, "device_not_found", "The requested resource was not found.");
     }
@@ -511,25 +520,36 @@ export class NotificationService {
 
   /**
    * Sign-out hook (FEAT-013, FEAT-014, NFR-044): revoke only the supplied
-   * DeviceRegistration when it belongs to the signing-out owner.
+   * DeviceRegistration when it belongs to the signing-out owner and delete the
+   * stored push token immediately. Supply a transaction executor to keep the
+   * session and device revocations atomic.
    */
   async revokeDeviceForSignOut(
     accountId: string,
     deviceRegistrationId: string | undefined,
+    options: DeviceRevocationOptions = {},
   ): Promise<boolean> {
     if (deviceRegistrationId === undefined || deviceRegistrationId.length === 0) {
       return false;
     }
-    return this.revokeOwnedDevice(accountId, deviceRegistrationId);
+    return this.revokeOwnedDevice(
+      accountId,
+      deviceRegistrationId,
+      options.db ?? this.db,
+    );
   }
 
   /**
-   * Account deletion hook (FEAT-013, FEAT-014, NFR-044): revoke every
-   * DeviceRegistration owned by the account and delete all push tokens.
+   * Sign-out/recovery/account deletion hook (FEAT-013, FEAT-014, NFR-044):
+   * revoke every DeviceRegistration owned by the account and delete all push
+   * tokens. Supply a transaction executor to keep revocation atomic.
    */
-  async revokeAllDevicesForAccount(accountId: string): Promise<number> {
+  async revokeAllDevicesForAccount(
+    accountId: string,
+    options: DeviceRevocationOptions = {},
+  ): Promise<number> {
     const now = this.clock();
-    const rows = await this.db
+    const rows = await (options.db ?? this.db)
       .update(deviceRegistrations)
       .set({
         status: "revoked",
@@ -544,9 +564,10 @@ export class NotificationService {
   private async revokeOwnedDevice(
     accountId: string,
     deviceRegistrationId: string,
+    db: NotificationsDatabase,
   ): Promise<boolean> {
     const now = this.clock();
-    const [row] = await this.db
+    const [row] = await db
       .update(deviceRegistrations)
       .set({
         status: "revoked",
