@@ -81,12 +81,12 @@ repository. Never copy live state into a file.
 | Layer | Choice | Version or pin |
 |---|---|---|
 | Mobile app | Flutter (Dart) for iOS and Android | Flutter stable 3.50.3, Dart 3.14 |
-| Backend runtime | Node.js with TypeScript and the Hono HTTP framework | Node.js 22 LTS, TypeScript 5.x, Hono 4.x |
+| Backend runtime | Node.js with TypeScript and the Hono HTTP framework | Node.js 22 LTS (>=22.12), TypeScript 5.x, Hono 4.x |
 | Data store | PostgreSQL relational store with Drizzle ORM and drizzle-kit migrations | PostgreSQL 16, Drizzle ORM 0.4x |
-| Queue and workers | pg-boss Postgres-backed queue; Core Service HTTP process plus worker process | pg-boss 10.x |
+| Queue and workers | pg-boss Postgres-backed queue; Core Service HTTP process plus worker process | pg-boss 12.x |
 | Monorepo packages | npm workspaces for `services/core` and `evaluations`; `apps/mobile` is a Flutter package | npm bundled with Node.js 22 |
 | Contracts | OpenAPI 3.1 under `.contracts/`, linted with Redocly CLI | OpenAPI 3.1 |
-| Tests | Vitest for server and evaluations; `flutter_test` and `integration_test` for mobile | Vitest 3.x |
+| Tests | Vitest for server and evaluations; `flutter_test` and `integration_test` for mobile | Vitest 5.x |
 | Model access | Server-side Model Gateway to the pinned provider and model the specification names (OpenCode Go, Muse Ember 1.1) | Pinned in `evaluations/config/pinned-model.json` |
 | Secrets | Environment configuration from `.env` locally and CI environment variables; managed cloud Secrets Store provider not yet selected | — |
 
