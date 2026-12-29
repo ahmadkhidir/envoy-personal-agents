@@ -18,8 +18,9 @@
 
 | Component | Type | Purpose | Available On | Priority | Data Source |
 |---|---|---|---|---|---|
-| Sign-up form (Card) | Container | Collects email, display name, locale, age and legal confirmations, and shows the First owner sign-up route illustration | All | Secondary | `READ[Screen state]` |
+| Sign-up form (Card) | Container | Collects email, sign-in credential, display name, locale, age and legal confirmations, and shows the First owner sign-up route illustration | All | Secondary | `READ[Screen state]` |
 | Create account | Action | Submits the verified identity assertion with display name, locale, age confirmation, and legal acceptances to the Core Service, creates one active account with the owner locale, records age and legal acceptance, and provisions exactly one personal agent | All | Primary | `WRITE[Account(email, displayName, locale, emailVerifiedAt, ageConfirmedAt, status)]; WRITE[LegalAcceptance(accountId, documentType, documentVersion, acceptedAt)]` |
+| Credential (Text field) | Input | Collects the sign-in credential for creating the visitor's identity with the Authentication Service | All | Secondary | `READ[Screen state]` |
 | Locale field (Text field) | Input | Shows or edits the account locale tag used for formats and regional resources | All | Secondary | `READ[Screen state]` |
 | Send verification email | Action | Starts the Authentication Service verification email to the entered address | All | Secondary | `READ[Screen state]` |
 | Resend verification email | Action | Resends the Authentication Service verification message and invalidates the previous link | All | Secondary | `READ[Screen state]` |
@@ -40,9 +41,10 @@
 |---|---|---|---|
 | Screen | loading | Account creation or personal agent provisioning is in progress | Disabled form with a progress indicator |
 | Screen | empty | No account exists for this visitor yet | First owner sign-up route illustration with the sign-up form |
-| Screen | error | Account creation, verification, or legal acceptance failed | Inline error with retry; no duplicate account or personal agent is created |
+| Screen | error | Identity creation, account creation, verification, or legal acceptance failed | Inline error with retry; no duplicate account or personal agent is created |
 | Screen | offline | No connection | Form readable; verification, create-account, and legal acceptance actions disabled |
-| Sign-up form (Card) | validation | A required field, age confirmation, or legal acceptance is missing | Inline field messages naming the missing confirmation; no account is created |
+| Sign-up form (Card) | validation | A required field, sign-in credential, age confirmation, or legal acceptance is missing | Inline field messages naming the missing field or confirmation; no account is created |
+| Credential (Text field) | error | The sign-in credential is empty or rejected by the Authentication Service | Inline error with retry; the form stays editable and no account is created |
 | Sign-up form (Card) | unverified | The visitor email has not been verified through the Authentication Service | Verification sent notice and Resend verification email action; Create account stays disabled until the link is opened |
 | Send verification email | sent | The Authentication Service accepted the verification request | Verification sent notice with Resend verification email and guidance to open the email link |
 | Send verification email | error | Verification email could not be sent | Inline error with retry; no account is created |
