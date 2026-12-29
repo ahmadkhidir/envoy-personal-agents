@@ -1,0 +1,8 @@
+{
+  "provider": "OpenCode Go",
+  "model": "Muse Ember 1.1",
+  "modelVersion": "1.1",
+  "temperature": 0,
+  "topP": 1,
+  "seed": 0
+}
