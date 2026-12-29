@@ -338,6 +338,25 @@ describe("Phase 1 gate: auth, onboarding, and sign-in gates (FEAT-001, FEAT-012,
     });
     expect(typeof signInBody["reacceptanceToken"]).toBe("string");
 
+    // C-011 legal gate: owner account mutations stay refused until acceptance.
+    const blockedPatch = await apiRequest(stack.app, "PATCH", "/account", {
+      token: owner.token,
+      body: { displayName: "Blocked While Legal Pending" },
+    });
+    expect(blockedPatch.status).toBe(403);
+    expect(asRecord(blockedPatch.body)["code"]).toBe("legal_gate_required");
+    const blockedDelete = await apiRequest(stack.app, "DELETE", "/account", {
+      token: owner.token,
+    });
+    expect(blockedDelete.status).toBe(403);
+    expect(asRecord(blockedDelete.body)["code"]).toBe("legal_gate_required");
+    const unchangedAccount = await apiRequest(stack.app, "GET", "/account", {
+      token: owner.token,
+    });
+    expect(unchangedAccount.status).toBe(200);
+    expect(asRecord(unchangedAccount.body)["displayName"]).toBe(owner.displayName);
+    expect(asRecord(unchangedAccount.body)["status"]).toBe("active");
+
     const continued = await apiRequest(stack.app, "POST", "/auth/sign-in/continuation", {
       body: {
         step: "legalReacceptance",
@@ -454,6 +473,11 @@ describe("Phase 1 gate: recovery and friends journeys (FEAT-002, FEAT-011, FEAT-
       .from(deviceRegistrations)
       .where(eq(deviceRegistrations.id, device["id"] as string));
     expect(deviceRow?.status).toBe("revoked");
+    expect(deviceRow?.pushToken).not.toContain("gate-recovery-push-token");
+    expect(deviceRow?.pushToken).toMatch(/^revoked:/);
+    expect(JSON.stringify(stack.logs.raw.join(""))).not.toContain(
+      "gate-recovery-push-token",
+    );
 
     const recoveryEvents = eventsOf(stack, "account_recovery_completed");
     expect(recoveryEvents).toHaveLength(1);
@@ -802,6 +826,35 @@ describe("Phase 1 gate: account self-service, privacy, settings, and export (FEA
       ),
     ).toContain(thirdSessionId);
 
+    // C-006 sign-out with a supplied device registration deletes its push token (NFR-044).
+    const registeredDevice = await apiRequest(stack.app, "POST", "/devices", {
+      token: owner.token,
+      body: { platform: "ios", pushToken: "gate-settings-push-token" },
+    });
+    expect(registeredDevice.status).toBe(201);
+    const settingsDeviceId = asRecord(registeredDevice.body)["id"] as string;
+    const signOutSession = await apiRequest(stack.app, "POST", "/auth/sign-in", {
+      body: {
+        identityAssertion: owner.identity.assertion,
+        deviceLabel: "Sign-out device",
+        platform: "ios",
+      },
+    });
+    expect(signOutSession.status).toBe(200);
+    const signOutToken = asRecord(signOutSession.body)["accessToken"] as string;
+    const signedOut = await apiRequest(stack.app, "DELETE", "/auth/session", {
+      token: signOutToken,
+      body: { deviceRegistrationId: settingsDeviceId },
+    });
+    expect(signedOut.status).toBe(204);
+    const [signedOutDevice] = await database.db
+      .select()
+      .from(deviceRegistrations)
+      .where(eq(deviceRegistrations.id, settingsDeviceId));
+    expect(signedOutDevice?.status).toBe("revoked");
+    expect(signedOutDevice?.pushToken).not.toContain("gate-settings-push-token");
+    expect(signedOutDevice?.pushToken).toMatch(/^revoked:/);
+
     const privacyRequest = await apiRequest(stack.app, "POST", "/account/privacy-requests", {
       token: owner.token,
       body: { requestType: "export" },
@@ -880,6 +933,42 @@ describe("Phase 1 gate: account self-service, privacy, settings, and export (FEA
     expect(asRecord(exportBody["account"])["id"]).toBe(owner.accountId);
     expect(exported.text).not.toContain("GateCredentialSentinel!123");
 
+    // NFR-019: export download appends a hash-chained private audit record.
+    const exportAudit = await stack.services.privacyService.auditStore.list({
+      accountId: owner.accountId,
+    });
+    const downloadAudit = exportAudit.find(
+      (record) => record.eventType === "privacy_export_download",
+    );
+    expect(downloadAudit).toMatchObject({
+      eventType: "privacy_export_download",
+      actor: owner.accountId,
+      actorKind: "owner",
+      accountId: owner.accountId,
+      privacyRequestId: requestId,
+    });
+    expect(typeof downloadAudit?.correlationId).toBe("string");
+    expect((downloadAudit?.correlationId ?? "").length).toBeGreaterThan(0);
+    expect(await stack.services.privacyService.auditStore.verifyChain()).toEqual({
+      valid: true,
+      recordCount: exportAudit.length,
+    });
+    expect(exported.text).not.toContain("privacy_export_download");
+
+    // NFR-040: notification content for the owner is present before deletion...
+    await stack.services.notificationService.writeNotification({
+      accountId: owner.accountId,
+      sourceEventId: "gate-settings-notification",
+      kind: "system",
+      summary: "Gate notification summary sentinel",
+    });
+    expect(
+      await database.db
+        .select()
+        .from(notifications)
+        .where(eq(notifications.accountId, owner.accountId)),
+    ).toHaveLength(1);
+
     await apiRequest(stack.app, "PUT", "/account/profile", {
       token: owner.token,
       body: {
@@ -909,6 +998,13 @@ describe("Phase 1 gate: account self-service, privacy, settings, and export (FEA
       .from(personalAgents)
       .where(eq(personalAgents.accountId, owner.accountId));
     expect(pausedAgent?.status).toBe("paused");
+    // NFR-040: account deletion removes the owner's notification content.
+    expect(
+      await database.db
+        .select()
+        .from(notifications)
+        .where(eq(notifications.accountId, owner.accountId)),
+    ).toHaveLength(0);
     expectValidTelemetry(stack);
     const serialized = JSON.stringify(stack.analytics.records);
     for (const sentinel of [
