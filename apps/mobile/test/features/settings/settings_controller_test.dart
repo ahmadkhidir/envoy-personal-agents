@@ -657,6 +657,27 @@ void main() {
       },
     );
 
+    test(
+      'omits deviceRegistrationId on sign-out when no device is registered',
+      () async {
+        final SettingsHarness harness = SettingsHarness();
+        addTearDown(harness.dispose);
+        await harness.initialize();
+
+        await harness.controller.signOut();
+
+        final CoreHttpRequest signOutRequest = harness.transport.requests
+            .lastWhere(
+              (CoreHttpRequest r) =>
+                  r.method == CoreHttpMethod.delete &&
+                  r.uri.path == '/v1/auth/session',
+            );
+        expect(signOutRequest.body, isNull);
+        expect(harness.sessions.isAuthenticated, isFalse);
+        expect(harness.auth.signOutCount, 1);
+      },
+    );
+
     test('keeps the session and retries when sign-out fails', () async {
       final SettingsHarness harness = SettingsHarness();
       addTearDown(harness.dispose);

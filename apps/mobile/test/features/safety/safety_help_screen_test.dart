@@ -6,6 +6,7 @@ import 'package:envoy/features/safety/safety.dart';
 import 'package:envoy/theme/theme.dart';
 import 'package:envoy/widgets/envoy_app_navigation_shell.dart';
 import 'package:envoy/widgets/route_illustration.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -440,7 +441,7 @@ void main() {
 
   testWidgets(
     'shows cached blocked accounts and report history offline with unblock '
-    'and support disabled, then refreshes on reconnect',
+    'disabled and Contact support available, then refreshes on reconnect',
     (tester) async {
       final OfflineCache cache = OfflineCache(
         store: InMemoryOfflineCacheStore(),
@@ -470,7 +471,7 @@ void main() {
         findsOneWidget,
       );
       expect(_unblockButton(tester, 'fr_1').onPressed, isNull);
-      expect(_contactButton(tester).onPressed, isNull);
+      expect(_contactButton(tester).onPressed, isNotNull);
       expect(offline.transport.requests, isEmpty);
 
       await tester.tap(
@@ -479,6 +480,16 @@ void main() {
       );
       await tester.pump();
       expect(offline.transport.requests, isEmpty);
+
+      await _tapVisible(
+        tester,
+        find.byKey(const ValueKey<String>('safety-contact-support')),
+      );
+      await tester.pumpAndSettle();
+      expect(offline.supportCalls, <String>[safetySupportAddress]);
+      expect(find.text('Opening support…'), findsWidgets);
+      expect(offline.transport.requests, isEmpty);
+      await _drainSnackBar(tester);
 
       offline.connectivity.setStatus(ConnectionStatus.online);
       await tester.pumpAndSettle();
@@ -524,7 +535,7 @@ void main() {
       );
       expect(find.textContaining('988'), findsOneWidget);
       expect(find.textContaining('112'), findsOneWidget);
-      expect(_contactButton(tester).onPressed, isNull);
+      expect(_contactButton(tester).onPressed, isNotNull);
       expect(harness.transport.requests, isEmpty);
     },
   );
@@ -566,8 +577,23 @@ void main() {
   );
 
   testWidgets(
-    'Contact support invokes the opener and shows success or failure feedback',
+    'Contact support invokes the opener, then copies the address with '
+    'feedback when no mail handler is available',
     (tester) async {
+      final List<MethodCall> clipboardCalls = <MethodCall>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, (
+            MethodCall call,
+          ) async {
+            if (call.method == 'Clipboard.setData') {
+              clipboardCalls.add(call);
+            }
+            return null;
+          });
+      addTearDown(() {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, null);
+      });
       final SafetyHelpHarness harness = SafetyHelpHarness();
       await _pumpScreen(tester, harness: harness);
 
@@ -586,7 +612,15 @@ void main() {
         find.byKey(const ValueKey<String>('safety-contact-support')),
       );
       await tester.pumpAndSettle();
-      expect(find.text("We couldn't open support. Try again."), findsOneWidget);
+      expect(clipboardCalls, hasLength(1));
+      expect(
+        (clipboardCalls.single.arguments as Map<Object?, Object?>)['text'],
+        safetySupportAddress,
+      );
+      expect(
+        find.textContaining('Support email copied: support@envoy.app'),
+        findsOneWidget,
+      );
       await _drainSnackBar(tester);
     },
   );

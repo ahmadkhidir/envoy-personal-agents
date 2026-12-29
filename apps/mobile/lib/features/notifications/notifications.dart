@@ -2,6 +2,7 @@
 /// `C-050`, `C-051`, `C-052`, `C-053`).
 library;
 
+export 'device_registration_state.dart';
 export 'notification_destination.dart';
 export 'notification_presentation.dart';
 export 'notifications_controller.dart';

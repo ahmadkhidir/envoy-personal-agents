@@ -408,6 +408,96 @@ void main() {
     expect(find.byType(AppRouteErrorView), findsOneWidget);
   });
 
+  testWidgets(
+    'enabling push then signing out from Settings passes the active device '
+    'registration id to DELETE /auth/session and clears it',
+    (WidgetTester tester) async {
+      final ShellHarness harness = ShellHarness();
+      addTearDown(harness.dispose);
+      Map<String, Object?>? deviceBody;
+      Map<String, Object?>? signOutBody;
+      bool registrationActive = false;
+      harness.extraHandler = (CoreHttpRequest request, int index) async {
+        final String path = request.uri.path;
+        if (request.method == CoreHttpMethod.post && path == '/devices') {
+          deviceBody = jsonBodyOf(request);
+          registrationActive = true;
+          return jsonResponse(201, <String, Object?>{
+            'id': 'dr_1',
+            'accountId': 'acc_1',
+            'platform': 'ios',
+            'status': 'active',
+            'createdAt': '2026-12-29T09:00:00.000Z',
+            'updatedAt': '2026-12-29T09:00:00.000Z',
+          });
+        }
+        if (request.method == CoreHttpMethod.get && path == '/account') {
+          return jsonResponse(200, accountJson(mfaEnabled: false));
+        }
+        if (request.method == CoreHttpMethod.get &&
+            path == '/account/sessions') {
+          return jsonResponse(200, <String, Object?>{
+            'items': <Map<String, Object?>>[sessionJson()],
+          });
+        }
+        if (request.method == CoreHttpMethod.get &&
+            path == '/account/privacy-requests') {
+          return jsonResponse(200, <String, Object?>{
+            'items': <Map<String, Object?>>[],
+          });
+        }
+        if (request.method == CoreHttpMethod.delete &&
+            path == '/auth/session') {
+          signOutBody = request.body == null ? null : jsonBodyOf(request);
+          if (signOutBody?['deviceRegistrationId'] == 'dr_1') {
+            registrationActive = false;
+          }
+          return CoreHttpResponse(statusCode: 204);
+        }
+        return null;
+      };
+      await harness.initialize();
+      await harness.authenticate();
+      final GoRouter router = await _pumpApp(tester, harness);
+
+      router.go(AppRoutes.notifications);
+      await tester.pumpAndSettle();
+      expect(find.byType(NotificationsScreen), findsOneWidget);
+
+      final Finder enablePush = find.byKey(
+        const ValueKey<String>('notifications-enable-push'),
+        skipOffstage: false,
+      );
+      await _tapVisible(tester, enablePush);
+      await _pumpAsyncFrames(tester);
+      expect(deviceBody?['pushToken'], 'fcm-token-1');
+      expect(deviceBody?['platform'], isNotNull);
+      expect(
+        harness.container.read(activeDeviceRegistrationProvider)?.id,
+        'dr_1',
+      );
+
+      router.go(AppRoutes.settings);
+      await tester.pumpAndSettle();
+      expect(find.byType(SettingsScreen), findsOneWidget);
+
+      await _tapVisible(
+        tester,
+        find.byKey(const ValueKey<String>('settings-sign-out')),
+      );
+      await _pumpAsyncFrames(tester);
+
+      expect(signOutBody, <String, Object?>{'deviceRegistrationId': 'dr_1'});
+      expect(registrationActive, isFalse);
+      expect(
+        harness.container.read(activeDeviceRegistrationProvider),
+        isNull,
+      );
+      expect(find.byType(SignInScreen), findsOneWidget);
+      expect(router.state.uri.path, AppRoutes.signIn);
+    },
+  );
+
   testWidgets('Settings sign-out clears the return route and lands on Sign In '
       'without a re-authentication notice', (WidgetTester tester) async {
     final ShellHarness harness = ShellHarness();

@@ -4,7 +4,8 @@
 ///
 /// Owns the C-050 list/unread filter/cursor pagination/mark-all-read, C-051
 /// mark-one-read and source destination resolution, C-052 device registration
-/// through [PushRegistrationCoordinator], display-only offline cache,
+/// through [PushRegistrationCoordinator], the shared active registration id
+/// used by Settings sign-out (`C-006`), display-only offline cache,
 /// connectivity gating, inline failures with retry, and feedback messages.
 /// C-051 records `EVT-017` server-side when a notification opens, so the app
 /// never duplicates or logs notification summaries. Push permission is optional:
@@ -23,6 +24,7 @@ import '../../../core/offline/offline.dart';
 import '../../../core/providers.dart';
 import '../../../core/push/push.dart';
 import '../../../core/state/envoy_notifier.dart';
+import 'device_registration_state.dart';
 import 'notification_destination.dart';
 
 /// Per-screen configuration for the Notifications controller.
@@ -100,6 +102,7 @@ class NotificationsController extends EnvoyNotifier {
   late final ValueChanged<int>? onUnreadCountChanged;
 
   late final PushRegistrationCoordinator _pushCoordinator;
+  late final ActiveDeviceRegistrationController _activeDeviceRegistration;
   late final OfflineCache? cache;
   late final DateTime Function() _now;
 
@@ -130,6 +133,9 @@ class NotificationsController extends EnvoyNotifier {
     _pushCoordinator = PushRegistrationCoordinator(
       pushGateway: pushGateway,
       client: coreClient,
+    );
+    _activeDeviceRegistration = ref.read(
+      activeDeviceRegistrationProvider.notifier,
     );
     if (pageSize < 1) {
       throw ArgumentError.value(
@@ -596,27 +602,27 @@ class NotificationsController extends EnvoyNotifier {
       _pushPermission = result.permission;
       final DeviceRegistrationView? registration = result.registration;
       if (!result.permission.isAuthorized) {
-        _deviceRegistration = null;
+        _setDeviceRegistration(null);
         _pushState = NotificationPushState.denied;
         return;
       }
       if (registration == null ||
           registration.status != DeviceRegistrationStatus.active) {
-        _deviceRegistration = null;
+        _setDeviceRegistration(null);
         _pushState = NotificationPushState.error;
         _pushErrorMessage =
             "We couldn't save this device for push notifications. Your "
             'in-app list is still complete. Try again.';
         return;
       }
-      _deviceRegistration = registration;
+      _setDeviceRegistration(registration);
       _pushState = NotificationPushState.registered;
       _pendingFeedback = 'Push notifications are on for this device.';
     } on PushGatewayException catch (error) {
       if (_disposed) {
         return;
       }
-      _deviceRegistration = null;
+      _setDeviceRegistration(null);
       if (error.code == PushGatewayErrorCode.permissionDenied) {
         _pushPermission = PushPermissionStatus.denied;
         _pushState = NotificationPushState.denied;
@@ -630,7 +636,7 @@ class NotificationsController extends EnvoyNotifier {
       if (_disposed) {
         return;
       }
-      _deviceRegistration = null;
+      _setDeviceRegistration(null);
       _pushState = NotificationPushState.error;
       _pushErrorMessage =
           "We couldn't save this device for push notifications. Your "
@@ -638,6 +644,13 @@ class NotificationsController extends EnvoyNotifier {
     } finally {
       _notify();
     }
+  }
+
+  /// Keeps Screen 12 state and the shared app-level registration in sync so
+  /// Settings sign-out can pass the active id to C-006.
+  void _setDeviceRegistration(DeviceRegistrationView? registration) {
+    _deviceRegistration = registration;
+    _activeDeviceRegistration.setRegistration(registration);
   }
 
   Future<void> _readPushPermission() async {

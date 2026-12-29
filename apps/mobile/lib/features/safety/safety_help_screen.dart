@@ -239,8 +239,8 @@ class _SafetyHelpContent extends StatelessWidget {
                   title: "You're offline",
                   message:
                       'Saved blocked accounts and report history stay '
-                      'readable. Reconnect to unblock an owner or contact '
-                      'support.',
+                      'readable. Reconnect to unblock an owner; Contact '
+                      'support and crisis resources stay available.',
                   tone: EnvoyNoticeTone.warning,
                   icon: LucideIcons.cloudOff,
                 ),
@@ -992,11 +992,9 @@ class _ContactSupportSection extends StatelessWidget {
     final EnvoyRadii radii = context.radii;
     final EnvoyElevation elevation = context.elevation;
     final EnvoyTypography typography = context.typography;
-    final String? hint = controller.canContactSupport
-        ? null
-        : controller.isContactingSupport
+    final String? hint = controller.isContactingSupport
         ? 'Opening support.'
-        : 'Reconnect to contact support.';
+        : null;
 
     return Container(
       key: const ValueKey<String>('safety-contact-support-section'),

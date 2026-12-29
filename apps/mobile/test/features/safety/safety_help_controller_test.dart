@@ -410,7 +410,7 @@ void main() {
   group('Screen 16 offline cache and reconciliation', () {
     test(
       'reads cached blocked owners, report history, and locale offline while '
-      'disabling unblock and support',
+      'disabling unblock and keeping Contact support available',
       () async {
         final OfflineCache cache = OfflineCache(
           store: InMemoryOfflineCacheStore(),
@@ -450,7 +450,7 @@ void main() {
           SafetyCrisisRegion.europeanUnion,
         );
         expect(controller.canUnblockOwner, isFalse);
-        expect(controller.canContactSupport, isFalse);
+        expect(controller.canContactSupport, isTrue);
 
         await controller.unblockOwner('fr_1');
         expect(offline.transport.requests, isEmpty);
@@ -458,8 +458,9 @@ void main() {
         expect(controller.takeFeedback(), contains("You're offline"));
 
         await controller.contactSupport();
-        expect(offline.supportCalls, isEmpty);
-        expect(controller.takeFeedback(), contains("You're offline"));
+        expect(offline.supportCalls, <String>[safetySupportAddress]);
+        expect(offline.transport.requests, isEmpty);
+        expect(controller.takeFeedback(), 'Opening support…');
       },
     );
 
@@ -483,7 +484,7 @@ void main() {
         expect(controller.canRetryBlocked, isFalse);
         expect(controller.canRetryReports, isFalse);
         expect(controller.canUnblockOwner, isFalse);
-        expect(controller.canContactSupport, isFalse);
+        expect(controller.canContactSupport, isTrue);
       },
     );
 
@@ -574,13 +575,46 @@ void main() {
       expect(controller.isContactingSupport, isFalse);
       expect(controller.canContactSupport, isTrue);
       expect(controller.takeFeedback(), 'Opening support…');
-      harness.supportCompleter = null;
-
-      harness.supportError = StateError('failed');
-      await controller.contactSupport();
-      expect(controller.isContactingSupport, isFalse);
-      expect(controller.takeFeedback(), "We couldn't open support. Try again.");
     });
+
+    test(
+      'copies the address and shows feedback when no mail handler is '
+      'available',
+      () async {
+        final List<MethodCall> calls = <MethodCall>[];
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, (
+              MethodCall call,
+            ) async {
+              calls.add(call);
+              return null;
+            });
+        addTearDown(() {
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+              .setMockMethodCallHandler(SystemChannels.platform, null);
+        });
+        final SafetyHelpHarness harness = SafetyHelpHarness();
+        addTearDown(harness.dispose);
+        await harness.controller.initialize();
+        harness.supportError = StateError('No mail app.');
+
+        await harness.controller.contactSupport();
+
+        expect(harness.supportCalls, <String>[safetySupportAddress]);
+        final MethodCall call = calls.singleWhere(
+          (MethodCall item) => item.method == 'Clipboard.setData',
+        );
+        expect(
+          (call.arguments as Map<Object?, Object?>)['text'],
+          safetySupportAddress,
+        );
+        expect(harness.controller.isContactingSupport, isFalse);
+        expect(
+          harness.controller.takeFeedback(),
+          contains('Support email copied: support@envoy.app'),
+        );
+      },
+    );
 
     test('copies the static support address when no opener is wired', () async {
       final List<MethodCall> calls = <MethodCall>[];
@@ -615,5 +649,37 @@ void main() {
         contains('Support email copied: support@envoy.app'),
       );
     });
+
+    test('platform opener asks the host for the support mailto composer', () async {
+      final List<MethodCall> calls = <MethodCall>[];
+      const MethodChannel channel = MethodChannel('envoy/safety');
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (MethodCall call) async {
+            calls.add(call);
+            return null;
+          });
+      addTearDown(() {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, null);
+      });
+
+      await openPlatformMailComposer(safetySupportAddress);
+
+      expect(calls.single.method, 'openMailComposer');
+      expect(calls.single.arguments, <String, Object?>{
+        'address': safetySupportAddress,
+        'url': 'mailto:support@envoy.app',
+      });
+    });
+
+    test(
+      'platform opener reports unavailable when the host has no mail handler',
+      () async {
+        await expectLater(
+          () => openPlatformMailComposer(safetySupportAddress),
+          throwsA(isA<SafetySupportUnavailableException>()),
+        );
+      },
+    );
   });
 }

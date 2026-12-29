@@ -6,8 +6,8 @@
 /// C-054, and the owner's locale through C-011 for regional crisis resources.
 /// Unblocking writes through C-022 and refreshes the blocked list only after
 /// the Core Service confirms the block cleared. Cached reads stay display-only,
-/// unblock and Contact support pause offline, and no write is retried
-/// automatically.
+/// unblock pauses offline, Contact support stays available offline through the
+/// mail composer or copied address, and no write is retried automatically.
 library;
 
 import 'dart:async';
@@ -21,6 +21,7 @@ import '../../../core/offline/offline.dart';
 import '../../../core/providers.dart';
 import '../../../core/state/envoy_notifier.dart';
 import 'safety_help_resources.dart';
+import 'safety_platform.dart';
 
 /// Per-screen configuration for the Safety & Help controller.
 typedef SafetyHelpControllerConfig = ({
@@ -31,7 +32,7 @@ typedef SafetyHelpControllerConfig = ({
 final safetyHelpControllerConfigProvider =
     Provider<SafetyHelpControllerConfig>((ref) {
       return (
-        supportContactOpener: null,
+        supportContactOpener: openPlatformMailComposer,
         supportContactAddress: safetySupportAddress,
       );
     });
@@ -150,7 +151,7 @@ class SafetyHelpController extends EnvoyNotifier {
       !_isReconciling &&
       _blockedState == SafetyHelpListState.ready &&
       _unblockingFriendshipId == null;
-  bool get canContactSupport => !_isOffline && !_isContactingSupport;
+  bool get canContactSupport => !_isContactingSupport;
 
   /// Loads blocked owners, report history, and the account locale once for
   /// this screen visit. Offline starts read from the display-only cache.
@@ -472,15 +473,12 @@ class SafetyHelpController extends EnvoyNotifier {
   }
 
   /// Contacts support for reports, safety concerns, or account help.
+  ///
+  /// Works offline: opens the device mail composer when a handler is
+  /// available, otherwise copies the static address and states that it was
+  /// copied (`docs/Envoy/screens/16-safety-help.md` Contact support
+  /// `handlerUnavailable`).
   Future<void> contactSupport() async {
-    if (_isOffline) {
-      _queueFeedback(
-        "You're offline. Reconnect to contact support at "
-        '$supportContactAddress.',
-      );
-      _notify();
-      return;
-    }
     if (_isContactingSupport) {
       return;
     }
@@ -489,15 +487,19 @@ class SafetyHelpController extends EnvoyNotifier {
     try {
       final SafetySupportContactOpener? opener = supportContactOpener;
       if (opener != null) {
-        await opener(supportContactAddress);
-        _queueFeedback('Opening support…');
-      } else {
-        await Clipboard.setData(ClipboardData(text: supportContactAddress));
-        _queueFeedback(
-          'Support email copied: $supportContactAddress. Write to us from '
-          'your email app.',
-        );
+        try {
+          await opener(supportContactAddress);
+          _queueFeedback('Opening support…');
+          return;
+        } catch (_) {
+          // No mail handler is available; fall back to copying the address.
+        }
       }
+      await Clipboard.setData(ClipboardData(text: supportContactAddress));
+      _queueFeedback(
+        'Support email copied: $supportContactAddress. Write to us from '
+        'your email app.',
+      );
     } catch (_) {
       _queueFeedback("We couldn't open support. Try again.");
     } finally {
@@ -677,8 +679,8 @@ class SafetyHelpController extends EnvoyNotifier {
       _isReconciling = false;
       if (_initialized) {
         _queueFeedback(
-          "You're offline. Saved safety details stay readable; unblocking and "
-          'Contact support are paused.',
+          "You're offline. Saved safety details stay readable; unblocking is "
+          'paused.',
         );
       }
       _notify();
