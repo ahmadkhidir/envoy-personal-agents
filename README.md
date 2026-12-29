@@ -70,8 +70,9 @@ flutter run
 
 ## Environment setup
 
-Copy [`.env.example`](.env.example) to `.env` and adjust values as needed. The template documents
-every setting the Core Service reads at boot:
+Copy [`.env.example`](.env.example) to `.env` and replace the placeholders with your provider
+credentials. The template documents every environment variable the Core Service and local tooling
+read:
 
 | Variable | Purpose |
 |---|---|
@@ -79,13 +80,26 @@ every setting the Core Service reads at boot:
 | `HOST` | Bind address for the HTTP server |
 | `PORT` | Port for the HTTP server |
 | `LOG_LEVEL` | Minimum structured log level: `debug`, `info`, `warn`, or `error` |
+| `POSTGRES_PORT` | Local Docker Compose PostgreSQL port (default `5432`); keep `DATABASE_URL` in sync |
 | `DATABASE_URL` | PostgreSQL 16 connection URL used by the Core Service, worker, and migrations |
+| `TEST_DATABASE_URL` | Optional test-database override; tests fall back to `DATABASE_URL` |
+| `RESEND_API_KEY` | Resend Free API key for the Email Delivery Service (MFA and account-security codes) |
+| `EMAIL_FROM_ADDRESS` | Sender mailbox for Resend; `EMAIL_FROM` is accepted as an alias |
+| `FIREBASE_PROJECT_ID` | Firebase project ID used by the Core Service Authentication Service verifier |
+| `FIREBASE_CLIENT_EMAIL` | Firebase service-account client email for identity-assertion verification |
+| `FIREBASE_PRIVATE_KEY` | Firebase service-account private key (escaped `\n` accepted); server-side only |
+| `FCM_PROJECT_ID` | Optional FCM project ID; falls back to `FIREBASE_PROJECT_ID` |
+| `FCM_CLIENT_EMAIL` | Optional FCM service-account email; falls back to `FIREBASE_CLIENT_EMAIL` |
+| `FCM_PRIVATE_KEY` | Optional FCM service-account private key; falls back to `FIREBASE_PRIVATE_KEY` |
+| `CORE_SERVICE_BASE_URI` | Mobile build-time `--dart-define` for the Core Service base URI (not read from `.env`; default `https://api.envoy.example`) |
 
-The template's credentials are synthetic local development values that match
-[`docker-compose.yml`](docker-compose.yml). `.env` is gitignored; never commit it or real
-credentials. If port 5432 is already in use, set `POSTGRES_PORT` for Compose and use the same port
-in `DATABASE_URL`. `npm run db:down` stops PostgreSQL while keeping its data volume;
-`npm run db:reset` recreates an empty volume.
+The template's database credentials are synthetic local development values that match
+[`docker-compose.yml`](docker-compose.yml). Provider credentials (Resend/Firebase) are placeholders
+you must replace for full Core Service startup; current provider bindings are recorded in
+[`.decisions/ADR-003-provider-bindings.md`](.decisions/ADR-003-provider-bindings.md). `.env` is
+gitignored; never commit it or real credentials. If port 5432 is already in use, set `POSTGRES_PORT`
+for Compose and use the same port in `DATABASE_URL`. `npm run db:down` stops PostgreSQL while keeping
+its data volume; `npm run db:reset` recreates an empty volume.
 
 ## Development commands
 
