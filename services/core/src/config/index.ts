@@ -24,6 +24,12 @@ const requiredString = () =>
       issue.input === undefined ? "Required environment variable is not set." : "Must be a string.",
   });
 
+const requiredProviderString = (maxLength: number) =>
+  requiredString()
+    .trim()
+    .min(1, "Required environment variable is not set.")
+    .max(maxLength, `Must be ${maxLength} characters or fewer.`);
+
 const hostSchema = requiredString()
   .trim()
   .min(1, "Required environment variable is not set.")
@@ -65,6 +71,100 @@ const databaseUrlSchema = requiredString()
     }
   });
 
+const EMAIL_ADDRESS_PATTERN = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
+
+function isValidMailbox(value: string): boolean {
+  if (/[\r\n]/.test(value)) {
+    return false;
+  }
+
+  const angleEnd = value.lastIndexOf(">");
+  if (angleEnd !== -1) {
+    const angleStart = value.lastIndexOf("<", angleEnd);
+    if (angleStart === -1 || angleEnd !== value.length - 1) {
+      return false;
+    }
+    const address = value.slice(angleStart + 1, angleEnd).trim();
+    return EMAIL_ADDRESS_PATTERN.test(address);
+  }
+
+  return EMAIL_ADDRESS_PATTERN.test(value);
+}
+
+const mailboxSchema = requiredProviderString(320).superRefine((value, context) => {
+  if (!isValidMailbox(value)) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Must be a valid email address.",
+    });
+  }
+});
+
+const singleLineSecretSchema = (maxLength: number) =>
+  requiredProviderString(maxLength).refine(
+    (value) => !/[\r\n\0]/.test(value),
+    "Must be a single-line value without control characters.",
+  );
+
+const firebaseProjectIdSchema = requiredProviderString(128).regex(
+  /^[A-Za-z0-9._-]+$/,
+  "Must contain only letters, digits, dots, underscores, or hyphens.",
+);
+
+const privateKeySchema = requiredProviderString(16_384).transform((value) =>
+  value.replace(/\\n/g, "\n"),
+);
+
+/**
+ * Validated Email Delivery Service settings (ADR-003 current binding: Resend Free).
+ * The API key is only ever carried on the Resend HTTP client, never logged.
+ */
+export const emailDeliveryConfigSchema = z
+  .object({
+    provider: z.literal("resend"),
+    apiKey: singleLineSecretSchema(512),
+    fromAddress: mailboxSchema,
+  })
+  .strict();
+
+/** Validated Authentication Service verifier settings (ADR-003 current binding: Firebase Admin). */
+export const authenticationServiceConfigSchema = z
+  .object({
+    provider: z.literal("firebase"),
+    projectId: firebaseProjectIdSchema,
+    clientEmail: mailboxSchema,
+    privateKey: privateKeySchema,
+  })
+  .strict();
+
+/** Validated Push Notification Service settings (ADR-003 current binding: Firebase Cloud Messaging). */
+export const pushNotificationConfigSchema = z
+  .object({
+    provider: z.literal("fcm"),
+    projectId: firebaseProjectIdSchema,
+    clientEmail: mailboxSchema,
+    privateKey: privateKeySchema,
+  })
+  .strict();
+
+export type EmailDeliveryConfig = z.infer<typeof emailDeliveryConfigSchema>;
+export type AuthenticationServiceConfig = z.infer<typeof authenticationServiceConfigSchema>;
+export type PushNotificationConfig = z.infer<typeof pushNotificationConfigSchema>;
+
+/** Provider settings present in the runtime environment, grouped by external service. */
+export interface ProviderConfig {
+  readonly emailDelivery?: EmailDeliveryConfig;
+  readonly authenticationService?: AuthenticationServiceConfig;
+  readonly pushNotification?: PushNotificationConfig;
+}
+
+/** All provider settings required by adapters that need every external service binding. */
+export interface RequiredProviderConfig {
+  readonly emailDelivery: EmailDeliveryConfig;
+  readonly authenticationService: AuthenticationServiceConfig;
+  readonly pushNotification: PushNotificationConfig;
+}
+
 const environmentSchema = z.object({
   NODE_ENV: nodeEnvironmentSchema,
   HOST: hostSchema,
@@ -82,6 +182,7 @@ export interface AppConfig {
   readonly port: number;
   readonly logLevel: LogLevel;
   readonly databaseUrl: string;
+  readonly providers?: ProviderConfig;
 }
 
 /** Thrown when required Core Service configuration is absent or malformed. */
@@ -95,11 +196,299 @@ export class ConfigError extends Error {
   }
 }
 
+const EMAIL_DELIVERY_ENV_KEYS = ["RESEND_API_KEY", "EMAIL_FROM_ADDRESS", "EMAIL_FROM"] as const;
+const AUTHENTICATION_ENV_KEYS = [
+  "FIREBASE_PROJECT_ID",
+  "FIREBASE_CLIENT_EMAIL",
+  "FIREBASE_PRIVATE_KEY",
+] as const;
+const PUSH_NOTIFICATION_ENV_KEYS = [
+  "FCM_PROJECT_ID",
+  "FCM_CLIENT_EMAIL",
+  "FCM_PRIVATE_KEY",
+] as const;
+
+function hasAnyEnvironmentValue(env: NodeJS.ProcessEnv, keys: readonly string[]): boolean {
+  return keys.some((key) => env[key] !== undefined);
+}
+
+function formatSchemaIssues(
+  error: z.ZodError,
+  variables: Readonly<Record<string, string>>,
+): string[] {
+  return error.issues.map((issue) => {
+    const path = issue.path.join(".") || "configuration";
+    const variable = variables[path] ?? path;
+    return `${variable}: ${issue.message}`;
+  });
+}
+
+function parseWithIssues<T>(
+  schema: z.ZodType<T>,
+  input: unknown,
+  variables: Readonly<Record<string, string>>,
+): T {
+  const result = schema.safeParse(input);
+  if (!result.success) {
+    throw new ConfigError(formatSchemaIssues(result.error, variables));
+  }
+  return result.data;
+}
+
+/**
+ * Validate an Email Delivery provider configuration object. Used by adapter
+ * construction so missing credentials fail closed even when a caller bypasses
+ * the environment loader.
+ */
+export function validateEmailDeliveryConfig(input: unknown): EmailDeliveryConfig {
+  const config = parseWithIssues(emailDeliveryConfigSchema, input, {
+    provider: "EMAIL_DELIVERY_PROVIDER",
+    apiKey: "RESEND_API_KEY",
+    fromAddress: "EMAIL_FROM_ADDRESS",
+  });
+  return Object.freeze(config);
+}
+
+/** Validate an Authentication Service verifier configuration object. */
+export function validateAuthenticationServiceConfig(input: unknown): AuthenticationServiceConfig {
+  const config = parseWithIssues(authenticationServiceConfigSchema, input, {
+    provider: "AUTHENTICATION_SERVICE_PROVIDER",
+    projectId: "FIREBASE_PROJECT_ID",
+    clientEmail: "FIREBASE_CLIENT_EMAIL",
+    privateKey: "FIREBASE_PRIVATE_KEY",
+  });
+  return Object.freeze(config);
+}
+
+/** Validate a Push Notification Service configuration object. */
+export function validatePushNotificationConfig(input: unknown): PushNotificationConfig {
+  const config = parseWithIssues(pushNotificationConfigSchema, input, {
+    provider: "PUSH_NOTIFICATION_PROVIDER",
+    projectId: "FCM_PROJECT_ID",
+    clientEmail: "FCM_CLIENT_EMAIL",
+    privateKey: "FCM_PRIVATE_KEY",
+  });
+  return Object.freeze(config);
+}
+
+function readEmailDeliveryConfig(env: NodeJS.ProcessEnv): EmailDeliveryConfig {
+  const fromVariable =
+    env["EMAIL_FROM_ADDRESS"] !== undefined
+      ? "EMAIL_FROM_ADDRESS"
+      : env["EMAIL_FROM"] !== undefined
+        ? "EMAIL_FROM"
+        : "EMAIL_FROM_ADDRESS";
+
+  const result = emailDeliveryConfigSchema.safeParse({
+    provider: "resend",
+    apiKey: env["RESEND_API_KEY"],
+    fromAddress: env["EMAIL_FROM_ADDRESS"] ?? env["EMAIL_FROM"],
+  });
+
+  if (!result.success) {
+    throw new ConfigError(
+      formatSchemaIssues(result.error, {
+        provider: "EMAIL_DELIVERY_PROVIDER",
+        apiKey: "RESEND_API_KEY",
+        fromAddress: fromVariable,
+      }),
+    );
+  }
+  return Object.freeze(result.data);
+}
+
+function readAuthenticationServiceConfig(env: NodeJS.ProcessEnv): AuthenticationServiceConfig {
+  const result = authenticationServiceConfigSchema.safeParse({
+    provider: "firebase",
+    projectId: env["FIREBASE_PROJECT_ID"],
+    clientEmail: env["FIREBASE_CLIENT_EMAIL"],
+    privateKey: env["FIREBASE_PRIVATE_KEY"],
+  });
+
+  if (!result.success) {
+    throw new ConfigError(
+      formatSchemaIssues(result.error, {
+        provider: "AUTHENTICATION_SERVICE_PROVIDER",
+        projectId: "FIREBASE_PROJECT_ID",
+        clientEmail: "FIREBASE_CLIENT_EMAIL",
+        privateKey: "FIREBASE_PRIVATE_KEY",
+      }),
+    );
+  }
+  return Object.freeze(result.data);
+}
+
+function readPushNotificationConfig(env: NodeJS.ProcessEnv): PushNotificationConfig {
+  const variableFor = (fcmKey: string, firebaseKey: string): string => {
+    if (env[fcmKey] !== undefined) {
+      return fcmKey;
+    }
+    if (env[firebaseKey] !== undefined) {
+      return firebaseKey;
+    }
+    return `${fcmKey} (or ${firebaseKey})`;
+  };
+
+  const result = pushNotificationConfigSchema.safeParse({
+    provider: "fcm",
+    projectId: env["FCM_PROJECT_ID"] ?? env["FIREBASE_PROJECT_ID"],
+    clientEmail: env["FCM_CLIENT_EMAIL"] ?? env["FIREBASE_CLIENT_EMAIL"],
+    privateKey: env["FCM_PRIVATE_KEY"] ?? env["FIREBASE_PRIVATE_KEY"],
+  });
+
+  if (!result.success) {
+    throw new ConfigError(
+      formatSchemaIssues(result.error, {
+        provider: "PUSH_NOTIFICATION_PROVIDER",
+        projectId: variableFor("FCM_PROJECT_ID", "FIREBASE_PROJECT_ID"),
+        clientEmail: variableFor("FCM_CLIENT_EMAIL", "FIREBASE_CLIENT_EMAIL"),
+        privateKey: variableFor("FCM_PRIVATE_KEY", "FIREBASE_PRIVATE_KEY"),
+      }),
+    );
+  }
+  return Object.freeze(result.data);
+}
+
+function parseConfiguredProviders(env: NodeJS.ProcessEnv): ProviderConfig | undefined {
+  const emailActive = hasAnyEnvironmentValue(env, EMAIL_DELIVERY_ENV_KEYS);
+  const authenticationActive = hasAnyEnvironmentValue(env, AUTHENTICATION_ENV_KEYS);
+  const pushActive =
+    hasAnyEnvironmentValue(env, PUSH_NOTIFICATION_ENV_KEYS) || authenticationActive;
+
+  if (!emailActive && !authenticationActive && !pushActive) {
+    return undefined;
+  }
+
+  const issues: string[] = [];
+  let emailDelivery: EmailDeliveryConfig | undefined;
+  let authenticationService: AuthenticationServiceConfig | undefined;
+  let pushNotification: PushNotificationConfig | undefined;
+
+  const capture = (read: () => void): void => {
+    try {
+      read();
+    } catch (error) {
+      if (!(error instanceof ConfigError)) {
+        throw error;
+      }
+      issues.push(...error.issues);
+    }
+  };
+
+  if (emailActive) {
+    capture(() => {
+      emailDelivery = readEmailDeliveryConfig(env);
+    });
+  }
+  if (authenticationActive) {
+    capture(() => {
+      authenticationService = readAuthenticationServiceConfig(env);
+    });
+  }
+  if (pushActive) {
+    capture(() => {
+      pushNotification = readPushNotificationConfig(env);
+    });
+  }
+
+  const uniqueIssues = [...new Set(issues)];
+  if (uniqueIssues.length > 0) {
+    throw new ConfigError(uniqueIssues);
+  }
+
+  const providers: {
+    emailDelivery?: EmailDeliveryConfig;
+    authenticationService?: AuthenticationServiceConfig;
+    pushNotification?: PushNotificationConfig;
+  } = {};
+  if (emailDelivery !== undefined) {
+    providers.emailDelivery = emailDelivery;
+  }
+  if (authenticationService !== undefined) {
+    providers.authenticationService = authenticationService;
+  }
+  if (pushNotification !== undefined) {
+    providers.pushNotification = pushNotification;
+  }
+  return Object.freeze(providers);
+}
+
+/**
+ * Load and validate Email Delivery settings. Fails closed with variable names
+ * only so credentials never reach logs or stderr.
+ */
+export function loadEmailDeliveryConfig(
+  env: NodeJS.ProcessEnv = process.env,
+): EmailDeliveryConfig {
+  return readEmailDeliveryConfig(env);
+}
+
+/** Load and validate Authentication Service verifier settings. */
+export function loadAuthenticationServiceConfig(
+  env: NodeJS.ProcessEnv = process.env,
+): AuthenticationServiceConfig {
+  return readAuthenticationServiceConfig(env);
+}
+
+/** Load and validate Push Notification Service settings. */
+export function loadPushNotificationConfig(
+  env: NodeJS.ProcessEnv = process.env,
+): PushNotificationConfig {
+  return readPushNotificationConfig(env);
+}
+
+/** Load all external service provider settings together, failing closed when any is missing. */
+export function loadProviderConfig(env: NodeJS.ProcessEnv = process.env): RequiredProviderConfig {
+  const issues: string[] = [];
+  let emailDelivery: EmailDeliveryConfig | undefined;
+  let authenticationService: AuthenticationServiceConfig | undefined;
+  let pushNotification: PushNotificationConfig | undefined;
+
+  const capture = (read: () => void): void => {
+    try {
+      read();
+    } catch (error) {
+      if (!(error instanceof ConfigError)) {
+        throw error;
+      }
+      issues.push(...error.issues);
+    }
+  };
+
+  capture(() => {
+    emailDelivery = loadEmailDeliveryConfig(env);
+  });
+  capture(() => {
+    authenticationService = loadAuthenticationServiceConfig(env);
+  });
+  capture(() => {
+    pushNotification = loadPushNotificationConfig(env);
+  });
+
+  const uniqueIssues = [...new Set(issues)];
+  if (
+    uniqueIssues.length > 0 ||
+    emailDelivery === undefined ||
+    authenticationService === undefined ||
+    pushNotification === undefined
+  ) {
+    throw new ConfigError(
+      uniqueIssues.length > 0 ? uniqueIssues : ["Provider configuration is incomplete."],
+    );
+  }
+
+  return Object.freeze({ emailDelivery, authenticationService, pushNotification });
+}
+
 /**
  * Parse and validate environment configuration.
  *
- * Every input is required; failure includes only variable names and validation
- * rules so connection strings and credentials never reach logs or stderr.
+ * Core Phase 0 inputs are always required. Provider bindings are validated
+ * whenever any variable for that provider is supplied and are exposed under
+ * `providers`; adapters also validate their own configuration at construction
+ * so a missing provider setting fails closed. Failure includes only variable
+ * names and validation rules so connection strings and credentials never reach
+ * logs or stderr.
  */
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const result = environmentSchema.safeParse(env);
@@ -112,11 +501,17 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     throw new ConfigError(issues);
   }
 
-  return Object.freeze({
+  const providers = parseConfiguredProviders(env);
+  const base: AppConfig = {
     nodeEnv: result.data.NODE_ENV,
     host: result.data.HOST,
     port: result.data.PORT,
     logLevel: result.data.LOG_LEVEL,
     databaseUrl: result.data.DATABASE_URL,
-  });
+  };
+
+  if (providers === undefined) {
+    return Object.freeze(base);
+  }
+  return Object.freeze({ ...base, providers });
 }
