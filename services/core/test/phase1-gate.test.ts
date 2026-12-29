@@ -10,6 +10,7 @@ import {
   AnalyticsEventSchema,
   findForbiddenContent,
 } from "../src/analytics/index.js";
+import { PostgresAuditLogStore } from "../src/audit/index.js";
 import {
   DEFAULT_AUTH_SECURITY_POLICY,
 } from "../src/accounts/auth/types.js";
@@ -368,6 +369,13 @@ describe("Phase 1 gate: auth, onboarding, and sign-in gates (FEAT-001, FEAT-012,
     expect(continued.status).toBe(200);
     expect(asRecord(continued.body)["status"]).toBe("signedIn");
     const token = asRecord(continued.body)["accessToken"] as string;
+    // Frozen-timestamp acceptance must lift the gate deterministically.
+    const allowedPatch = await apiRequest(stack.app, "PATCH", "/account", {
+      token,
+      body: { displayName: "Legal Gate Unblocked" },
+    });
+    expect(allowedPatch.status).toBe(200);
+    expect(asRecord(allowedPatch.body)["displayName"]).toBe("Legal Gate Unblocked");
     const statuses = await apiRequest(stack.app, "GET", "/account/legal-acceptances", {
       token,
     });
@@ -933,8 +941,12 @@ describe("Phase 1 gate: account self-service, privacy, settings, and export (FEA
     expect(asRecord(exportBody["account"])["id"]).toBe(owner.accountId);
     expect(exported.text).not.toContain("GateCredentialSentinel!123");
 
-    // NFR-019: export download appends a hash-chained private audit record.
-    const exportAudit = await stack.services.privacyService.auditStore.list({
+    // NFR-019: export download appends a durable hash-chained private audit record.
+    expect(stack.services.privacyService.auditStore).toBeInstanceOf(
+      PostgresAuditLogStore,
+    );
+    const restartedAuditStore = new PostgresAuditLogStore(database.db);
+    const exportAudit = await restartedAuditStore.list({
       accountId: owner.accountId,
     });
     const downloadAudit = exportAudit.find(
@@ -949,7 +961,7 @@ describe("Phase 1 gate: account self-service, privacy, settings, and export (FEA
     });
     expect(typeof downloadAudit?.correlationId).toBe("string");
     expect((downloadAudit?.correlationId ?? "").length).toBeGreaterThan(0);
-    expect(await stack.services.privacyService.auditStore.verifyChain()).toEqual({
+    expect(await restartedAuditStore.verifyChain()).toEqual({
       valid: true,
       recordCount: exportAudit.length,
     });
@@ -1005,6 +1017,15 @@ describe("Phase 1 gate: account self-service, privacy, settings, and export (FEA
         .from(notifications)
         .where(eq(notifications.accountId, owner.accountId)),
     ).toHaveLength(0);
+    // NFR-019/NFR-033: private audit records are retained after deletion.
+    const retainedAudit = await new PostgresAuditLogStore(database.db).list({
+      accountId: owner.accountId,
+    });
+    expect(retainedAudit).toEqual(exportAudit);
+    expect(await new PostgresAuditLogStore(database.db).verifyChain()).toEqual({
+      valid: true,
+      recordCount: exportAudit.length,
+    });
     expectValidTelemetry(stack);
     const serialized = JSON.stringify(stack.analytics.records);
     for (const sentinel of [
