@@ -5,6 +5,7 @@ import {
   accounts,
   accountSessions,
   deviceRegistrations,
+  legalAcceptances,
 } from "../../db/schema.js";
 import type { Account, AccountSession } from "../../db/schema.js";
 import { HttpError } from "../../http/errors.js";
@@ -12,6 +13,7 @@ import { createLogger, type Logger } from "../../http/logger.js";
 import {
   applyAccountDeletionRetention,
 } from "../../privacy/retention.js";
+import { queryCurrentLegalDocuments } from "../legal/legal-service.js";
 import {
   emitAccountSettingsUpdatedEvent,
   type AccountSettingsAnalyticsContext,
@@ -81,6 +83,51 @@ export class AccountSettingsService {
     return account;
   }
 
+  /**
+   * C-011 legal gate: refuse owner account mutations while any current legal
+   * document version differs from the owner's latest LegalAcceptance
+   * (FEAT-014). Callers must run this before any account, session, or device
+   * mutation.
+   */
+  private async assertLegalGate(
+    executor: SelfServiceDatabase,
+    accountId: string,
+    now: Date,
+  ): Promise<void> {
+    const [currentDocs, acceptances] = await Promise.all([
+      queryCurrentLegalDocuments(executor, now),
+      executor
+        .select({
+          documentType: legalAcceptances.documentType,
+          documentVersion: legalAcceptances.documentVersion,
+        })
+        .from(legalAcceptances)
+        .where(eq(legalAcceptances.accountId, accountId))
+        .orderBy(
+          desc(legalAcceptances.acceptedAt),
+          desc(legalAcceptances.createdAt),
+          desc(legalAcceptances.id),
+        ),
+    ]);
+    const latestVersionByType = new Map<string, string>();
+    for (const acceptance of acceptances) {
+      if (!latestVersionByType.has(acceptance.documentType)) {
+        latestVersionByType.set(acceptance.documentType, acceptance.documentVersion);
+      }
+    }
+    const stale = currentDocs.some(
+      (document) =>
+        latestVersionByType.get(document.documentType) !== document.version,
+    );
+    if (stale) {
+      throw new HttpError(
+        403,
+        "legal_gate_required",
+        "Accept the current legal documents before continuing.",
+      );
+    }
+  }
+
   private credentialFailure(error: unknown): HttpError {
     if (error instanceof AuthenticationServiceError && error.kind === "rejected") {
       return new HttpError(
@@ -113,6 +160,10 @@ export class AccountSettingsService {
     input: UpdateAccountRequest,
     context: SelfServiceContext,
   ): Promise<AccountView> {
+    const now = this.clock();
+    const current = await this.loadActiveAccount(owner.accountId);
+    await this.assertLegalGate(this.db, owner.accountId, now);
+
     const nextDisplayName =
       input.displayName === undefined ? undefined : input.displayName.trim();
     if (nextDisplayName !== undefined && nextDisplayName.length === 0) {
@@ -164,9 +215,6 @@ export class AccountSettingsService {
       }
       spend = { limit: input.spendLimitMinor, currency: input.spendCurrency };
     }
-
-    const current = await this.loadActiveAccount(owner.accountId);
-    const now = this.clock();
 
     if (newCredential !== undefined) {
       try {
@@ -224,6 +272,9 @@ export class AccountSettingsService {
 
     const revokedSessionIds: string[] = [];
     const updated = await this.db.transaction(async (tx) => {
+      // Re-check inside the transaction so a newly published version cannot
+      // slip in between the pre-check and the account write (C-011).
+      await this.assertLegalGate(tx, owner.accountId, now);
       const [row] = await tx
         .update(accounts)
         .set(changes)
@@ -355,6 +406,19 @@ export class AccountSettingsService {
   ): Promise<void> {
     const now = this.clock();
     await this.db.transaction(async (tx) => {
+      const [current] = await tx
+        .select({ status: accounts.status })
+        .from(accounts)
+        .where(eq(accounts.id, owner.accountId))
+        .limit(1);
+      if (current?.status !== "active") {
+        throw new HttpError(
+          403,
+          "account_inactive",
+          "This account cannot be deleted in its current state.",
+        );
+      }
+      await this.assertLegalGate(tx, owner.accountId, now);
       const [row] = await tx
         .update(accounts)
         .set({ status: "deleted", updatedAt: now })
