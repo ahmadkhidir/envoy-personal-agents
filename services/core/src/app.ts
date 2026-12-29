@@ -2,7 +2,54 @@ import { randomUUID } from "node:crypto";
 
 import { Hono, type Handler } from "hono";
 
+import { createAuthRouter } from "./accounts/auth/auth-router.js";
+import {
+  createAuthService,
+  type AuthService,
+  type AuthServiceDependencies,
+} from "./accounts/auth/auth-service.js";
+import { InMemoryAuthArtifactStore } from "./accounts/auth/artifact-store.js";
+import type {
+  AccountsDatabase,
+  AuthArtifactStore,
+  AuthSecurityPolicy,
+  IdentityAssertionVerifier,
+} from "./accounts/auth/types.js";
+import { createLegalRouter } from "./accounts/legal/legal-router.js";
+import { createLegalService, type LegalService } from "./accounts/legal/legal-service.js";
+import { createOnboardingRouter } from "./accounts/onboarding/onboarding-router.js";
+import {
+  createOnboardingService,
+  type OnboardingService,
+} from "./accounts/onboarding/onboarding-service.js";
+import { createProvisioningRouter } from "./accounts/provisioning/provisioning-router.js";
+import {
+  createProvisioningService,
+  type ProvisioningService,
+} from "./accounts/provisioning/provisioning-service.js";
+import {
+  createAccountSettingsService,
+  type AccountSettingsService,
+} from "./accounts/self-service/account-settings-service.js";
+import { InMemoryEmailChangeCodeStore } from "./accounts/self-service/email-change-code-store.js";
+import {
+  createEmailChangeService,
+  type EmailChangeService,
+} from "./accounts/self-service/email-change-service.js";
+import {
+  createOwnerProfileService,
+  type OwnerProfileService,
+} from "./accounts/self-service/owner-profile-service.js";
+import { createSelfServiceRouter } from "./accounts/self-service/self-service-router.js";
+import type {
+  AuthenticationServiceAccountManager,
+  EmailChangeCodeStore,
+} from "./accounts/self-service/types.js";
+import type { AnalyticsDispatcher } from "./analytics/index.js";
 import { HealthResponseSchema } from "./contracts/health.js";
+import type { EmailDelivery, PushDelivery } from "./delivery/index.js";
+import { createFriendsRouter } from "./friends/friends-router.js";
+import { createFriendsService, type FriendsService } from "./friends/friends-service.js";
 import type { AppEnv } from "./http/context.js";
 import { buildErrorResponse, HttpError, mapError } from "./http/errors.js";
 import type { HealthCheck } from "./http/health.js";
@@ -12,17 +59,224 @@ import {
   requestLoggerMiddleware,
   requireCorrelationId,
 } from "./http/middleware.js";
+import { createNotificationRouter } from "./notifications/notification-router.js";
+import {
+  createNotificationService,
+  type NotificationService,
+} from "./notifications/notification-service.js";
+import { createPrivacyRouter } from "./privacy/privacy-router.js";
+import { createPrivacyService, type PrivacyService } from "./privacy/privacy-service.js";
+import { createSafetyRouter } from "./safety/safety-router.js";
+import { createSafetyService, type SafetyService } from "./safety/safety-service.js";
+
+/** Shared domain services mounted by the composed Phase 1 HTTP app. */
+export interface CoreServices {
+  readonly authService: AuthService;
+  readonly legalService: LegalService;
+  readonly provisioningService: ProvisioningService;
+  readonly onboardingService: OnboardingService;
+  readonly accountSettingsService: AccountSettingsService;
+  readonly emailChangeService: EmailChangeService;
+  readonly ownerProfileService: OwnerProfileService;
+  readonly privacyService: PrivacyService;
+  readonly friendsService: FriendsService;
+  readonly notificationService: NotificationService;
+  readonly safetyService: SafetyService;
+}
+
+/** External adapter boundary consumed when building the shared domain services. */
+export interface CoreServiceDependencies {
+  readonly db: AccountsDatabase;
+  readonly identityVerifier: IdentityAssertionVerifier;
+  readonly emailDelivery: EmailDelivery;
+  readonly pushDelivery: PushDelivery;
+  readonly authAccountManager: AuthenticationServiceAccountManager;
+  readonly analytics: AnalyticsDispatcher;
+  readonly logger: Logger;
+  readonly clock?: () => Date;
+  readonly artifactStore?: AuthArtifactStore;
+  readonly emailChangeCodeStore?: EmailChangeCodeStore;
+  readonly authPolicy?: Partial<AuthSecurityPolicy>;
+}
+
+/**
+ * Build the shared Phase 1 domain services once so every router receives the
+ * same owner session authenticator, private artifact stores, analytics
+ * dispatcher, and logger (architecture.md § Component: Core Service,
+ * § Cross-Cutting Concerns).
+ */
+export function createCoreServices(dependencies: CoreServiceDependencies): CoreServices {
+  const clock = dependencies.clock ?? (() => new Date());
+  const logger = dependencies.logger;
+  const analytics = dependencies.analytics;
+  const db = dependencies.db;
+  const artifactStore =
+    dependencies.artifactStore ?? new InMemoryAuthArtifactStore();
+  const emailChangeCodeStore =
+    dependencies.emailChangeCodeStore ?? new InMemoryEmailChangeCodeStore();
+
+  const legalService = createLegalService({ db, analytics, logger, clock });
+  const provisioningService = createProvisioningService({
+    db,
+    legalService,
+    analytics,
+    logger,
+    clock,
+  });
+  const authDependencies: AuthServiceDependencies = {
+    db,
+    identityVerifier: dependencies.identityVerifier,
+    emailDelivery: dependencies.emailDelivery,
+    legalService,
+    provisioner: provisioningService,
+    analytics,
+    artifactStore,
+    logger,
+    clock,
+    ...(dependencies.authPolicy === undefined ? {} : { policy: dependencies.authPolicy }),
+  };
+  const authService = createAuthService(authDependencies);
+  const onboardingService = createOnboardingService({
+    db,
+    legalService,
+    analytics,
+    logger,
+    clock,
+  });
+  const accountSettingsService = createAccountSettingsService({
+    db,
+    analytics,
+    authAccountManager: dependencies.authAccountManager,
+    artifactStore,
+    emailChangeCodeStore,
+    logger,
+    clock,
+  });
+  const emailChangeService = createEmailChangeService({
+    db,
+    emailDelivery: dependencies.emailDelivery,
+    authAccountManager: dependencies.authAccountManager,
+    analytics,
+    codeStore: emailChangeCodeStore,
+    logger,
+    clock,
+  });
+  const ownerProfileService = createOwnerProfileService({ db, clock });
+  const notificationService = createNotificationService({
+    db,
+    analytics,
+    pushDelivery: dependencies.pushDelivery,
+    logger,
+    clock,
+  });
+  const friendsService = createFriendsService({
+    db,
+    notificationService,
+    analytics,
+    logger,
+    clock,
+  });
+  const privacyService = createPrivacyService({ db, analytics, logger, clock });
+  const safetyService = createSafetyService({
+    db,
+    notificationService,
+    clock,
+  });
+
+  return {
+    authService,
+    legalService,
+    provisioningService,
+    onboardingService,
+    accountSettingsService,
+    emailChangeService,
+    ownerProfileService,
+    privacyService,
+    friendsService,
+    notificationService,
+    safetyService,
+  };
+}
 
 export interface AppOptions {
   readonly logger?: Logger;
   readonly healthCheck?: HealthCheck;
+  /**
+   * Domain services to mount. Omit only for the Phase 0 health/middleware
+   * baseline; the Core Service entrypoint always supplies the full runtime.
+   */
+  readonly services?: CoreServices;
 }
 
 const SERVICE_UNAVAILABLE_MESSAGE = "The service is temporarily unavailable. Try again shortly.";
 
 /**
- * Build the Phase 0 Core Service HTTP baseline. Only the C-055 health
- * interface is exposed; feature endpoints arrive in later phases.
+ * Mount every frozen Phase 1 contract route group exactly once:
+ * - C-002–C-006 public auth provider route group and owner sign-out
+ * - C-007–C-010 published legal documents, owner legal acceptance, onboarding,
+ *   and personal-agent provisioning/status with their legal and agent gates
+ * - C-011–C-018 owner self-service, privacy, and profile
+ * - C-019–C-024 friendships, consent, blocking, and friend groups
+ * - C-050–C-053 notifications and device registrations
+ * - C-054 safety reports
+ * Retired C-001 is intentionally not exposed.
+ */
+function mountPhase1Routers(app: Hono<AppEnv>, services: CoreServices): void {
+  const authenticator = services.authService;
+
+  app.route("/", createAuthRouter({ authService: services.authService }));
+  app.route(
+    "/",
+    createLegalRouter({ legalService: services.legalService, authenticator }),
+  );
+  app.route(
+    "/",
+    createProvisioningRouter({
+      provisioningService: services.provisioningService,
+      authenticator,
+    }),
+  );
+  app.route(
+    "/",
+    createOnboardingRouter({
+      onboardingService: services.onboardingService,
+      authenticator,
+    }),
+  );
+  app.route(
+    "/",
+    createSelfServiceRouter({
+      accountSettingsService: services.accountSettingsService,
+      emailChangeService: services.emailChangeService,
+      ownerProfileService: services.ownerProfileService,
+      authenticator,
+    }),
+  );
+  app.route(
+    "/",
+    createPrivacyRouter({ privacyService: services.privacyService, authenticator }),
+  );
+  app.route(
+    "/",
+    createFriendsRouter({ friendsService: services.friendsService, authenticator }),
+  );
+  app.route(
+    "/",
+    createNotificationRouter({
+      notificationService: services.notificationService,
+      authenticator,
+    }),
+  );
+  app.route(
+    "/",
+    createSafetyRouter({ safetyService: services.safetyService, authenticator }),
+  );
+}
+
+/**
+ * Build the Core Service HTTP app: correlation id enforcement, structured
+ * request logs, the C-055 health interface, every Phase 1 domain router when
+ * services are supplied, and contract Error mapping for all failures.
  */
 export function createApp(options: AppOptions = {}): Hono<AppEnv> {
   const logger = options.logger ?? createLogger({ level: "info" });
@@ -57,6 +311,10 @@ export function createApp(options: AppOptions = {}): Hono<AppEnv> {
   // frozen C-055 path in `.contracts/api/openapi.yaml`.
   app.get("/healthz", healthHandler);
   app.get("/health", healthHandler);
+
+  if (options.services !== undefined) {
+    mountPhase1Routers(app, options.services);
+  }
 
   app.notFound((c) => {
     const valid = (c.get("correlationValid") as boolean | undefined) ?? false;
