@@ -88,7 +88,12 @@ repository. Never copy live state into a file.
 | Contracts | OpenAPI 3.1 under `.contracts/`, linted with Redocly CLI | OpenAPI 3.1 |
 | Tests | Vitest for server and evaluations; `flutter_test` and `integration_test` for mobile | Vitest 5.x |
 | Model access | Server-side Model Gateway to the pinned provider and model the specification names (OpenCode Go, Muse Ember 1.1) | Pinned in `evaluations/config/pinned-model.json` |
-| Secrets | Environment configuration from `.env` locally and CI environment variables; managed cloud Secrets Store provider not yet selected | — |
+| Authentication Service | Provider-neutral boundary; current binding Firebase Authentication (FlutterFire client, Core Service token verification); Core Service owns MFA/legal/reactivation/sessions | ADR-003 |
+| Push Notification Service | Current binding Firebase Cloud Messaging + APNs | ADR-003 |
+| Email Delivery Service | Current binding Resend Free | ADR-003 |
+| Relational Store hosting | Current binding Supabase PostgreSQL 16 Free (upgrade to Pro before market launch) | ADR-003 |
+| Compute hosting | Current binding GCP Cloud Run free tier (Core Service) + free e2-micro VM (worker) | ADR-003 |
+| Secrets | Google Secret Manager free tier in production; environment configuration from `.env` locally and CI variables | ADR-003 |
 
 Changing a stack choice is a decision: record it in `.decisions/` and update this table.
 
