@@ -1,13 +1,28 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/auth/auth.dart';
 import '../core/contracts/contracts.dart';
 import '../core/network/network.dart';
 import '../core/offline/offline.dart';
+import '../core/providers.dart';
+import '../core/state/envoy_notifier.dart';
 import 'app_routes.dart';
 import 'app_shell_status.dart';
+
+/// App-level source for session gates, legal re-acceptance status, personal
+/// agent status, and navigation shell badge counts (`C-003`, `C-004`,
+/// `C-006`, `C-008`, `C-010`, `C-050`).
+final appShellControllerProvider =
+    NotifierProvider<AppShellController, int>(AppShellController.new);
+
+/// Optional shell controller for screens that can run without a shell in
+/// isolated widget tests. The running app provides the controller through a
+/// nested [ProviderScope].
+final activeAppShellControllerProvider = Provider<AppShellController?>(
+  (ref) => null,
+);
 
 /// Which top-level surface the app gate currently requires.
 enum AppGateStage { loading, signIn, authenticated }
@@ -41,32 +56,14 @@ class AppGateDecision {
 /// through [CoreServiceClient] (`C-003`, `C-004`, `C-006`, `C-008`, `C-010`,
 /// `C-050`). Pending approval counts are a slot that the Approvals feature
 /// updates once its endpoint is wired; notifications are read from C-050.
-class AppShellController extends ChangeNotifier {
-  AppShellController({
-    required this.authGateway,
-    required CoreServiceClient coreClient,
-    ConnectivityMonitor? connectivity,
-  }) : _coreClient = coreClient,
-       _sessionManager = coreClient.sessionManager,
-       _connectivity = connectivity,
-       _connection = connectivity?.current ?? ConnectionStatus.online {
-    _sessionSubscription = _sessionManager.changes.listen(_onSessionChange);
-    _identitySubscription = authGateway.identityChanges.listen(
-      _onIdentityChange,
-    );
-    _connectivitySubscription = _connectivity?.changes.listen(
-      _onConnectivityChange,
-    );
-    unawaited(initialize());
-  }
+class AppShellController extends EnvoyNotifier {
+  late final AuthGateway authGateway;
+  late final CoreServiceClient _coreClient;
+  late final CoreSessionManager _sessionManager;
+  late final ConnectivityMonitor? _connectivity;
 
-  final AuthGateway authGateway;
-  final CoreServiceClient _coreClient;
-  final CoreSessionManager _sessionManager;
-  final ConnectivityMonitor? _connectivity;
-
-  late final StreamSubscription<CoreSessionChange> _sessionSubscription;
-  late final StreamSubscription<AuthIdentity?> _identitySubscription;
+  StreamSubscription<CoreSessionChange>? _sessionSubscription;
+  StreamSubscription<AuthIdentity?>? _identitySubscription;
   StreamSubscription<ConnectionStatus>? _connectivitySubscription;
 
   Future<void>? _initializeFuture;
@@ -74,7 +71,7 @@ class AppShellController extends ChangeNotifier {
   int _sessionEpoch = 0;
   bool _initializing = true;
   bool _disposed = false;
-  ConnectionStatus _connection;
+  late ConnectionStatus _connection;
   String? _returnToRoute;
   String? _statusMessage;
   AppShellLoadStatus _loadStatus = AppShellLoadStatus.idle;
@@ -84,6 +81,33 @@ class AppShellController extends ChangeNotifier {
       const <LegalAcceptanceStatus>[];
   int _pendingApprovalsCount = 0;
   int _unreadNotificationsCount = 0;
+
+  @override
+  int build() {
+    final int revision = super.build();
+    _disposed = false;
+    authGateway = ref.watch(authGatewayProvider);
+    _coreClient = ref.watch(coreServiceClientProvider);
+    _sessionManager = _coreClient.sessionManager;
+    _connectivity = ref.watch(connectivityMonitorProvider);
+    _connection = _connectivity?.current ?? ConnectionStatus.online;
+    _sessionSubscription = _sessionManager.changes.listen(_onSessionChange);
+    _identitySubscription = authGateway.identityChanges.listen(
+      _onIdentityChange,
+    );
+    _connectivitySubscription = _connectivity?.changes.listen(
+      _onConnectivityChange,
+    );
+    ref.onDispose(() {
+      _disposed = true;
+      markDisposed();
+      _sessionSubscription?.cancel();
+      _identitySubscription?.cancel();
+      _connectivitySubscription?.cancel();
+    });
+    unawaited(initialize());
+    return revision;
+  }
 
   bool get isInitializing => _initializing;
   bool get isAuthenticated => _sessionManager.isAuthenticated;
@@ -419,16 +443,7 @@ class AppShellController extends ChangeNotifier {
 
   void _notify() {
     if (!_disposed) {
-      notifyListeners();
+      notifyChanged();
     }
-  }
-
-  @override
-  void dispose() {
-    _disposed = true;
-    _sessionSubscription.cancel();
-    _identitySubscription.cancel();
-    _connectivitySubscription?.cancel();
-    super.dispose();
   }
 }

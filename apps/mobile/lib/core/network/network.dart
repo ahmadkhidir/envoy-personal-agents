@@ -7,3 +7,4 @@ export 'core_http_transport.dart';
 export 'core_service_client.dart';
 export 'core_session.dart';
 export 'correlation_id.dart';
+export 'session_store.dart';
