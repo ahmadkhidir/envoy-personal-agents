@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "248922180945",
+    "project_id": "envoy-mobile-test-20261228",
+    "storage_bucket": "envoy-mobile-test-20261228.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:248922180945:android:8769a48290b9e5cfb99770",
+        "android_client_info": {
+          "package_name": "com.envoy.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBtGKCGlLBfQMG5PjmtEeq62St1MnrmyNE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:248922180945:android:f18ecb294e682174b99770",
+        "android_client_info": {
+          "package_name": "com.example.mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBtGKCGlLBfQMG5PjmtEeq62St1MnrmyNE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

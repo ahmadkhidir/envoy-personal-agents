@@ -12,8 +12,13 @@
 *.secrets
 secrets/
 .secrets/
-google-services.json
-GoogleService-Info.plist
+# Firebase client configuration is non-secret and tracked (NFR-015, ADR-003).
+# Server-side service-account and APNs credentials never enter the repository.
+!apps/mobile/android/app/google-services.json
+!apps/mobile/ios/Runner/GoogleService-Info.plist
+*.p8
+*service-account*.json
+serviceAccountKey.json
 
 # Node.js dependencies, build outputs, and logs
 node_modules/
