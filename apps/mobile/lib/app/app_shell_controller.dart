@@ -1,0 +1,434 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+import '../core/auth/auth.dart';
+import '../core/contracts/contracts.dart';
+import '../core/network/network.dart';
+import '../core/offline/offline.dart';
+import 'app_routes.dart';
+import 'app_shell_status.dart';
+
+/// Which top-level surface the app gate currently requires.
+enum AppGateStage { loading, signIn, authenticated }
+
+/// Decision returned by the auth gate for a requested route.
+class AppGateDecision {
+  const AppGateDecision._(this.stage, {this.returnToRoute});
+
+  const AppGateDecision.loading() : this._(AppGateStage.loading);
+
+  const AppGateDecision.signIn({String? returnToRoute})
+    : this._(AppGateStage.signIn, returnToRoute: returnToRoute);
+
+  const AppGateDecision.authenticated() : this._(AppGateStage.authenticated);
+
+  final AppGateStage stage;
+
+  /// The protected route to reopen after re-authentication, when one was asked
+  /// for while signed out (`docs/Envoy/user-flow.md` § Authentication gate).
+  final String? returnToRoute;
+
+  bool get isLoading => stage == AppGateStage.loading;
+  bool get requiresSignIn => stage == AppGateStage.signIn;
+  bool get isAuthenticated => stage == AppGateStage.authenticated;
+}
+
+/// Single app-level source for session gates, legal re-acceptance status,
+/// personal agent status, and navigation shell badge counts.
+///
+/// It reads authentication through [AuthGateway] and account state only
+/// through [CoreServiceClient] (`C-003`, `C-004`, `C-006`, `C-008`, `C-010`,
+/// `C-050`). Pending approval counts are a slot that the Approvals feature
+/// updates once its endpoint is wired; notifications are read from C-050.
+class AppShellController extends ChangeNotifier {
+  AppShellController({
+    required this.authGateway,
+    required CoreServiceClient coreClient,
+    ConnectivityMonitor? connectivity,
+  }) : _coreClient = coreClient,
+       _sessionManager = coreClient.sessionManager,
+       _connectivity = connectivity,
+       _connection = connectivity?.current ?? ConnectionStatus.online {
+    _sessionSubscription = _sessionManager.changes.listen(_onSessionChange);
+    _identitySubscription = authGateway.identityChanges.listen(
+      _onIdentityChange,
+    );
+    _connectivitySubscription = _connectivity?.changes.listen(
+      _onConnectivityChange,
+    );
+    unawaited(initialize());
+  }
+
+  final AuthGateway authGateway;
+  final CoreServiceClient _coreClient;
+  final CoreSessionManager _sessionManager;
+  final ConnectivityMonitor? _connectivity;
+
+  late final StreamSubscription<CoreSessionChange> _sessionSubscription;
+  late final StreamSubscription<AuthIdentity?> _identitySubscription;
+  StreamSubscription<ConnectionStatus>? _connectivitySubscription;
+
+  Future<void>? _initializeFuture;
+  Future<void>? _refreshInFlight;
+  int _sessionEpoch = 0;
+  bool _initializing = true;
+  bool _disposed = false;
+  ConnectionStatus _connection;
+  String? _returnToRoute;
+  String? _statusMessage;
+  AppShellLoadStatus _loadStatus = AppShellLoadStatus.idle;
+  PersonalAgent? _personalAgent;
+  List<LegalAcceptanceStatus> _legalStatuses = const <LegalAcceptanceStatus>[];
+  List<LegalAcceptanceStatus> _pendingLegalDocuments =
+      const <LegalAcceptanceStatus>[];
+  int _pendingApprovalsCount = 0;
+  int _unreadNotificationsCount = 0;
+
+  bool get isInitializing => _initializing;
+  bool get isAuthenticated => _sessionManager.isAuthenticated;
+  AppShellLoadStatus get loadStatus => _loadStatus;
+  String? get statusMessage => _statusMessage;
+  bool get isOffline =>
+      _connection == ConnectionStatus.offline ||
+      _loadStatus == AppShellLoadStatus.offline;
+
+  /// The owner's personal agent, or null while provisioning is pending.
+  PersonalAgent? get personalAgent => _personalAgent;
+  PersonalAgentStatus? get agentStatus => _personalAgent?.status;
+
+  List<LegalAcceptanceStatus> get legalStatuses => _legalStatuses;
+
+  /// Legal document types whose current published version requires acceptance.
+  List<LegalAcceptanceStatus> get pendingLegalDocuments =>
+      _pendingLegalDocuments;
+  bool get legalReacceptanceRequired => _pendingLegalDocuments.isNotEmpty;
+
+  /// Whether general account and agent mutations may proceed. Legal acceptance
+  /// itself stays reachable so the owner can clear the gate.
+  bool get accountActionsAllowed =>
+      isAuthenticated &&
+      _loadStatus == AppShellLoadStatus.ready &&
+      !legalReacceptanceRequired;
+
+  /// Pending approval request badge slot (`docs/Envoy/screens.md`
+  /// § App navigation shell).
+  int get pendingApprovalsCount => _pendingApprovalsCount;
+
+  /// Unread notification badge count from C-050.
+  int get unreadNotificationsCount => _unreadNotificationsCount;
+
+  /// Whether new personal agent work may start under the current server state.
+  bool get agentWorkAllowed => agentWorkRefusalReason == null;
+
+  /// Owner-readable reason why new personal agent work is refused, or null
+  /// when it may proceed (`FEAT-001`, `FEAT-014`).
+  String? get agentWorkRefusalReason {
+    if (!isAuthenticated) {
+      return 'Sign in to direct your personal agent.';
+    }
+    switch (_loadStatus) {
+      case AppShellLoadStatus.idle:
+      case AppShellLoadStatus.loading:
+        return 'Checking your personal agent status before new work can start.';
+      case AppShellLoadStatus.offline:
+        return "You're offline. Reconnect and refresh before your personal "
+            'agent can start new work.';
+      case AppShellLoadStatus.error:
+        return "Your personal agent's status couldn't be confirmed. Try again "
+            'before starting new work.';
+      case AppShellLoadStatus.ready:
+        break;
+    }
+    if (legalReacceptanceRequired) {
+      return 'Accept the updated legal documents in Settings before your '
+          'personal agent can start new work.';
+    }
+    final PersonalAgent? agent = _personalAgent;
+    if (agent == null) {
+      return 'Your personal agent is still being set up.';
+    }
+    switch (agent.status) {
+      case PersonalAgentStatus.active:
+        return null;
+      case PersonalAgentStatus.paused:
+        return 'Your personal agent is paused and cannot start new work.';
+      case PersonalAgentStatus.suspended:
+        return 'Your personal agent is suspended and cannot start new work.';
+    }
+  }
+
+  /// Route to reopen after successful re-authentication, if any.
+  String? get returnToRoute => _returnToRoute;
+
+  /// Returns the auth gate decision for [route] and remembers it when the
+  /// requested destination is protected and the owner is signed out.
+  AppGateDecision gateFor(String route) {
+    final bool signedOutOrBooting =
+        _initializing || !_sessionManager.isAuthenticated;
+    if (signedOutOrBooting && route.isNotEmpty && route != AppRoutes.launch) {
+      _returnToRoute ??= route;
+    }
+    if (_initializing) {
+      return const AppGateDecision.loading();
+    }
+    if (!_sessionManager.isAuthenticated) {
+      return AppGateDecision.signIn(returnToRoute: _returnToRoute);
+    }
+    return const AppGateDecision.authenticated();
+  }
+
+  /// Current gate decision without requesting a new destination.
+  AppGateDecision get gate {
+    if (_initializing) {
+      return const AppGateDecision.loading();
+    }
+    if (!_sessionManager.isAuthenticated) {
+      return AppGateDecision.signIn(returnToRoute: _returnToRoute);
+    }
+    return const AppGateDecision.authenticated();
+  }
+
+  /// Consumes the route remembered across a sign-in interruption.
+  String? consumeReturnToRoute() {
+    final String? route = _returnToRoute;
+    _returnToRoute = null;
+    return route;
+  }
+
+  /// Loads or reloads account gates and badges from the Core Service.
+  Future<void> initialize() => _initializeFuture ??= _runInitialize();
+
+  Future<void> _runInitialize() async {
+    try {
+      await authGateway.currentIdentity();
+    } catch (_) {
+      // The provider check is advisory; the Core session remains the auth
+      // source when the provider is temporarily unavailable.
+    }
+    if (_disposed) {
+      return;
+    }
+    _initializing = false;
+    _notify();
+    if (_sessionManager.isAuthenticated) {
+      await refreshStatus();
+    }
+  }
+
+  /// Refreshes legal acceptances, personal agent status, and unread count.
+  ///
+  /// Concurrent calls share one in-flight refresh. Results from a session that
+  /// ended while the request was in flight are discarded.
+  Future<void> refreshStatus() {
+    if (!isAuthenticated) {
+      return Future<void>.value();
+    }
+    final Future<void>? existing = _refreshInFlight;
+    if (existing != null) {
+      return existing;
+    }
+    late final Future<void> future;
+    future = _performRefresh().whenComplete(() {
+      if (identical(_refreshInFlight, future)) {
+        _refreshInFlight = null;
+      }
+    });
+    _refreshInFlight = future;
+    return future;
+  }
+
+  Future<void> _performRefresh() async {
+    if (_connection == ConnectionStatus.offline) {
+      _loadStatus = AppShellLoadStatus.offline;
+      _statusMessage = null;
+      _notify();
+      return;
+    }
+    final int epoch = _sessionEpoch;
+    _loadStatus = AppShellLoadStatus.loading;
+    _statusMessage = null;
+    _notify();
+    try {
+      final List<Object?> results = await Future.wait<Object?>(
+        <Future<Object?>>[
+          _coreClient.listLegalAcceptances(),
+          _loadPersonalAgent(),
+          _coreClient.listNotifications(limit: 1),
+        ],
+      );
+      if (_disposed || epoch != _sessionEpoch) {
+        return;
+      }
+      final List<LegalAcceptanceStatus> legal =
+          results[0]! as List<LegalAcceptanceStatus>;
+      final PersonalAgent? agent = results[1] as PersonalAgent?;
+      final NotificationPage notifications = results[2]! as NotificationPage;
+      _legalStatuses = List<LegalAcceptanceStatus>.unmodifiable(legal);
+      _pendingLegalDocuments = List<LegalAcceptanceStatus>.unmodifiable(
+        legal.where(
+          (LegalAcceptanceStatus status) => status.requiresAcceptance,
+        ),
+      );
+      _personalAgent = agent;
+      _unreadNotificationsCount = notifications.unreadCount;
+      _loadStatus = AppShellLoadStatus.ready;
+      _statusMessage = null;
+      _notify();
+    } on CoreApiException catch (error) {
+      if (_disposed || epoch != _sessionEpoch) {
+        return;
+      }
+      if (error.isUnauthorized || error.sessionEnded) {
+        if (_sessionManager.isAuthenticated) {
+          _sessionManager.revoke(reason: CoreSessionEndReason.expired);
+        }
+        return;
+      }
+      _loadStatus = AppShellLoadStatus.error;
+      _statusMessage = _messageFor(error);
+      _notify();
+    } on CoreTransportException {
+      if (_disposed || epoch != _sessionEpoch) {
+        return;
+      }
+      _loadStatus = AppShellLoadStatus.offline;
+      _statusMessage = null;
+      _notify();
+    } on CoreProtocolException {
+      if (_disposed || epoch != _sessionEpoch) {
+        return;
+      }
+      _loadStatus = AppShellLoadStatus.error;
+      _statusMessage =
+          'The service returned an unexpected response. Try again.';
+      _notify();
+    } catch (_) {
+      if (_disposed || epoch != _sessionEpoch) {
+        return;
+      }
+      _loadStatus = AppShellLoadStatus.error;
+      _statusMessage = "We couldn't refresh your account status. Try again.";
+      _notify();
+    }
+  }
+
+  Future<PersonalAgent?> _loadPersonalAgent() async {
+    try {
+      return await _coreClient.getPersonalAgent();
+    } on CoreApiException catch (error) {
+      if (error.isNotFound) {
+        return null;
+      }
+      rethrow;
+    }
+  }
+
+  String _messageFor(CoreApiException error) {
+    if (error.isForbidden) {
+      return error.message.isEmpty
+          ? "You don't have permission to view this account status."
+          : error.message;
+    }
+    if (error.isThrottled) {
+      final int? wait = error.retryAfterSeconds;
+      return wait == null
+          ? 'Too many attempts. Wait a moment and try again.'
+          : 'Too many attempts. Try again in $wait seconds.';
+    }
+    if (error.isRetryable) {
+      return "We couldn't refresh your account status. Try again.";
+    }
+    return error.message.isEmpty
+        ? "We couldn't refresh your account status. Try again."
+        : error.message;
+  }
+
+  /// Updates the Approvals badge slot from a feature refresh.
+  void updatePendingApprovalsCount(int count) {
+    if (count < 0) {
+      throw ArgumentError.value(count, 'count', 'Must not be negative.');
+    }
+    if (_pendingApprovalsCount == count) {
+      return;
+    }
+    _pendingApprovalsCount = count;
+    _notify();
+  }
+
+  /// Updates the unread notification badge after a read-state mutation.
+  void updateUnreadNotificationsCount(int count) {
+    if (count < 0) {
+      throw ArgumentError.value(count, 'count', 'Must not be negative.');
+    }
+    if (_unreadNotificationsCount == count) {
+      return;
+    }
+    _unreadNotificationsCount = count;
+    _notify();
+  }
+
+  void _onSessionChange(CoreSessionChange change) {
+    switch (change.kind) {
+      case CoreSessionChangeKind.established:
+        _sessionEpoch++;
+        _refreshInFlight = null;
+        _clearAccountData();
+        _notify();
+        unawaited(refreshStatus());
+      case CoreSessionChangeKind.rotated:
+        break;
+      case CoreSessionChangeKind.revoked:
+        _sessionEpoch++;
+        _refreshInFlight = null;
+        _clearAccountData();
+        _notify();
+    }
+  }
+
+  void _onIdentityChange(AuthIdentity? identity) {
+    if (identity == null && _sessionManager.isAuthenticated) {
+      _sessionManager.revoke(reason: CoreSessionEndReason.signedOut);
+    }
+  }
+
+  void _onConnectivityChange(ConnectionStatus status) {
+    _connection = status;
+    if (status == ConnectionStatus.offline) {
+      if (_sessionManager.isAuthenticated) {
+        _loadStatus = AppShellLoadStatus.offline;
+        _statusMessage = null;
+        _notify();
+      }
+      return;
+    }
+    if (_sessionManager.isAuthenticated) {
+      unawaited(refreshStatus());
+    }
+  }
+
+  void _clearAccountData() {
+    _loadStatus = AppShellLoadStatus.idle;
+    _statusMessage = null;
+    _personalAgent = null;
+    _legalStatuses = const <LegalAcceptanceStatus>[];
+    _pendingLegalDocuments = const <LegalAcceptanceStatus>[];
+    _pendingApprovalsCount = 0;
+    _unreadNotificationsCount = 0;
+  }
+
+  void _notify() {
+    if (!_disposed) {
+      notifyListeners();
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _sessionSubscription.cancel();
+    _identitySubscription.cancel();
+    _connectivitySubscription?.cancel();
+    super.dispose();
+  }
+}

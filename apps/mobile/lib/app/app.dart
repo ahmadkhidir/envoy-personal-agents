@@ -10,10 +10,15 @@ class EnvoyApp extends StatelessWidget {
     super.key,
     this.router = const AppRouter(),
     this.themeMode = ThemeMode.system,
+    this.home,
   });
 
   final AppRouter router;
   final ThemeMode themeMode;
+
+  /// Optional gated home surface. When omitted, the router's launch surface
+  /// remains the root destination.
+  final Widget? home;
 
   @override
   Widget build(BuildContext context) {
@@ -25,6 +30,7 @@ class EnvoyApp extends StatelessWidget {
       themeMode: themeMode,
       supportedLocales: const <Locale>[Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      home: home,
       onGenerateRoute: router.onGenerateRoute,
       builder: (context, child) =>
           EnvoySystemUi(child: child ?? const SizedBox.shrink()),

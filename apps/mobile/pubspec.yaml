@@ -23,3 +23,11 @@ flutter:
   uses-material-design: true
   assets:
     - assets/brand/master.png
+    - assets/illustrations/first-personal-agent-route/master.png
+    - assets/illustrations/first-owner-sign-up-route/master.png
+    - assets/illustrations/personal-agent-onboarding-route/master.png
+    - assets/illustrations/no-notifications-route/master.png
+    - assets/illustrations/no-privacy-requests-route/master.png
+    - assets/illustrations/recover-access-route/master.png
+    - assets/illustrations/no-friend-connections-route/master.png
+    - assets/illustrations/no-safety-activity-route/master.png
