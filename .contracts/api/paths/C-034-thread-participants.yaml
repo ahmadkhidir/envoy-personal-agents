@@ -16,10 +16,19 @@ parameters:
 post:
   x-contract-id: C-034
   x-contract-status: frozen
-  x-contract-entities: [ThreadParticipant, FriendThread, Friendship, Account, PersonalAgent]
+  x-contract-entities: [ThreadParticipant, FriendThread, Friendship, Account, PersonalAgent, Notification]
   operationId: addThreadParticipant
   summary: Confirm adding the proposed participant as invited.
-  description: Confirms an AddParticipantProposal, creates the consenting mutual friend ThreadParticipant with joiningStatus invited, notifies existing participants, and reopens a confirmed plan to proposed when joining completes. The new participant sees only messages created after their joining confirmation.
+  description: |
+    Confirms an ephemeral AddParticipantProposal draft referenced by proposalId, creates
+    the consenting mutual friend ThreadParticipant with joiningStatus invited, notifies
+    existing participants, and reopens a confirmed plan to proposed when joining
+    completes. The draft is not a persisted entity; it expires after 24 hours, when its
+    source session closes or is deleted, or when the owner confirms or cancels it. A valid
+    confirmation deletes the draft immediately; a confirmation after expiry, cancellation,
+    or source session close or deletion returns not found or conflict and creates no
+    participant, invitation, message, or thread change. The new participant sees only
+    messages created after their joining confirmation.
   tags:
   - Threads
   security:
@@ -37,7 +46,7 @@ post:
             proposalId:
               type: string
               minLength: 1
-              description: Transport-only proposal reference from AddParticipantProposal.proposalId.
+              description: Transport-only ephemeral draft proposal reference from AddParticipantProposal.proposalId; expires after 24 hours, when its source session closes or is deleted, or when confirmed or cancelled.
   responses:
     '201':
       description: Participant added as invited.
@@ -58,13 +67,13 @@ post:
           schema:
             $ref: ../openapi.yaml#/components/schemas/Error
     '404':
-      description: Not found; the record does not exist or is not visible to the acting owner.
+      description: Not found; the thread or ephemeral add-participant proposal draft is unknown, expired, cancelled, or its source session closed or was deleted; no participant, invitation, message, or thread change is created.
       content:
         application/json:
           schema:
             $ref: ../openapi.yaml#/components/schemas/Error
     '409':
-      description: Conflict; the record state does not allow this operation.
+      description: Conflict; the proposal draft was already confirmed, its source session closed, or the thread or participant state does not allow this addition; no participant, invitation, message, or thread change is created.
       content:
         application/json:
           schema:

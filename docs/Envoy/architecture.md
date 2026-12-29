@@ -132,7 +132,7 @@ NFR coverage by component:
 | NFR-008 to NFR-010 | Mobile App, Core Service, Agent Orchestrator, Tool and Integration Layer, Notification Delivery, deployment topology |
 | NFR-011 to NFR-019, NFR-038 | Core Service, Policy and Approval Engine, Tool and Integration Layer, Secrets Store |
 | NFR-020 to NFR-022 | Model Gateway, Agent Orchestrator, Tool and Integration Layer, Evaluation Harness |
-| NFR-023 to NFR-036, NFR-039 to NFR-045 | Core Service, Relational Store, Secrets Store, Retrieval and Session Search, Tool and Integration Layer, Notification Delivery |
+| NFR-023 to NFR-036, NFR-039 to NFR-046 | Core Service, Relational Store, Secrets Store, Retrieval and Session Search, Tool and Integration Layer, Notification Delivery |
 | NFR-037 | Notification Delivery, Mobile App, Relational Store |
 
 ## Architecture Diagram

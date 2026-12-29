@@ -19,7 +19,7 @@ post:
   x-contract-entities: [FriendThread, ThreadParticipant, Friendship, Account, PersonalAgent, OwnerSession]
   operationId: proposeThreadParticipant
   summary: Ask the owner personal agent to propose adding a participant.
-  description: Returns an unsaved AddParticipantProposal naming a consenting mutual friend and the prospective-only access and plan-reopen consequences. No ThreadParticipant or invitation is created until the owner confirms via POST /friend-threads/{friendThreadId}/participants.
+  description: Returns an ephemeral AddParticipantProposal draft referenced by proposalId naming a consenting mutual friend and the prospective-only access and plan-reopen consequences. The draft expires after 24 hours, when its source session closes or is deleted, or when the owner confirms or cancels it, and is not a persisted entity. No ThreadParticipant, invitation, message, or thread change is created until the owner confirms via POST /friend-threads/{friendThreadId}/participants.
   tags:
   - Threads
   security:

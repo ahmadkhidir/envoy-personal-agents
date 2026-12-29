@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:envoy:schema:policy-rule",
   "title": "PolicyRule",
-  "description": "One owner permission rule governing an action category for one specific friend, one FriendGroup, or all friends.",
+  "description": "One owner permission rule governing an action category for one specific friend, one FriendGroup, or all friends. A rule scoped to a FriendGroup is deleted with that group in the same transaction.",
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -43,7 +43,7 @@
     },
     "scopeFriendGroupId": {
       "type": "string",
-      "description": "References the scoped FriendGroup. Present exactly when scopeType is friendGroup."
+      "description": "References the scoped FriendGroup. Present exactly when scopeType is friendGroup; deleted with the FriendGroup."
     },
     "effect": {
       "type": "string",

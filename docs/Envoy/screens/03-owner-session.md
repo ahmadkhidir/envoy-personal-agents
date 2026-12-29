@@ -27,7 +27,7 @@
 | Dismiss remembered detail | Action | Discards the proposed detail without saving it | All | Tertiary | `—` |
 | Add participant proposal (Card) | Display | Presents the personal agent's proposal to add a consenting mutual friend to an existing thread, with prospective-only access and plan-reopen consequences | All | Tertiary | `READ[FriendThread(purpose)]; READ[Friendship(status)]` |
 | Confirm add participant | Action | Sends the invited participant after the owner confirms the personal agent's add-participant proposal | All | Secondary | `WRITE[ThreadParticipant(friendThreadId, accountId, personalAgentId, joiningStatus)]` |
-| Friend thread proposal (Bottom sheet) | Library: Join confirmation | Opens when the goal needs a friend; its primary action sends invitations and confirms the initiating owner's personal agent joining; blocks until the owner acts or cancels, keeping any draft here | All | Secondary | `READ[FriendThread(purpose -> Slot.purpose), ThreadParticipant(personalAgentId -> Slot.participants)]` |
+| Friend thread proposal (Bottom sheet) | Library: Join confirmation | Opens when the goal needs a friend; its primary action sends invitations and confirms the initiating owner's personal agent joining; blocks until the owner confirms or cancels, and cancelling discards the ephemeral proposal without creating an invitation or thread | All | Secondary | `READ[FriendThread(purpose -> Slot.purpose), ThreadParticipant(personalAgentId -> Slot.participants)]` |
 | Session feedback (Snackbar) | Feedback | Shows search scope, offline, and server-error outcomes inline | All | — | `READ[Screen state]` |
 
 ### States
@@ -42,6 +42,8 @@
 | Agent activity motion panel | working | Personal agent is working | Agent activity motion with a text status naming the personal agent |
 | Friend thread proposal (Bottom sheet) | error | Proposal invitations failed to send | Inline error with retry; the proposal remains unconfirmed |
 | Friend thread proposal (Bottom sheet) | offline | No connection when sending invitations | Send action disabled until reconnected |
+| Friend thread proposal (Bottom sheet) | expired | The proposal expired, was cancelled, or its source session closed or was deleted before confirmation | Proposal is no longer available; no invitation, message, or thread is created |
+| Add participant proposal (Card) | expired | The proposal expired, was cancelled, or its source session closed or was deleted before confirmation | Proposal is no longer available; no invitation, message, or added participant is created |
 | Remembered detail prompt (Card) | error | Memory confirmation save failed | Inline error with retry; the proposed detail stays unconfirmed |
 | Remembered detail prompt (Card) | offline | No connection when confirming a remembered detail | Prompt readable; edit and confirm actions disabled until reconnected |
 | Remembered detail label (Text field) | error | Remembered detail label is empty or save failed | Inline error with retry; the proposed label stays editable |
