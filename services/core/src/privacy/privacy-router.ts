@@ -54,6 +54,12 @@ export function createPrivacyRouter(
     const download = await privacyService.downloadPrivacyExport(
       owner.accountId,
       privacyRequestId,
+      {
+        correlationId: getRequestCorrelationId(c),
+        sessionId: owner.session.id,
+        platform: owner.session.platform,
+        locale: owner.account.locale,
+      },
     );
     return c.body(JSON.stringify(download.payload), 200, {
       "Content-Type": "application/json; charset=utf-8",

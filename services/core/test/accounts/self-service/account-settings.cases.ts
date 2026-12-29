@@ -4,7 +4,14 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
 import { AuthenticationServiceError } from "../../../src/accounts/self-service/types.js";
-import { accounts, accountSessions, deviceRegistrations, personalAgents } from "../../../src/db/schema.js";
+import { ErrorResponseSchema } from "../../../src/contracts/error.js";
+import {
+  accounts,
+  accountSessions,
+  deviceRegistrations,
+  legalDocuments,
+  personalAgents,
+} from "../../../src/db/schema.js";
 import {
   apiRequest,
   asRecord,
@@ -210,6 +217,91 @@ describe("C-011 account settings", () => {
         ),
       );
     expect(rows).toHaveLength(2);
+  });
+
+  it("refuses PATCH and DELETE with the 403 legal gate and no mutation until the current legal version is accepted", async () => {
+    const stack = newStack();
+    const owner = await signUpOwner(stack, { displayName: "Legal Gate Owner" });
+    const now = stack.clock.now();
+    await testDatabase.db.insert(legalDocuments).values({
+      id: "legal_document_privacy_v2_self_service_gate",
+      documentType: "privacy",
+      version: "2.0",
+      title: "Privacy Policy v2",
+      bodyText: "Updated privacy terms for the legal gate test.",
+      effectiveAt: now,
+      createdAt: now,
+      updatedAt: now,
+    });
+    stack.analytics.records.length = 0;
+
+    const blockedPatch = await patchAccount(stack, owner.token, {
+      displayName: "Blocked Rename",
+      newCredential: "blocked-credential-sentinel",
+    });
+    expect(blockedPatch.status).toBe(403);
+    const patchError = ErrorResponseSchema.parse(blockedPatch.body);
+    expect(patchError.code).toBe("legal_gate_required");
+
+    const blockedDelete = await apiRequest(stack.app, "DELETE", "/account", {
+      token: owner.token,
+    });
+    expect(blockedDelete.status).toBe(403);
+    const deleteError = ErrorResponseSchema.parse(blockedDelete.body);
+    expect(deleteError.code).toBe("legal_gate_required");
+
+    expect(stack.authAccountManager.credentialCalls).toHaveLength(0);
+    const [accountRow] = await testDatabase.db
+      .select()
+      .from(accounts)
+      .where(eq(accounts.id, owner.accountId));
+    expect(accountRow).toMatchObject({
+      status: "active",
+      displayName: "Legal Gate Owner",
+    });
+    expect(accountRow?.credentialUpdatedAt).toBeNull();
+    const [agentRow] = await testDatabase.db
+      .select()
+      .from(personalAgents)
+      .where(eq(personalAgents.accountId, owner.accountId));
+    expect(agentRow?.status).toBe("active");
+    const activeSessions = await testDatabase.db
+      .select()
+      .from(accountSessions)
+      .where(
+        and(
+          eq(accountSessions.accountId, owner.accountId),
+          eq(accountSessions.status, "active"),
+        ),
+      );
+    expect(activeSessions).toHaveLength(1);
+    expect(
+      stack.analytics.records
+        .map((record) => record.event)
+        .filter((event) => event.event_name === "account_settings_updated"),
+    ).toHaveLength(0);
+
+    const accepted = await apiRequest(stack.app, "POST", "/account/legal-acceptances", {
+      token: owner.token,
+      body: { documentType: "privacy", documentVersion: "2.0" },
+    });
+    expect(accepted.status).toBe(201);
+
+    const allowedPatch = await patchAccount(stack, owner.token, {
+      displayName: "Legal Gate Renamed",
+    });
+    expect(allowedPatch.status).toBe(200);
+    expect(asRecord(allowedPatch.body)["displayName"]).toBe("Legal Gate Renamed");
+
+    const allowedDelete = await apiRequest(stack.app, "DELETE", "/account", {
+      token: owner.token,
+    });
+    expect(allowedDelete.status).toBe(204);
+    const [deletedAccount] = await testDatabase.db
+      .select()
+      .from(accounts)
+      .where(eq(accounts.id, owner.accountId));
+    expect(deletedAccount?.status).toBe("deleted");
   });
 });
 
