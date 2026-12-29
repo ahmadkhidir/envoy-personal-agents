@@ -943,6 +943,83 @@ describe("C-017 privacy export", () => {
     expect(storedProfile).toHaveLength(1);
   });
 
+  it("writes a tamper-evident private audit record on export download without exporting it", async () => {
+    const stack = newStack();
+    const owner = await signUpOwner(stack);
+    const other = await signUpOwner(stack);
+    const exportRequest = await createPrivacyRequest(stack, owner.token, "export");
+    const exportRequestId = asRecord(exportRequest.body)["id"] as string;
+
+    const notReady = await apiRequest(
+      stack.app,
+      "GET",
+      `/account/privacy-requests/${exportRequestId}/export`,
+      { token: owner.token },
+    );
+    expect(notReady.status).toBe(409);
+    expect(await stack.privacyService.auditStore.list()).toEqual([]);
+
+    await completeRequest(exportRequestId);
+    const download = await apiRequest(
+      stack.app,
+      "GET",
+      `/account/privacy-requests/${exportRequestId}/export`,
+      { token: owner.token, correlationId: "privacy-export-audit-corr" },
+    );
+    expect(download.status).toBe(200);
+    const payload = JSON.parse(download.text) as Record<string, unknown>;
+    expect(Object.keys(payload).sort()).toEqual(ENVELOPE_KEYS);
+
+    const records = await stack.privacyService.auditStore.list();
+    expect(records).toHaveLength(1);
+    expect(records[0]).toMatchObject({
+      sequence: 1,
+      eventType: "privacy_export_download",
+      actor: owner.accountId,
+      actorKind: "owner",
+      accountId: owner.accountId,
+      privacyRequestId: exportRequestId,
+      timestamp: stack.clock.now().toISOString(),
+      correlationId: "privacy-export-audit-corr",
+    });
+    expect(records[0]?.previousHash).toBe("0".repeat(64));
+    expect(records[0]?.hash).toMatch(/^[a-f0-9]{64}$/);
+    expect(await stack.privacyService.auditStore.verifyChain()).toEqual({
+      valid: true,
+      recordCount: 1,
+    });
+    expect(download.text).not.toContain("privacy_export_download");
+    expect(download.text).not.toContain(records[0]?.hash ?? "");
+    expect(payload).not.toHaveProperty("auditRecords");
+    expect(payload).not.toHaveProperty("auditLog");
+
+    const foreignDownload = await apiRequest(
+      stack.app,
+      "GET",
+      `/account/privacy-requests/${exportRequestId}/export`,
+      { token: other.token },
+    );
+    expect(foreignDownload.status).toBe(404);
+    expect(await stack.privacyService.auditStore.list()).toHaveLength(1);
+
+    const secondDownload = await apiRequest(
+      stack.app,
+      "GET",
+      `/account/privacy-requests/${exportRequestId}/export`,
+      { token: owner.token, correlationId: "privacy-export-audit-corr-2" },
+    );
+    expect(secondDownload.status).toBe(200);
+    const chained = await stack.privacyService.auditStore.list();
+    expect(chained).toHaveLength(2);
+    expect(chained[1]?.sequence).toBe(2);
+    expect(chained[1]?.previousHash).toBe(chained[0]?.hash);
+    expect(chained[1]?.privacyRequestId).toBe(exportRequestId);
+    expect(await stack.privacyService.auditStore.verifyChain()).toEqual({
+      valid: true,
+      recordCount: 2,
+    });
+  });
+
   it("returns owner-scoped 404 and non-ready 409 without mutating request status", async () => {
     const stack = newStack();
     const ownerA = await signUpOwner(stack);

@@ -12,6 +12,7 @@ import {
   friendGroupMembers,
   friendGroups,
   friendships,
+  notifications,
   ownerProfiles,
   ownerSessions,
   paymentMethods,
@@ -40,8 +41,8 @@ type RetentionDatabase = PgDatabase<
  * - ConnectedAccount secret references and PaymentMethod provider references
  *   are scrubbed and revoked (NFR-034, NFR-042);
  * - OwnerProfile, OwnerSession content, ConfirmedMemory, PolicyRule,
- *   ResponseDesign, and FriendGroup rows owned by the account are deleted
- *   (NFR-028, NFR-030, NFR-032, NFR-041);
+ *   ResponseDesign, Notification content, and FriendGroup rows owned by the
+ *   account are deleted (NFR-028, NFR-030, NFR-032, NFR-040, NFR-041);
  * - Friendship consent on the deleted side is withdrawn (NFR-029) and thread
  *   participation is marked left/declined so agent context excludes it
  *   (NFR-031);
@@ -99,6 +100,8 @@ export async function applyAccountDeletionRetention(
     .where(eq(paymentMethods.accountId, accountId));
 
   await executor.delete(ownerProfiles).where(eq(ownerProfiles.accountId, accountId));
+  // NFR-040: notification content is deleted on account deletion.
+  await executor.delete(notifications).where(eq(notifications.accountId, accountId));
   // Owner-session deletion cascades SessionMessage rows (NFR-030).
   await executor.delete(ownerSessions).where(eq(ownerSessions.accountId, accountId));
   await executor.delete(confirmedMemories).where(eq(confirmedMemories.accountId, accountId));

@@ -423,7 +423,7 @@ describe("account deletion retention", () => {
         id: randomUUID(),
         accountId: ownerA.accountId,
         kind: "system",
-        summary: "A notification",
+        summary: "A_NOTIFICATION_CONTENT_SENTINEL",
         createdAt: now,
       },
       {
@@ -688,6 +688,24 @@ describe("account deletion retention", () => {
     expect(participantA?.joiningStatus).toBe("left");
     expect(participantB?.joiningStatus).toBe("confirmed");
 
+    // NFR-040: notification content is deleted on account deletion, while the
+    // other owner's notifications remain intact.
+    expect(
+      await testDatabase.db
+        .select()
+        .from(notifications)
+        .where(eq(notifications.accountId, ownerA.accountId)),
+    ).toHaveLength(0);
+    expect(
+      await testDatabase.db
+        .select()
+        .from(notifications)
+        .where(eq(notifications.accountId, ownerB.accountId)),
+    ).toHaveLength(1);
+    expect(JSON.stringify(await testDatabase.db.select().from(notifications))).not.toContain(
+      "A_NOTIFICATION_CONTENT_SENTINEL",
+    );
+
     // Retained categories (NFR-033, NFR-035, NFR-043) and private artifact purge (NFR-048).
     expect(
       await testDatabase.db
@@ -712,12 +730,6 @@ describe("account deletion retention", () => {
         .select()
         .from(safetyReports)
         .where(eq(safetyReports.reporterAccountId, ownerA.accountId)),
-    ).toHaveLength(1);
-    expect(
-      await testDatabase.db
-        .select()
-        .from(notifications)
-        .where(eq(notifications.accountId, ownerA.accountId)),
     ).toHaveLength(1);
     expect(
       await testDatabase.db

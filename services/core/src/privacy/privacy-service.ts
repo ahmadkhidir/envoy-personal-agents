@@ -3,6 +3,10 @@ import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq } from "drizzle-orm";
 
 import type { AnalyticsDispatcher } from "../analytics/index.js";
+import {
+  InMemoryAuditLogStore,
+  type AuditLogStore,
+} from "../audit/index.js";
 import { accounts, privacyRequests } from "../db/schema.js";
 import { HttpError } from "../http/errors.js";
 import { createLogger, type Logger } from "../http/logger.js";
@@ -23,6 +27,7 @@ import {
 export interface PrivacyServiceDependencies {
   readonly db: PrivacyDatabase;
   readonly analytics: AnalyticsDispatcher;
+  readonly auditStore?: AuditLogStore;
   readonly logger?: Logger;
   readonly clock?: () => Date;
 }
@@ -46,12 +51,15 @@ export interface PrivacyExportDownload {
 export class PrivacyService {
   private readonly db: PrivacyDatabase;
   private readonly analytics: AnalyticsDispatcher;
+  /** Private hash-chained audit storage (NFR-019); never part of the export envelope. */
+  readonly auditStore: AuditLogStore;
   private readonly logger: Logger;
   private readonly clock: () => Date;
 
   constructor(dependencies: PrivacyServiceDependencies) {
     this.db = dependencies.db;
     this.analytics = dependencies.analytics;
+    this.auditStore = dependencies.auditStore ?? new InMemoryAuditLogStore();
     this.logger = dependencies.logger ?? createLogger({ level: "info" });
     this.clock = dependencies.clock ?? (() => new Date());
   }
@@ -151,6 +159,7 @@ export class PrivacyService {
   async downloadPrivacyExport(
     accountId: string,
     privacyRequestId: string,
+    context?: PrivacyContext,
   ): Promise<PrivacyExportDownload> {
     const [request] = await this.db
       .select()
@@ -191,6 +200,18 @@ export class PrivacyService {
       }
       throw error;
     }
+
+    await this.auditStore.append({
+      eventType: "privacy_export_download",
+      actor: accountId,
+      actorKind: "owner",
+      accountId,
+      privacyRequestId: request.id,
+      timestamp: now,
+      ...(context?.correlationId === undefined
+        ? {}
+        : { correlationId: context.correlationId }),
+    });
 
     return {
       payload,

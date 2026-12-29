@@ -10,12 +10,7 @@ import { and, eq, or, sql } from "drizzle-orm";
 
 import type { AnalyticsDispatcher } from "../../analytics/index.js";
 import { databaseErrorCode } from "../../db/client.js";
-import {
-  accounts,
-  accountSessions,
-  deviceRegistrations,
-  personalAgents,
-} from "../../db/schema.js";
+import { accounts, accountSessions, personalAgents } from "../../db/schema.js";
 import type {
   Account,
   AccountSession,
@@ -24,6 +19,10 @@ import type {
 import type { EmailDelivery } from "../../delivery/index.js";
 import { HttpError } from "../../http/errors.js";
 import { createLogger, type Logger } from "../../http/logger.js";
+import {
+  createNotificationService,
+  type NotificationService,
+} from "../../notifications/notification-service.js";
 import {
   LegalSignupValidationError,
   recordSignupLegalAcceptances,
@@ -106,6 +105,7 @@ export interface AuthServiceDependencies {
   readonly provisioner: PersonalAgentProvisioner;
   readonly analytics: AnalyticsDispatcher;
   readonly artifactStore?: AuthArtifactStore;
+  readonly notificationService?: NotificationService;
   readonly logger?: Logger;
   readonly clock?: () => Date;
   readonly policy?: Partial<AuthSecurityPolicy>;
@@ -192,6 +192,7 @@ export class AuthService implements SessionAuthenticator {
   private readonly provisioner: PersonalAgentProvisioner;
   private readonly analytics: AnalyticsDispatcher;
   private readonly artifactStore: AuthArtifactStore;
+  private readonly notificationService: NotificationService;
   private readonly logger: Logger;
   private readonly clock: () => Date;
   private readonly policy: AuthSecurityPolicy;
@@ -206,6 +207,14 @@ export class AuthService implements SessionAuthenticator {
     this.artifactStore = dependencies.artifactStore ?? new InMemoryAuthArtifactStore();
     this.logger = dependencies.logger ?? createLogger({ level: "info" });
     this.clock = dependencies.clock ?? (() => new Date());
+    this.notificationService =
+      dependencies.notificationService ??
+      createNotificationService({
+        db: dependencies.db,
+        analytics: dependencies.analytics,
+        logger: this.logger,
+        clock: this.clock,
+      });
     this.policy = { ...DEFAULT_AUTH_SECURITY_POLICY, ...(dependencies.policy ?? {}) };
   }
 
@@ -1003,15 +1012,8 @@ export class AuthService implements SessionAuthenticator {
         .where(
           and(eq(accountSessions.accountId, account.id), eq(accountSessions.status, "active")),
         );
-      await tx
-        .update(deviceRegistrations)
-        .set({ status: "revoked", updatedAt: now })
-        .where(
-          and(
-            eq(deviceRegistrations.accountId, account.id),
-            eq(deviceRegistrations.status, "active"),
-          ),
-        );
+      // FEAT-014, NFR-044: revoke every device registration and delete push tokens now.
+      await this.notificationService.revokeAllDevicesForAccount(account.id, { db: tx });
     });
     await this.artifactStore.revokeAllSessionCredentialsForAccount(account.id, now);
 
@@ -1144,17 +1146,12 @@ export class AuthService implements SessionAuthenticator {
         .update(accountSessions)
         .set({ status: "revoked", revokedAt: now, updatedAt: now })
         .where(eq(accountSessions.id, owner.session.id));
-      if (input.deviceRegistrationId !== undefined) {
-        await tx
-          .update(deviceRegistrations)
-          .set({ status: "revoked", updatedAt: now })
-          .where(
-            and(
-              eq(deviceRegistrations.id, input.deviceRegistrationId),
-              eq(deviceRegistrations.accountId, owner.accountId),
-            ),
-          );
-      }
+      // FEAT-013, NFR-044: the supplied device registration loses its push token now.
+      await this.notificationService.revokeDeviceForSignOut(
+        owner.accountId,
+        input.deviceRegistrationId,
+        { db: tx },
+      );
     });
     await this.artifactStore.revokeSessionCredentials(owner.session.id, now);
   }
