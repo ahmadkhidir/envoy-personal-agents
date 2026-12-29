@@ -1,7 +1,7 @@
 # Asset ledger
 
-One section per asset family: prompt block, variants, and slot table. All slots are `Pending` until
-the file exists at the recorded path.
+One section per asset family: prompt block, variants, and slot table. A slot is `Pending` until the
+file exists at the recorded path, then `Done`.
 
 ## brand — brand mark
 
@@ -29,7 +29,7 @@ Create a 1920x1080, 30 fps, 8-second seamless looping rendered video, 16:9 lands
 
 | Slot | File | Status |
 |---|---|---|
-| master | agent-activity-motion/master.mp4 | Pending |
+| master | agent-activity-motion/master.mp4 | Done |
 
 ## first-personal-agent-route — illustration
 
