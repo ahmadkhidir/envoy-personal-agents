@@ -84,10 +84,12 @@ export class AccountSettingsService {
   }
 
   /**
-   * C-011 legal gate: refuse owner account mutations while any current legal
-   * document version differs from the owner's latest LegalAcceptance
-   * (FEAT-014). Callers must run this before any account, session, or device
-   * mutation.
+   * C-011 legal gate: refuse owner account mutations unless the owner has a
+   * LegalAcceptance for the current published version of every required legal
+   * document type (FEAT-014). Matching by accepted (type, version) pair keeps
+   * the gate deterministic even when an old and a new acceptance share the
+   * same frozen timestamp (schema.md LegalAcceptance). Callers must run this
+   * before any account, session, or device mutation.
    */
   private async assertLegalGate(
     executor: SelfServiceDatabase,
@@ -102,22 +104,16 @@ export class AccountSettingsService {
           documentVersion: legalAcceptances.documentVersion,
         })
         .from(legalAcceptances)
-        .where(eq(legalAcceptances.accountId, accountId))
-        .orderBy(
-          desc(legalAcceptances.acceptedAt),
-          desc(legalAcceptances.createdAt),
-          desc(legalAcceptances.id),
-        ),
+        .where(eq(legalAcceptances.accountId, accountId)),
     ]);
-    const latestVersionByType = new Map<string, string>();
-    for (const acceptance of acceptances) {
-      if (!latestVersionByType.has(acceptance.documentType)) {
-        latestVersionByType.set(acceptance.documentType, acceptance.documentVersion);
-      }
-    }
+    const acceptedVersions = new Set(
+      acceptances.map(
+        (acceptance) => `${acceptance.documentType}:${acceptance.documentVersion}`,
+      ),
+    );
     const stale = currentDocs.some(
       (document) =>
-        latestVersionByType.get(document.documentType) !== document.version,
+        !acceptedVersions.has(`${document.documentType}:${document.version}`),
     );
     if (stale) {
       throw new HttpError(

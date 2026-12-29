@@ -5,6 +5,7 @@ import {
   index,
   integer,
   pgEnum,
+  pgSchema,
   pgTable,
   text,
   timestamp,
@@ -1108,6 +1109,50 @@ export const legalDocuments = pgTable(
   ],
 );
 
+/**
+ * Private tables that are intentionally outside the 27 public product
+ * entities and outside the owner export (NFR-019, FEAT-014).
+ */
+export const privateSchema = pgSchema("private");
+
+/**
+ * Private append-only, hash-chained audit record (NFR-019, NFR-033).
+ *
+ * Audit records are not product entities, have no foreign-key cascade to
+ * owner data, and are retained independently of account deletion for the
+ * NFR-033 12-month window.
+ */
+export const auditRecords = privateSchema.table(
+  "audit_records",
+  {
+    id: text("id").primaryKey(),
+    sequence: integer("sequence").notNull(),
+    eventType: varchar("event_type", { length: 100 }).notNull(),
+    actor: text("actor").notNull(),
+    actorKind: varchar("actor_kind", { length: 32 }).notNull(),
+    accountId: text("account_id").notNull(),
+    privacyRequestId: text("privacy_request_id"),
+    occurredAt: timestamp("occurred_at", { withTimezone: true, mode: "date" }).notNull(),
+    correlationId: text("correlation_id"),
+    previousHash: varchar("previous_hash", { length: 64 }).notNull(),
+    hash: varchar("hash", { length: 64 }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("audit_records_sequence_unique").on(table.sequence),
+    index("audit_records_account_id_idx").on(table.accountId, table.occurredAt),
+    check("audit_records_sequence_positive", sql`${table.sequence} > 0`),
+    check(
+      "audit_records_actor_kind_valid",
+      sql`${table.actorKind} IN ('owner', 'personalAgent', 'system', 'support')`,
+    ),
+    check(
+      "audit_records_previous_hash_format",
+      sql`${table.previousHash} ~ '^[a-f0-9]{64}$'`,
+    ),
+    check("audit_records_hash_format", sql`${table.hash} ~ '^[a-f0-9]{64}$'`),
+  ],
+);
+
 export const schema = {
   accounts,
   personalAgents,
@@ -1136,6 +1181,7 @@ export const schema = {
   deviceRegistrations,
   accountSessions,
   legalDocuments,
+  auditRecords,
 };
 
 export type Account = typeof accounts.$inferSelect;
@@ -1192,3 +1238,5 @@ export type AccountSession = typeof accountSessions.$inferSelect;
 export type NewAccountSession = typeof accountSessions.$inferInsert;
 export type LegalDocument = typeof legalDocuments.$inferSelect;
 export type NewLegalDocument = typeof legalDocuments.$inferInsert;
+export type AuditRecordRow = typeof auditRecords.$inferSelect;
+export type NewAuditRecordRow = typeof auditRecords.$inferInsert;
