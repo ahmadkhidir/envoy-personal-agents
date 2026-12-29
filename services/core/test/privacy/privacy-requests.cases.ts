@@ -4,8 +4,13 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
 import {
+  InMemoryAuditLogStore,
+  PostgresAuditLogStore,
+} from "../../src/audit/index.js";
+import {
   actionLogEntries,
   approvalRequests,
+  auditRecords,
   confirmedMemories,
   connectedAccounts,
   connectedActions,
@@ -1018,6 +1023,70 @@ describe("C-017 privacy export", () => {
       valid: true,
       recordCount: 2,
     });
+  });
+
+  it("uses the durable Postgres audit store by default, stays injectable, and retains records after account deletion (NFR-019, NFR-033)", async () => {
+    const defaultStack = newStack();
+    expect(defaultStack.privacyService.auditStore).toBeInstanceOf(PostgresAuditLogStore);
+    const owner = await signUpOwner(defaultStack);
+    const exportRequest = await createPrivacyRequest(defaultStack, owner.token, "export");
+    const exportRequestId = asRecord(exportRequest.body)["id"] as string;
+    await completeRequest(exportRequestId);
+    const download = await apiRequest(
+      defaultStack.app,
+      "GET",
+      `/account/privacy-requests/${exportRequestId}/export`,
+      { token: owner.token, correlationId: "privacy-export-retention-corr" },
+    );
+    expect(download.status).toBe(200);
+    const exportedText = download.text;
+    const recordsBeforeDelete = await defaultStack.privacyService.auditStore.list({
+      accountId: owner.accountId,
+    });
+    expect(recordsBeforeDelete).toHaveLength(1);
+    expect(exportedText).not.toContain(recordsBeforeDelete[0]?.hash ?? "");
+    expect(exportedText).not.toContain("privacy_export_download");
+
+    const deleted = await apiRequest(defaultStack.app, "DELETE", "/account", {
+      token: owner.token,
+    });
+    expect(deleted.status).toBe(204);
+
+    // NFR-033: private audit records are retained, not cascaded with the account.
+    const recordsAfterDelete = await defaultStack.privacyService.auditStore.list({
+      accountId: owner.accountId,
+    });
+    expect(recordsAfterDelete).toEqual(recordsBeforeDelete);
+    expect(await defaultStack.privacyService.auditStore.verifyChain()).toEqual({
+      valid: true,
+      recordCount: recordsAfterDelete.length,
+    });
+
+    const injected = new InMemoryAuditLogStore();
+    const injectedStack = context.createStack({ auditStore: injected });
+    const injectedOwner = await signUpOwner(injectedStack);
+    const injectedRequest = await createPrivacyRequest(
+      injectedStack,
+      injectedOwner.token,
+      "export",
+    );
+    const injectedRequestId = asRecord(injectedRequest.body)["id"] as string;
+    await completeRequest(injectedRequestId);
+    const injectedDownload = await apiRequest(
+      injectedStack.app,
+      "GET",
+      `/account/privacy-requests/${injectedRequestId}/export`,
+      { token: injectedOwner.token },
+    );
+    expect(injectedDownload.status).toBe(200);
+    expect(await injected.list()).toHaveLength(1);
+    // The injected store must not write to the default Postgres store.
+    expect(
+      await testDatabase.db
+        .select()
+        .from(auditRecords)
+        .where(eq(auditRecords.accountId, injectedOwner.accountId)),
+    ).toHaveLength(0);
   });
 
   it("returns owner-scoped 404 and non-ready 409 without mutating request status", async () => {

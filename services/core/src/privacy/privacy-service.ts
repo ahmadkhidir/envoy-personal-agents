@@ -4,7 +4,7 @@ import { and, asc, desc, eq } from "drizzle-orm";
 
 import type { AnalyticsDispatcher } from "../analytics/index.js";
 import {
-  InMemoryAuditLogStore,
+  PostgresAuditLogStore,
   type AuditLogStore,
 } from "../audit/index.js";
 import { accounts, privacyRequests } from "../db/schema.js";
@@ -59,7 +59,7 @@ export class PrivacyService {
   constructor(dependencies: PrivacyServiceDependencies) {
     this.db = dependencies.db;
     this.analytics = dependencies.analytics;
-    this.auditStore = dependencies.auditStore ?? new InMemoryAuditLogStore();
+    this.auditStore = dependencies.auditStore ?? new PostgresAuditLogStore(dependencies.db);
     this.logger = dependencies.logger ?? createLogger({ level: "info" });
     this.clock = dependencies.clock ?? (() => new Date());
   }

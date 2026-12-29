@@ -205,7 +205,7 @@ describe("Phase 0 gate: Core Service deliverable (C-055, NFR-008, NFR-014, NFR-0
         const logs = parseJsonLines(result.stdout);
         expect(logs.find((entry) => entry["event"] === "db.migrations.applied")).toMatchObject({
           database: database.name,
-          applied: 2,
+          applied: 3,
           legalDocuments: 3,
         });
         expect(JSON.stringify(logs)).not.toContain(decodeURIComponent(new URL(database.url).password));
@@ -232,7 +232,7 @@ describe("Phase 0 gate: Core Service deliverable (C-055, NFR-008, NFR-014, NFR-0
       expect(state.tables).toEqual(
         expect.arrayContaining(["accounts", "legal_documents", "policy_rules"]),
       );
-      expect(state.applied).toBe(2);
+      expect(state.applied).toBe(3);
       expect(state.legalDocuments).toBe(3);
     },
     45_000,
