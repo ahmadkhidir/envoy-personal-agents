@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:envoy:schema:account",
+  "title": "Account",
+  "description": "One owner account. Creates exactly one PersonalAgent under FEAT-001.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Stable identifier."
+    },
+    "externalSubjectId": {
+      "type": "string",
+      "description": "Personal data. Stable subject identifier from the account authentication provider."
+    },
+    "email": {
+      "type": "string",
+      "format": "email",
+      "description": "Personal data. Owner email address."
+    },
+    "pendingEmail": {
+      "type": "string",
+      "format": "email",
+      "description": "Personal data. New email address awaiting verification before it replaces email. Absent when no email change is pending."
+    },
+    "emailVerifiedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Personal data. Time the owner verified their email address. Present after verification."
+    },
+    "ageConfirmedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Personal data. Time the owner confirmed they are 18 or older. Present after confirmation."
+    },
+    "onboardingCompletedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Personal data. Time the owner continued from onboarding to Owner Sessions. Absent until onboarding is completed."
+    },
+    "mfaEnabled": {
+      "type": "boolean",
+      "description": "Personal data. Whether multi-factor authentication is required for owner sign-in."
+    },
+    "credentialUpdatedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Personal data. Time the owner last changed their sign-in credential."
+    },
+    "displayName": {
+      "type": "string",
+      "maxLength": 100,
+      "description": "Personal data. Owner display name."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "deactivated",
+        "deleted"
+      ],
+      "description": "Account lifecycle state."
+    },
+    "locale": {
+      "type": "string",
+      "maxLength": 20,
+      "description": "Personal data. Owner locale tag such as en-US."
+    },
+    "spendLimitMinor": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Personal data. Owner-set per-purchase limit in minor currency units. Absent means no purchase limit is set."
+    },
+    "spendCurrency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "description": "Personal data. Currency of spendLimitMinor. Present exactly when spendLimitMinor is present."
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Creation time (UTC)."
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Last update time (UTC)."
+    }
+  },
+  "required": [
+    "id",
+    "externalSubjectId",
+    "email",
+    "displayName",
+    "status",
+    "locale",
+    "createdAt",
+    "updatedAt"
+  ]
+}

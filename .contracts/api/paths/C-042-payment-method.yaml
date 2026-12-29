@@ -1,0 +1,98 @@
+parameters:
+- name: X-Correlation-Id
+  in: header
+  required: true
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 128
+  description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
+- name: paymentMethodId
+  in: path
+  required: true
+  schema:
+    $ref: ../../schemas/PaymentMethod.json#/properties/id
+  description: Stable record identifier.
+patch:
+  x-contract-id: C-042
+  x-contract-status: frozen
+  x-contract-entities: [PaymentMethod]
+  operationId: updatePaymentMethod
+  summary: Set the default payment method or reconnect an expired method.
+  description: With isDefault true, makes this active method the default for later purchases and leaves the previous default connected with isDefault false. With authorizationToken, reconnects an expired or revoked method through the provider-hosted flow and sets status active.
+  tags:
+  - Payments
+  security:
+  - bearerAuth: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          properties:
+            isDefault:
+              $ref: ../../schemas/PaymentMethod.json#/properties/isDefault
+            authorizationToken:
+              type: string
+              minLength: 1
+              description: Transport-only opaque provider-hosted authorization result; never the provider payment-method reference.
+          minProperties: 1
+  responses:
+    '200':
+      description: Payment method updated.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/PaymentMethodView
+    '400':
+      description: Bad request; the request shape or value is invalid.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '401': &id002
+      description: Unauthorized; the owner session is missing, expired, or revoked.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '404': &id003
+      description: Not found; the record does not exist or is not visible to the acting owner.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '409':
+      description: Conflict; the record state does not allow this operation.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '422':
+      description: Unprocessable; a required validation or confirmation is missing.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+delete:
+  x-contract-id: C-042
+  x-contract-status: frozen
+  x-contract-entities: [PaymentMethod]
+  operationId: removePaymentMethod
+  summary: Remove and revoke a payment method.
+  description: Revokes the provider reference immediately, sets status revoked with revokedAt, and returns the mobile projection. Removing the default method leaves no active default until the owner selects a replacement.
+  tags:
+  - Payments
+  security:
+  - bearerAuth: []
+  responses:
+    '200':
+      description: Payment method removed.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/PaymentMethodView
+    '401': *id002
+    '404': *id003

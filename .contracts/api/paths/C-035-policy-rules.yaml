@@ -1,0 +1,100 @@
+parameters:
+- name: X-Correlation-Id
+  in: header
+  required: true
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 128
+  description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
+get:
+  x-contract-id: C-035
+  x-contract-status: frozen
+  x-contract-entities: [PolicyRule]
+  operationId: listPolicyRules
+  summary: List owner policy rules.
+  description: Returns PolicyRule records owned by the acting owner across messaging, scheduling, data sharing, and purchases.
+  tags:
+  - Controls
+  security:
+  - bearerAuth: []
+  responses:
+    '200':
+      description: Owner policy rules.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - items
+            properties:
+              items:
+                type: array
+                items:
+                  $ref: ../../schemas/PolicyRule.json
+    '401': &id002
+      description: Unauthorized; the owner session is missing, expired, or revoked.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+post:
+  x-contract-id: C-035
+  x-contract-status: frozen
+  x-contract-entities: [PolicyRule]
+  operationId: createPolicyRule
+  summary: Create one owner policy rule.
+  description: Creates a PolicyRule for the owner single PersonalAgent with actionCategory, scopeType, scope fields, and effect. Missing permission denies; narrower scope wins conflicts; conflicts are warned through POST /policy-rules/validation without blocking storage.
+  tags:
+  - Controls
+  security:
+  - bearerAuth: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          required:
+          - actionCategory
+          - scopeType
+          - effect
+          properties:
+            actionCategory:
+              $ref: ../../schemas/PolicyRule.json#/properties/actionCategory
+            scopeType:
+              $ref: ../../schemas/PolicyRule.json#/properties/scopeType
+            scopeAccountId:
+              $ref: ../../schemas/PolicyRule.json#/properties/scopeAccountId
+            scopeFriendGroupId:
+              $ref: ../../schemas/PolicyRule.json#/properties/scopeFriendGroupId
+            effect:
+              $ref: ../../schemas/PolicyRule.json#/properties/effect
+  responses:
+    '201':
+      description: Policy rule created.
+      content:
+        application/json:
+          schema:
+            $ref: ../../schemas/PolicyRule.json
+    '400':
+      description: Bad request; the request shape or value is invalid.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '401': *id002
+    '403':
+      description: Forbidden; the owner account, legal gate, or agent state refuses the operation.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '422':
+      description: Unprocessable; a required validation or confirmation is missing.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error

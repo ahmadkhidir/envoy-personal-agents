@@ -1,0 +1,126 @@
+parameters:
+- name: X-Correlation-Id
+  in: header
+  required: true
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 128
+  description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
+post:
+  x-contract-id: C-005
+  x-contract-status: frozen
+  x-contract-entities: [Account, AccountSession, DeviceRegistration]
+  operationId: requestRecoveryCode
+  summary: Request or resend an account recovery email code.
+  description: Always returns the same accepted response whether or not the email holds an account; sends a code only when an account exists and invalidates any previous code.
+  tags:
+  - Auth
+  security: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          required:
+          - email
+          properties:
+            email:
+              $ref: ../../schemas/Account.json#/properties/email
+  responses:
+    '202':
+      description: Recovery request accepted generically.
+    '400': &id002
+      description: Bad request; the request shape or value is invalid.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '429': &id003
+      description: Throttled or locked; wait retryAfterSeconds before retrying.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+put:
+  x-contract-id: C-005
+  x-contract-status: frozen
+  x-contract-entities: [Account, AccountSession, DeviceRegistration]
+  operationId: verifyRecoveryCode
+  summary: Verify a recovery code.
+  description: Verifies the recovery code against the current unexpired code and returns a short-lived transport-only recoveryToken. Wrong, expired, throttled, or locked attempts never change the credential.
+  tags:
+  - Auth
+  security: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          required:
+          - email
+          - code
+          properties:
+            email:
+              $ref: ../../schemas/Account.json#/properties/email
+            code:
+              type: string
+              description: Transport-only recovery code.
+  responses:
+    '200':
+      description: Recovery code verified.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - recoveryToken
+            properties:
+              recoveryToken:
+                type: string
+                description: Transport-only short-lived token authorizing POST /auth/recovery.
+    '400': *id002
+    '429': *id003
+patch:
+  x-contract-id: C-005
+  x-contract-status: frozen
+  x-contract-entities: [Account, AccountSession, DeviceRegistration]
+  operationId: saveRecoveryCredential
+  summary: Save a new credential through account recovery.
+  description: Replaces the owner credential after recovery code verification, records credentialUpdatedAt, revokes existing AccountSession records, and revokes DeviceRegistration records under NFR-017.
+  tags:
+  - Auth
+  security: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          required:
+          - recoveryToken
+          - newCredential
+          properties:
+            recoveryToken:
+              type: string
+              description: Transport-only token returned by PUT /auth/recovery.
+            newCredential:
+              type: string
+              description: Transport-only write-only replacement credential.
+  responses:
+    '204':
+      description: Credential replaced; existing sessions and device registrations revoked.
+    '400': *id002
+    '401':
+      description: Unauthorized; recovery token is invalid or expired.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '429': *id003

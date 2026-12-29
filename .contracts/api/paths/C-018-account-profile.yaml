@@ -1,0 +1,70 @@
+parameters:
+- name: X-Correlation-Id
+  in: header
+  required: true
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 128
+  description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
+get:
+  x-contract-id: C-018
+  x-contract-status: frozen
+  x-contract-entities: [OwnerProfile]
+  operationId: getOwnerProfile
+  summary: Read the owner profile carried by the personal agent.
+  description: Returns the single OwnerProfile with availability, preferences, and boundaries.
+  tags:
+  - Account
+  security:
+  - bearerAuth: []
+  responses:
+    '200':
+      description: Owner profile.
+      content:
+        application/json:
+          schema:
+            $ref: ../../schemas/OwnerProfile.json
+    '401': &id002
+      description: Unauthorized; the owner session is missing, expired, or revoked.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+put:
+  x-contract-id: C-018
+  x-contract-status: frozen
+  x-contract-entities: [OwnerProfile]
+  operationId: updateOwnerProfile
+  summary: Save availability, preferences, and boundaries.
+  description: Saves the owner profile fields; empty strings are valid and mean the detail is not provided.
+  tags:
+  - Account
+  security:
+  - bearerAuth: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          required:
+          - availabilityText
+          - preferencesText
+          - boundariesText
+          properties:
+            availabilityText:
+              $ref: ../../schemas/OwnerProfile.json#/properties/availabilityText
+            preferencesText:
+              $ref: ../../schemas/OwnerProfile.json#/properties/preferencesText
+            boundariesText:
+              $ref: ../../schemas/OwnerProfile.json#/properties/boundariesText
+  responses:
+    '200':
+      description: Owner profile saved.
+      content:
+        application/json:
+          schema:
+            $ref: ../../schemas/OwnerProfile.json
+    '401': *id002

@@ -1,0 +1,41 @@
+parameters:
+- name: X-Correlation-Id
+  in: header
+  required: true
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 128
+  description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
+- name: deviceRegistrationId
+  in: path
+  required: true
+  schema:
+    $ref: ../../schemas/DeviceRegistration.json#/properties/id
+  description: Stable record identifier.
+delete:
+  x-contract-id: C-053
+  x-contract-status: frozen
+  x-contract-entities: [DeviceRegistration]
+  operationId: revokeDevice
+  summary: Revoke a device push registration.
+  description: Revokes the DeviceRegistration and deletes its push token immediately under NFR-044 so no further push is delivered to that device; the in-app notification list remains intact.
+  tags:
+  - Devices
+  security:
+  - bearerAuth: []
+  responses:
+    '204':
+      description: Device registration revoked.
+    '401':
+      description: Unauthorized; the owner session is missing, expired, or revoked.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '404':
+      description: Not found; the record does not exist or is not visible to the acting owner.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error

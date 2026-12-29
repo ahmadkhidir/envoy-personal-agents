@@ -1,0 +1,91 @@
+parameters:
+- name: X-Correlation-Id
+  in: header
+  required: true
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 128
+  description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
+get:
+  x-contract-id: C-043
+  x-contract-status: frozen
+  x-contract-entities: [ConfirmedMemory]
+  operationId: listMemories
+  summary: List owner confirmed memory details.
+  description: Returns ConfirmedMemory records owned by the acting owner; defaults to active details carried into later sessions.
+  tags:
+  - Memory
+  security:
+  - bearerAuth: []
+  parameters:
+  - name: status
+    in: query
+    required: false
+    schema:
+      $ref: ../../schemas/ConfirmedMemory.json#/properties/status
+    description: Optional status filter; omit for active details.
+  responses:
+    '200':
+      description: Confirmed memory details.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - items
+            properties:
+              items:
+                type: array
+                items:
+                  $ref: ../../schemas/ConfirmedMemory.json
+    '400': &id002
+      description: Bad request; the request shape or value is invalid.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '401': &id003
+      description: Unauthorized; the owner session is missing, expired, or revoked.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+post:
+  x-contract-id: C-043
+  x-contract-status: frozen
+  x-contract-entities: [ConfirmedMemory]
+  operationId: createMemory
+  summary: Add or confirm a remembered detail.
+  description: Creates an active ConfirmedMemory with confirmedAt set, either for a owner-entered detail or a confirmed remembered-detail proposal. An empty label or empty detail text is refused; unconfirmed detail is never saved.
+  tags:
+  - Memory
+  security:
+  - bearerAuth: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          required:
+          - label
+          - detailText
+          properties:
+            label:
+              $ref: ../../schemas/ConfirmedMemory.json#/properties/label
+            detailText:
+              $ref: ../../schemas/ConfirmedMemory.json#/properties/detailText
+            sourceOwnerSessionId:
+              $ref: ../../schemas/ConfirmedMemory.json#/properties/sourceOwnerSessionId
+  responses:
+    '201':
+      description: Confirmed memory saved.
+      content:
+        application/json:
+          schema:
+            $ref: ../../schemas/ConfirmedMemory.json
+    '400': *id002
+    '401': *id003

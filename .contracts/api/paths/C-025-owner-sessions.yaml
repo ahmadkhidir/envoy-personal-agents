@@ -1,0 +1,76 @@
+parameters:
+- name: X-Correlation-Id
+  in: header
+  required: true
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 128
+  description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
+get:
+  x-contract-id: C-025
+  x-contract-status: frozen
+  x-contract-entities: [OwnerSession]
+  operationId: listOwnerSessions
+  summary: List resumable owner sessions.
+  description: Returns the owner OwnerSession records that are not deleted, newest activity first, with title, latest-message preview, status, and updatedAt.
+  tags:
+  - Sessions
+  security:
+  - bearerAuth: []
+  responses:
+    '200':
+      description: Owner sessions.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - items
+            properties:
+              items:
+                type: array
+                items:
+                  $ref: ../../schemas/OwnerSession.json
+    '401': &id002
+      description: Unauthorized; the owner session is missing, expired, or revoked.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+post:
+  x-contract-id: C-025
+  x-contract-status: frozen
+  x-contract-entities: [OwnerSession]
+  operationId: createOwnerSession
+  summary: Start a fresh owner session.
+  description: Creates a new active OwnerSession for the owner Account and its single PersonalAgent. When title is omitted or empty, the title defaults from the first owner message.
+  tags:
+  - Sessions
+  security:
+  - bearerAuth: []
+  requestBody:
+    required: false
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          properties:
+            title:
+              $ref: ../../schemas/OwnerSession.json#/properties/title
+  responses:
+    '201':
+      description: Owner session created.
+      content:
+        application/json:
+          schema:
+            $ref: ../../schemas/OwnerSession.json
+    '401': *id002
+    '403':
+      description: Forbidden; the owner account, legal gate, or agent state refuses the operation.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error

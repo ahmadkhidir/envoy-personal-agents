@@ -1,0 +1,102 @@
+parameters:
+- name: X-Correlation-Id
+  in: header
+  required: true
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 128
+  description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
+get:
+  x-contract-id: C-054
+  x-contract-status: frozen
+  x-contract-entities: [SafetyReport]
+  operationId: listSafetyReports
+  summary: List the owner filed safety reports.
+  description: Returns SafetyReport records filed by the acting owner newest first with reason code, status, filing time, and closure time for Safety & Help report history.
+  tags:
+  - Safety
+  security:
+  - bearerAuth: []
+  responses:
+    '200':
+      description: Owner safety reports.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - items
+            properties:
+              items:
+                type: array
+                items:
+                  $ref: ../../schemas/SafetyReport.json
+    '401': &id002
+      description: Unauthorized; the owner session is missing, expired, or revoked.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+post:
+  x-contract-id: C-054
+  x-contract-status: frozen
+  x-contract-entities: [SafetyReport]
+  operationId: createSafetyReport
+  summary: File a safety report against a message, thread, connection, agent, account, or logged action.
+  description: Records a SafetyReport with status open against the supplied reported record references; an absent reasonCode is recorded as other. Safety handling works only from the reported thread, connection, or action and never reads unrelated sessions. Filing without a target or against an invisible record is refused.
+  tags:
+  - Safety
+  security:
+  - bearerAuth: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          properties:
+            reportedAccountId:
+              $ref: ../../schemas/SafetyReport.json#/properties/reportedAccountId
+            reportedFriendshipId:
+              $ref: ../../schemas/SafetyReport.json#/properties/reportedFriendshipId
+            reportedPersonalAgentId:
+              $ref: ../../schemas/SafetyReport.json#/properties/reportedPersonalAgentId
+            reportedFriendThreadId:
+              $ref: ../../schemas/SafetyReport.json#/properties/reportedFriendThreadId
+            reportedThreadMessageId:
+              $ref: ../../schemas/SafetyReport.json#/properties/reportedThreadMessageId
+            reportedActionLogEntryId:
+              $ref: ../../schemas/SafetyReport.json#/properties/reportedActionLogEntryId
+            reasonCode:
+              $ref: ../../schemas/SafetyReport.json#/properties/reasonCode
+            descriptionText:
+              $ref: ../../schemas/SafetyReport.json#/properties/descriptionText
+  responses:
+    '201':
+      description: Safety report filed.
+      content:
+        application/json:
+          schema:
+            $ref: ../../schemas/SafetyReport.json
+    '400':
+      description: Bad request; the request shape or value is invalid.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '401': *id002
+    '404':
+      description: Not found; a referenced report target is not visible to the acting owner.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '422':
+      description: Unprocessable; a required validation or confirmation is missing.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error

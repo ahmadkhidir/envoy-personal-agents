@@ -1,0 +1,94 @@
+parameters:
+- name: X-Correlation-Id
+  in: header
+  required: true
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 128
+  description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
+get:
+  x-contract-id: C-050
+  x-contract-status: frozen
+  x-contract-entities: [Notification]
+  operationId: listNotifications
+  summary: List owner notifications with unread count.
+  description: Returns Notification records newest first with kind, summary, readAt, and related record ids, plus the transport-only unreadCount for the app-shell badge. The unread filter returns only unread rows; cursor pagination loads older notifications without duplicates.
+  tags:
+  - Notifications
+  security:
+  - bearerAuth: []
+  parameters:
+  - name: filter
+    in: query
+    required: false
+    schema:
+      type: string
+      enum:
+      - all
+      - unread
+      default: all
+    description: Transport-only unread filter.
+  - name: cursor
+    in: query
+    required: false
+    schema:
+      type: string
+    description: Transport-only opaque pagination cursor.
+  - name: limit
+    in: query
+    required: false
+    schema:
+      type: integer
+      minimum: 1
+    description: Transport-only page size.
+  responses:
+    '200':
+      description: Owner notifications.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - items
+            - unreadCount
+            properties:
+              items:
+                type: array
+                items:
+                  $ref: ../../schemas/Notification.json
+              nextCursor:
+                type: string
+                description: Transport-only opaque pagination cursor for older entries.
+              unreadCount:
+                type: integer
+                minimum: 0
+                description: Transport-only total unread notification count for the owner.
+    '400':
+      description: Bad request; the request shape or value is invalid.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '401': &id002
+      description: Unauthorized; the owner session is missing, expired, or revoked.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+put:
+  x-contract-id: C-050
+  x-contract-status: frozen
+  x-contract-entities: [Notification]
+  operationId: markAllNotificationsRead
+  summary: Mark every unread notification read.
+  description: Sets readAt on every unread Notification for the owner; when none are unread the list is unchanged without error.
+  tags:
+  - Notifications
+  security:
+  - bearerAuth: []
+  responses:
+    '204':
+      description: All notifications marked read.
+    '401': *id002

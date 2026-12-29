@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:envoy:schema:privacy-request",
+  "title": "PrivacyRequest",
+  "description": "One owner request for access, export, correction, or erasure under privacy law.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Stable identifier."
+    },
+    "accountId": {
+      "type": "string",
+      "description": "Personal data. References the requesting owner Account."
+    },
+    "requestType": {
+      "type": "string",
+      "enum": [
+        "access",
+        "export",
+        "correction",
+        "erasure"
+      ],
+      "description": "Kind of privacy request."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "open",
+        "inProgress",
+        "completed",
+        "rejected"
+      ],
+      "description": "Handling state."
+    },
+    "requestedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Personal data. Time the owner submitted the request."
+    },
+    "completedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Personal data. Time the request was completed or rejected. Present when status is completed or rejected."
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Last update time (UTC)."
+    }
+  },
+  "required": [
+    "id",
+    "accountId",
+    "requestType",
+    "status",
+    "requestedAt",
+    "updatedAt"
+  ]
+}

@@ -1,0 +1,70 @@
+parameters:
+- name: X-Correlation-Id
+  in: header
+  required: true
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 128
+  description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
+get:
+  x-contract-id: C-038
+  x-contract-status: frozen
+  x-contract-entities: [ResponseDesign]
+  operationId: getResponseDesign
+  summary: Read the owner response design.
+  description: Returns the single ResponseDesign instruction set for the owner PersonalAgent.
+  tags:
+  - Controls
+  security:
+  - bearerAuth: []
+  responses:
+    '200':
+      description: Owner response design.
+      content:
+        application/json:
+          schema:
+            $ref: ../../schemas/ResponseDesign.json
+    '401': &id002
+      description: Unauthorized; the owner session is missing, expired, or revoked.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+put:
+  x-contract-id: C-038
+  x-contract-status: frozen
+  x-contract-entities: [ResponseDesign]
+  operationId: updateResponseDesign
+  summary: Save how the personal agent responds within disclosure rules.
+  description: Saves instructionText for the owner PersonalAgent. Envoy disclosure rules still win and every agent message header names the acting personal agent.
+  tags:
+  - Controls
+  security:
+  - bearerAuth: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          required:
+          - instructionText
+          properties:
+            instructionText:
+              $ref: ../../schemas/ResponseDesign.json#/properties/instructionText
+  responses:
+    '200':
+      description: Response design saved.
+      content:
+        application/json:
+          schema:
+            $ref: ../../schemas/ResponseDesign.json
+    '401': *id002
+    '422':
+      description: Unprocessable; a required validation or confirmation is missing.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error

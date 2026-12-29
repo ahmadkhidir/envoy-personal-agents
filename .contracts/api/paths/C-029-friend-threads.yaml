@@ -1,0 +1,41 @@
+parameters:
+- name: X-Correlation-Id
+  in: header
+  required: true
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 128
+  description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
+get:
+  x-contract-id: C-029
+  x-contract-status: frozen
+  x-contract-entities: [FriendThread, ThreadParticipant, Account, PersonalAgent]
+  operationId: listFriendThreads
+  summary: List friend threads visible to the owner.
+  description: Returns FriendThreadView records where the acting owner personal agent is invited, joined, or left, including pending invitations, purpose, joining state, and negotiation state. Threads with no dispatched invitation are not exposed to other owners.
+  tags:
+  - Threads
+  security:
+  - bearerAuth: []
+  responses:
+    '200':
+      description: Visible friend threads.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - items
+            properties:
+              items:
+                type: array
+                items:
+                  $ref: ../openapi.yaml#/components/schemas/FriendThreadView
+    '401':
+      description: Unauthorized; the owner session is missing, expired, or revoked.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error

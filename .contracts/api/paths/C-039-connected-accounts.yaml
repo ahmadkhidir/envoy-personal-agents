@@ -1,0 +1,92 @@
+parameters:
+- name: X-Correlation-Id
+  in: header
+  required: true
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 128
+  description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
+get:
+  x-contract-id: C-039
+  x-contract-status: frozen
+  x-contract-entities: [ConnectedAccount]
+  operationId: listConnectedAccounts
+  summary: List owner connected email and calendar accounts.
+  description: Returns the owner ConnectedAccountView records with provider, label, status, and connection time; secretReference never enters the Mobile App.
+  tags:
+  - Connections
+  security:
+  - bearerAuth: []
+  responses:
+    '200':
+      description: Connected accounts.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - items
+            properties:
+              items:
+                type: array
+                items:
+                  $ref: ../openapi.yaml#/components/schemas/ConnectedAccountView
+    '401': &id002
+      description: Unauthorized; the owner session is missing, expired, or revoked.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+post:
+  x-contract-id: C-039
+  x-contract-status: frozen
+  x-contract-entities: [ConnectedAccount]
+  operationId: connectConnectedAccount
+  summary: Connect a Google or Microsoft account with an authorization code.
+  description: Accepts the transport-only authorization code returned to the app after provider authorization in a system browser; the Core Service exchanges it and stores provider tokens in the Secrets Store. The response projects ConnectedAccount without secretReference.
+  tags:
+  - Connections
+  security:
+  - bearerAuth: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          required:
+          - provider
+          - authorizationCode
+          properties:
+            provider:
+              $ref: ../../schemas/ConnectedAccount.json#/properties/provider
+            authorizationCode:
+              type: string
+              minLength: 1
+              description: Transport-only authorization code from the provider system-browser session.
+            redirectUri:
+              type: string
+              description: Transport-only redirect URI used in the provider authorization request.
+  responses:
+    '201':
+      description: Connected account saved.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/ConnectedAccountView
+    '400':
+      description: Bad request; the request shape or value is invalid.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '401': *id002
+    '409':
+      description: Conflict; the record state does not allow this operation.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error

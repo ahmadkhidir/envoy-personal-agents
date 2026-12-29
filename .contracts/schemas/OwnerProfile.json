@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:envoy:schema:owner-profile",
+  "title": "OwnerProfile",
+  "description": "The one owner profile record a PersonalAgent holds for availability, preferences, and boundaries.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Stable identifier."
+    },
+    "accountId": {
+      "type": "string",
+      "description": "Personal data. References the owner Account."
+    },
+    "availabilityText": {
+      "type": "string",
+      "maxLength": 2000,
+      "description": "Personal data. Owner-set availability details."
+    },
+    "preferencesText": {
+      "type": "string",
+      "maxLength": 2000,
+      "description": "Personal data. Owner-set preferences."
+    },
+    "boundariesText": {
+      "type": "string",
+      "maxLength": 2000,
+      "description": "Personal data. Owner-set boundaries for personal agent coordination."
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Creation time (UTC)."
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Last update time (UTC)."
+    }
+  },
+  "required": [
+    "id",
+    "accountId",
+    "availabilityText",
+    "preferencesText",
+    "boundariesText",
+    "createdAt",
+    "updatedAt"
+  ]
+}

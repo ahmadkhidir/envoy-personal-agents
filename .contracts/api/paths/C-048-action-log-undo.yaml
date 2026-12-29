@@ -1,0 +1,51 @@
+parameters:
+- name: X-Correlation-Id
+  in: header
+  required: true
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 128
+  description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
+- name: actionLogEntryId
+  in: path
+  required: true
+  schema:
+    $ref: ../../schemas/ActionLogEntry.json#/properties/id
+  description: Stable record identifier.
+post:
+  x-contract-id: C-048
+  x-contract-status: frozen
+  x-contract-entities: [ActionLogEntry, ConnectedAction]
+  operationId: undoActionLogEntry
+  summary: Undo an eligible logged action where the provider supports undo.
+  description: Appends an ActionLogEntry referencing the original through relatedEntryId. Provider success records outcome undone and undoStatus undone; provider failure leaves the original unchanged and appends a failed undo entry; a non-eligible entry returns conflict without changing the log.
+  tags:
+  - Action Log
+  security:
+  - bearerAuth: []
+  responses:
+    '201':
+      description: Undo entry appended.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/ActionLogEntryView
+    '401':
+      description: Unauthorized; the owner session is missing, expired, or revoked.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '404':
+      description: Not found; the record does not exist or is not visible to the acting owner.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '409':
+      description: Conflict; the entry is not eligible for undo.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error

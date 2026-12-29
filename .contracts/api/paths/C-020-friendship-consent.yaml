@@ -1,0 +1,74 @@
+parameters:
+- name: X-Correlation-Id
+  in: header
+  required: true
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 128
+  description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
+- name: friendshipId
+  in: path
+  required: true
+  schema:
+    $ref: ../../schemas/Friendship.json#/properties/id
+  description: Stable record identifier.
+post:
+  x-contract-id: C-020
+  x-contract-status: frozen
+  x-contract-entities: [Friendship, Account]
+  operationId: respondToFriendshipConsent
+  summary: Record only the acting owner consent decision.
+  description: Records the acting owner side of the friendship consent as consented, declined, or withdrawn and returns the updated FriendshipView. An owner can never change the other owner consent; withdrawing stops future personal agent contact.
+  tags:
+  - Friends
+  security:
+  - bearerAuth: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          required:
+          - decision
+          properties:
+            decision:
+              type: string
+              enum:
+              - consent
+              - decline
+              - withdraw
+              description: Transport-only consent action for the acting owner side.
+  responses:
+    '200':
+      description: Consent decision recorded.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/FriendshipView
+    '400':
+      description: Bad request; the request shape or value is invalid.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '401':
+      description: Unauthorized; the owner session is missing, expired, or revoked.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '404':
+      description: Not found; the friendship is not visible to the acting owner.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '409':
+      description: Conflict; the record state does not allow this operation.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error

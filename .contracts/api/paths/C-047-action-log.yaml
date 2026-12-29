@@ -1,0 +1,98 @@
+parameters:
+- name: X-Correlation-Id
+  in: header
+  required: true
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 128
+  description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
+get:
+  x-contract-id: C-047
+  x-contract-status: frozen
+  x-contract-entities: [ActionLogEntry, ConnectedAction, PersonalAgent, Account, OwnerSession, FriendThread]
+  operationId: listActionLog
+  summary: List and filter the owner action log.
+  description: Returns ActionLogEntryView records newest first with actor label and source availability. Filters select outcome, actorKind, date range, and the purchases preset (entries linked to a purchase ConnectedAction); pagination cursor loads older entries without duplicates.
+  tags:
+  - Action Log
+  security:
+  - bearerAuth: []
+  parameters:
+  - name: outcome
+    in: query
+    required: false
+    schema:
+      $ref: ../../schemas/ActionLogEntry.json#/properties/outcome
+    description: Optional outcome filter.
+  - name: actorKind
+    in: query
+    required: false
+    schema:
+      $ref: ../../schemas/ActionLogEntry.json#/properties/actorKind
+    description: Optional acting kind filter.
+  - name: from
+    in: query
+    required: false
+    schema:
+      type: string
+      format: date-time
+    description: Transport-only inclusive start of the date range.
+  - name: to
+    in: query
+    required: false
+    schema:
+      type: string
+      format: date-time
+    description: Transport-only inclusive end of the date range.
+  - name: preset
+    in: query
+    required: false
+    schema:
+      type: string
+      enum:
+      - purchases
+    description: Transport-only purchase preset filter.
+  - name: cursor
+    in: query
+    required: false
+    schema:
+      type: string
+    description: Transport-only opaque pagination cursor.
+  - name: limit
+    in: query
+    required: false
+    schema:
+      type: integer
+      minimum: 1
+    description: Transport-only page size.
+  responses:
+    '200':
+      description: Action log entries.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - items
+            properties:
+              items:
+                type: array
+                items:
+                  $ref: ../openapi.yaml#/components/schemas/ActionLogEntryView
+              nextCursor:
+                type: string
+                description: Transport-only opaque pagination cursor for older entries.
+    '400':
+      description: Bad request; the request shape or value is invalid.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '401':
+      description: Unauthorized; the owner session is missing, expired, or revoked.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error

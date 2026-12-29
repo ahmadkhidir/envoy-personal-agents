@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:envoy:schema:account-session",
+  "title": "AccountSession",
+  "description": "One signed-in owner session on a device that the owner can review or revoke.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Stable identifier."
+    },
+    "accountId": {
+      "type": "string",
+      "description": "Personal data. References the signed-in Account."
+    },
+    "deviceLabel": {
+      "type": "string",
+      "maxLength": 100,
+      "description": "Personal data. Owner-visible device or app label."
+    },
+    "platform": {
+      "type": "string",
+      "enum": [
+        "ios",
+        "android"
+      ],
+      "description": "Mobile platform of the session."
+    },
+    "lastActiveAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Personal data. Last recorded activity time (UTC)."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "revoked"
+      ],
+      "description": "Session lifecycle state."
+    },
+    "revokedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Personal data. Revocation time (UTC). Present when status is revoked."
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Creation time (UTC)."
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Last update time (UTC)."
+    }
+  },
+  "required": [
+    "id",
+    "accountId",
+    "deviceLabel",
+    "platform",
+    "lastActiveAt",
+    "status",
+    "createdAt",
+    "updatedAt"
+  ]
+}

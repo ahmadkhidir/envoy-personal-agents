@@ -1,0 +1,57 @@
+parameters:
+- name: X-Correlation-Id
+  in: header
+  required: true
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 128
+  description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
+- name: actionLogEntryId
+  in: path
+  required: true
+  schema:
+    $ref: ../../schemas/ActionLogEntry.json#/properties/id
+  description: Stable record identifier.
+post:
+  x-contract-id: C-049
+  x-contract-status: frozen
+  x-contract-entities: [ConnectedAction, ApprovalRequest, ActionLogEntry]
+  operationId: retryActionLogEntry
+  summary: Retry a failed connected action under fresh policy and approval checks.
+  description: Retries the connected action linked to the log entry only after a fresh policy and approval check. When policy permits and no approval is needed, executes once with an idempotency key; when approval is required, creates a pending ApprovalRequest and returns the proposed ConnectedAction; a policy denial returns 403 with the blocking reason. Unknown purchase outcomes are never retried automatically.
+  tags:
+  - Action Log
+  security:
+  - bearerAuth: []
+  responses:
+    '200':
+      description: Retry outcome.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/RetryActionResult
+    '401':
+      description: Unauthorized; the owner session is missing, expired, or revoked.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '403':
+      description: Forbidden; current policy denies the retry or an unknown purchase outcome cannot be retried automatically.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '404':
+      description: Not found; the record does not exist or is not visible to the acting owner.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '409':
+      description: Conflict; the entry has no retryable connected action.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error

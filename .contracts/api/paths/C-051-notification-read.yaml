@@ -1,0 +1,45 @@
+parameters:
+- name: X-Correlation-Id
+  in: header
+  required: true
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 128
+  description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
+- name: notificationId
+  in: path
+  required: true
+  schema:
+    $ref: ../../schemas/Notification.json#/properties/id
+  description: Stable record identifier.
+put:
+  x-contract-id: C-051
+  x-contract-status: frozen
+  x-contract-entities: [Notification]
+  operationId: markNotificationRead
+  summary: Mark one notification read.
+  description: Marks the selected Notification read by setting readAt when absent and returns the Notification. The response keeps the related record identifiers so the app can open the source screen; a system notification opens Settings, and a deleted source leaves the list readable with a source-unavailable message.
+  tags:
+  - Notifications
+  security:
+  - bearerAuth: []
+  responses:
+    '200':
+      description: Notification marked read.
+      content:
+        application/json:
+          schema:
+            $ref: ../../schemas/Notification.json
+    '401':
+      description: Unauthorized; the owner session is missing, expired, or revoked.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '404':
+      description: Not found; the record does not exist or is not visible to the acting owner.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error

@@ -1,0 +1,87 @@
+parameters:
+- name: X-Correlation-Id
+  in: header
+  required: true
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 128
+  description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
+post:
+  x-contract-id: C-036
+  x-contract-status: frozen
+  x-contract-entities: [PolicyRule]
+  operationId: validatePolicyRule
+  summary: Check a candidate policy rule for conflicts before saving.
+  description: Evaluates a candidate rule against the owner existing rules and returns each overlapping broader and narrower pair with different effects. The narrower rule governs until resolved; no rule is saved by this operation.
+  tags:
+  - Controls
+  security:
+  - bearerAuth: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          required:
+          - actionCategory
+          - scopeType
+          - effect
+          properties:
+            policyRuleId:
+              $ref: ../../schemas/PolicyRule.json#/properties/id
+            actionCategory:
+              $ref: ../../schemas/PolicyRule.json#/properties/actionCategory
+            scopeType:
+              $ref: ../../schemas/PolicyRule.json#/properties/scopeType
+            scopeAccountId:
+              $ref: ../../schemas/PolicyRule.json#/properties/scopeAccountId
+            scopeFriendGroupId:
+              $ref: ../../schemas/PolicyRule.json#/properties/scopeFriendGroupId
+            effect:
+              $ref: ../../schemas/PolicyRule.json#/properties/effect
+  responses:
+    '200':
+      description: Candidate rule conflict check.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - conflicts
+            properties:
+              conflicts:
+                type: array
+                description: Transport-only conflict list; empty when no overlapping rule has a different effect.
+                items:
+                  type: object
+                  additionalProperties: false
+                  required:
+                  - broaderRule
+                  - narrowerRule
+                  properties:
+                    broaderRule:
+                      $ref: ../../schemas/PolicyRule.json
+                    narrowerRule:
+                      $ref: ../../schemas/PolicyRule.json
+    '400':
+      description: Bad request; the request shape or value is invalid.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '401':
+      description: Unauthorized; the owner session is missing, expired, or revoked.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '422':
+      description: Unprocessable; a required validation or confirmation is missing.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error

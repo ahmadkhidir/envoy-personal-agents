@@ -1,0 +1,94 @@
+parameters:
+- name: X-Correlation-Id
+  in: header
+  required: true
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 128
+  description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
+- name: connectedAccountId
+  in: path
+  required: true
+  schema:
+    $ref: ../../schemas/ConnectedAccount.json#/properties/id
+  description: Stable record identifier.
+patch:
+  x-contract-id: C-040
+  x-contract-status: frozen
+  x-contract-entities: [ConnectedAccount]
+  operationId: reconnectConnectedAccount
+  summary: Reconnect an expired or revoked connected account.
+  description: Exchanges a fresh provider authorization code, replaces the stored secret reference, and sets status connected with updatedAt.
+  tags:
+  - Connections
+  security:
+  - bearerAuth: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          required:
+          - authorizationCode
+          properties:
+            authorizationCode:
+              type: string
+              minLength: 1
+              description: Transport-only authorization code from the provider system-browser session.
+            redirectUri:
+              type: string
+              description: Transport-only redirect URI used in the provider authorization request.
+  responses:
+    '200':
+      description: Connected account reconnected.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/ConnectedAccountView
+    '400':
+      description: Bad request; the request shape or value is invalid.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '401': &id002
+      description: Unauthorized; the owner session is missing, expired, or revoked.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '404': &id003
+      description: Not found; the record does not exist or is not visible to the acting owner.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '409':
+      description: Conflict; the record state does not allow this operation.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+delete:
+  x-contract-id: C-040
+  x-contract-status: frozen
+  x-contract-entities: [ConnectedAccount]
+  operationId: disconnectConnectedAccount
+  summary: Disconnect and revoke a connected account credential.
+  description: Revokes the stored provider credential immediately, sets status revoked with revokedAt, and returns the mobile projection.
+  tags:
+  - Connections
+  security:
+  - bearerAuth: []
+  responses:
+    '200':
+      description: Connected account disconnected.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/ConnectedAccountView
+    '401': *id002
+    '404': *id003

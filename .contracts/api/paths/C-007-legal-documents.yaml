@@ -1,0 +1,47 @@
+parameters:
+- name: X-Correlation-Id
+  in: header
+  required: true
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 128
+  description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
+get:
+  x-contract-id: C-007
+  x-contract-status: frozen
+  x-contract-entities: [LegalDocument]
+  operationId: listLegalDocuments
+  summary: List current published legal documents.
+  description: Returns the current published LegalDocument versions with full text for Terms, Privacy, and AI disclosure. Public so a visitor can read before sign-up and an owner can read before re-acceptance.
+  tags:
+  - Legal
+  security: []
+  parameters:
+  - name: documentType
+    in: query
+    required: false
+    schema:
+      $ref: ../../schemas/LegalDocument.json#/properties/documentType
+    description: Optional filter to one legal document type.
+  responses:
+    '200':
+      description: Current published legal documents.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - items
+            properties:
+              items:
+                type: array
+                items:
+                  $ref: ../../schemas/LegalDocument.json
+    '400':
+      description: Bad request; the request shape or value is invalid.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error

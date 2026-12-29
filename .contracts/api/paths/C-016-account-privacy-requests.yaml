@@ -1,0 +1,84 @@
+parameters:
+- name: X-Correlation-Id
+  in: header
+  required: true
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 128
+  description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
+get:
+  x-contract-id: C-016
+  x-contract-status: frozen
+  x-contract-entities: [PrivacyRequest]
+  operationId: listPrivacyRequests
+  summary: List the owner privacy requests.
+  description: Returns the owner PrivacyRequest records with request type, status, request time, and completion time.
+  tags:
+  - Account
+  security:
+  - bearerAuth: []
+  responses:
+    '200':
+      description: Owner privacy requests.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - items
+            properties:
+              items:
+                type: array
+                items:
+                  $ref: ../../schemas/PrivacyRequest.json
+    '401': &id002
+      description: Unauthorized; the owner session is missing, expired, or revoked.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+post:
+  x-contract-id: C-016
+  x-contract-status: frozen
+  x-contract-entities: [PrivacyRequest]
+  operationId: createPrivacyRequest
+  summary: Submit an access, export, correction, or erasure request.
+  description: Creates a PrivacyRequest with status open and requestedAt set. When an open request of the same type already exists, that existing request is returned with no duplicate created.
+  tags:
+  - Account
+  security:
+  - bearerAuth: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          required:
+          - requestType
+          properties:
+            requestType:
+              $ref: ../../schemas/PrivacyRequest.json#/properties/requestType
+  responses:
+    '200':
+      description: Existing open request of the same type returned.
+      content:
+        application/json:
+          schema:
+            $ref: ../../schemas/PrivacyRequest.json
+    '201':
+      description: Privacy request created.
+      content:
+        application/json:
+          schema:
+            $ref: ../../schemas/PrivacyRequest.json
+    '400':
+      description: Bad request; the request shape or value is invalid.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '401': *id002

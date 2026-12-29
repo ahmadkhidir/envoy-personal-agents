@@ -1,0 +1,71 @@
+parameters:
+- name: X-Correlation-Id
+  in: header
+  required: true
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 128
+  description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
+- name: friendshipId
+  in: path
+  required: true
+  schema:
+    $ref: ../../schemas/Friendship.json#/properties/id
+  description: Stable record identifier.
+post:
+  x-contract-id: C-022
+  x-contract-status: frozen
+  x-contract-entities: [Friendship, Account]
+  operationId: blockFriendship
+  summary: Block personal agent contact with another owner.
+  description: Records the acting owner as blockedByAccountId and sets status blocked. Personal agent contact with the blocked owner is refused immediately and any active thread stops personal agent contact under FEAT-011.
+  tags:
+  - Friends
+  security:
+  - bearerAuth: []
+  responses:
+    '200':
+      description: Block recorded.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/FriendshipView
+    '401': &id002
+      description: Unauthorized; the owner session is missing, expired, or revoked.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '404': &id003
+      description: Not found; the record does not exist or is not visible to the acting owner.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+delete:
+  x-contract-id: C-022
+  x-contract-status: frozen
+  x-contract-entities: [Friendship, Account]
+  operationId: unblockFriendship
+  summary: Unblock a previously blocked owner.
+  description: Clears blockedByAccountId and clears the block state; both owners must consent again before personal agent contact is eligible, so both per-side consent statuses reset to pending and status becomes pending.
+  tags:
+  - Friends
+  security:
+  - bearerAuth: []
+  responses:
+    '200':
+      description: Block cleared.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/FriendshipView
+    '401': *id002
+    '404': *id003
+    '409':
+      description: Conflict; the friendship is not currently blocked.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error

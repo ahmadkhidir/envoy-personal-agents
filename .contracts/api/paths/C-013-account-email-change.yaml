@@ -1,0 +1,115 @@
+parameters:
+- name: X-Correlation-Id
+  in: header
+  required: true
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 128
+  description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
+post:
+  x-contract-id: C-013
+  x-contract-status: frozen
+  x-contract-entities: [Account]
+  operationId: startOrResendEmailChange
+  summary: Start an email change or resend its verification code.
+  description: Stores the new address as pendingEmail and sends a verification code; saves no change to email until verified. Calling again for the pending address resends a new code and invalidates the previous code.
+  tags:
+  - Account
+  security:
+  - bearerAuth: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          required:
+          - email
+          properties:
+            email:
+              $ref: ../../schemas/Account.json#/properties/email
+  responses:
+    '200':
+      description: Pending email change saved and verification code sent.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/AccountView
+    '400': &id002
+      description: Bad request; the request shape or value is invalid.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '401': &id003
+      description: Unauthorized; the owner session is missing, expired, or revoked.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '422':
+      description: Unprocessable; a required validation or confirmation is missing.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+put:
+  x-contract-id: C-013
+  x-contract-status: frozen
+  x-contract-entities: [Account]
+  operationId: verifyEmailChange
+  summary: Verify the pending email change code.
+  description: Verifies the code for pendingEmail, replaces email with the verified address, records emailVerifiedAt, and clears pendingEmail. A wrong or expired code keeps the old email and the pending notice.
+  tags:
+  - Account
+  security:
+  - bearerAuth: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          required:
+          - verificationCode
+          properties:
+            verificationCode:
+              type: string
+              description: Transport-only email verification code.
+  responses:
+    '200':
+      description: Email updated and verified.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/AccountView
+    '400': *id002
+    '401': *id003
+    '409':
+      description: Conflict; there is no pending email change or the code no longer matches.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+delete:
+  x-contract-id: C-013
+  x-contract-status: frozen
+  x-contract-entities: [Account]
+  operationId: cancelEmailChange
+  summary: Cancel a pending email change.
+  description: Clears pendingEmail while keeping the current verified email; any in-flight verification code is rejected.
+  tags:
+  - Account
+  security:
+  - bearerAuth: []
+  responses:
+    '200':
+      description: Pending email change cleared.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/AccountView
+    '401': *id003

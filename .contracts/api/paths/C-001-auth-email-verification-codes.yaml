@@ -1,0 +1,46 @@
+parameters:
+- name: X-Correlation-Id
+  in: header
+  required: true
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 128
+  description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
+post:
+  x-contract-id: C-001
+  x-contract-status: frozen
+  x-contract-entities: [Account]
+  operationId: requestSignUpVerificationCode
+  summary: Send or resend a sign-up email verification code.
+  description: Sends a fresh email verification code to the entered address for account creation; a previous code is invalidated. No account is created by this operation.
+  tags:
+  - Auth
+  security: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          required:
+          - email
+          properties:
+            email:
+              $ref: ../../schemas/Account.json#/properties/email
+  responses:
+    '202':
+      description: Verification code accepted for delivery.
+    '400':
+      description: Bad request; the request shape or value is invalid.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '429':
+      description: Throttled or locked; wait retryAfterSeconds before retrying.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error

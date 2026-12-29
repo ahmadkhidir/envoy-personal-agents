@@ -1,0 +1,93 @@
+parameters:
+- name: X-Correlation-Id
+  in: header
+  required: true
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 128
+  description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
+- name: approvalRequestId
+  in: path
+  required: true
+  schema:
+    $ref: ../../schemas/ApprovalRequest.json#/properties/id
+  description: Stable record identifier.
+get:
+  x-contract-id: C-046
+  x-contract-status: frozen
+  x-contract-entities: [ApprovalRequest, ConnectedAction, PersonalAgent, Account, OwnerSession, FriendThread]
+  operationId: getApproval
+  summary: Read one approval request.
+  description: Returns the ApprovalRequestView including exact action, counterparty, amount where applicable, gate reason, source availability, and latest connected action.
+  tags:
+  - Approvals
+  security:
+  - bearerAuth: []
+  responses:
+    '200':
+      description: Approval request.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/ApprovalRequestView
+    '401': &id002
+      description: Unauthorized; the owner session is missing, expired, or revoked.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '404': &id003
+      description: Not found; the record does not exist or is not visible to the acting owner.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+patch:
+  x-contract-id: C-046
+  x-contract-status: frozen
+  x-contract-entities: [ApprovalRequest, ConnectedAction, PersonalAgent, Account, OwnerSession, FriendThread]
+  operationId: decideApproval
+  summary: Record the owner approval or denial for the exact action.
+  description: Records approved or denied with decidedAt. Approval covers only the exact presented action; denial stops the action and the counterparty is told no commitment was made. After approval, policy and payment checks gate connected execution under FEAT-008, and connectedAction is present once an execution record exists. A pending request is still decidable when its source session or thread is deleted.
+  tags:
+  - Approvals
+  security:
+  - bearerAuth: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          required:
+          - decision
+          properties:
+            decision:
+              type: string
+              enum:
+              - approve
+              - deny
+              description: Transport-only owner decision for the exact approval request.
+  responses:
+    '200':
+      description: Decision recorded.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/ApprovalDecisionResult
+    '400':
+      description: Bad request; the request shape or value is invalid.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '401': *id002
+    '404': *id003
+    '409':
+      description: Conflict; the approval request was already decided.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error

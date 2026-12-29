@@ -1,0 +1,88 @@
+parameters:
+- name: X-Correlation-Id
+  in: header
+  required: true
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 128
+  description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
+- name: friendGroupId
+  in: path
+  required: true
+  schema:
+    $ref: ../../schemas/FriendGroup.json#/properties/id
+  description: Stable record identifier.
+patch:
+  x-contract-id: C-024
+  x-contract-status: frozen
+  x-contract-entities: [FriendGroup, FriendGroupMember, Account]
+  operationId: updateFriendGroup
+  summary: Rename a friend group or replace its members.
+  description: Updates the FriendGroup name and/or replaces its FriendGroupMember set with the supplied consenting mutual friend accounts.
+  tags:
+  - Friends
+  security:
+  - bearerAuth: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          properties:
+            name:
+              $ref: ../../schemas/FriendGroup.json#/properties/name
+            memberAccountIds:
+              type: array
+              items:
+                $ref: ../../schemas/FriendGroupMember.json#/properties/memberAccountId
+          minProperties: 1
+  responses:
+    '200':
+      description: Friend group updated.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/FriendGroupView
+    '400':
+      description: Bad request; the request shape or value is invalid.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '401': &id002
+      description: Unauthorized; the owner session is missing, expired, or revoked.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '404': &id003
+      description: Not found; the record does not exist or is not visible to the acting owner.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '422':
+      description: Unprocessable; a required validation or confirmation is missing.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+delete:
+  x-contract-id: C-024
+  x-contract-status: frozen
+  x-contract-entities: [FriendGroup, FriendGroupMember, Account]
+  operationId: deleteFriendGroup
+  summary: Delete a friend group and its memberships.
+  description: Deletes the FriendGroup and its FriendGroupMember records.
+  tags:
+  - Friends
+  security:
+  - bearerAuth: []
+  responses:
+    '204':
+      description: Friend group and memberships deleted.
+    '401': *id002
+    '404': *id003

@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:envoy:schema:owner-session",
+  "title": "OwnerSession",
+  "description": "One fresh session between an owner and that owner's personal agent under FEAT-003.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Stable identifier."
+    },
+    "accountId": {
+      "type": "string",
+      "description": "Personal data. References the owner Account."
+    },
+    "personalAgentId": {
+      "type": "string",
+      "description": "References the owner's PersonalAgent."
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 100,
+      "description": "Personal data. Owner-visible session title, defaulted from the first owner message and editable by the owner."
+    },
+    "previewText": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "Personal data. Short preview of the latest session message, empty when the session has no message."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "closed",
+        "deleted"
+      ],
+      "description": "Session lifecycle state."
+    },
+    "deletedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Personal data. Time the owner deleted the session. Present exactly when status is deleted."
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Creation time (UTC)."
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Last activity time (UTC)."
+    }
+  },
+  "required": [
+    "id",
+    "accountId",
+    "personalAgentId",
+    "title",
+    "status",
+    "createdAt",
+    "updatedAt"
+  ]
+}

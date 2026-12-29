@@ -1,0 +1,59 @@
+parameters:
+- name: X-Correlation-Id
+  in: header
+  required: true
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 128
+  description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
+get:
+  x-contract-id: C-045
+  x-contract-status: frozen
+  x-contract-entities: [ApprovalRequest, PersonalAgent, Account, OwnerSession, FriendThread, ConnectedAction]
+  operationId: listApprovals
+  summary: List approval requests with pending count.
+  description: Returns ApprovalRequestView records for pending or decided approval requests with requester label, source availability, and latest connected action, plus the transport-only pendingCount for the app-shell Approvals badge.
+  tags:
+  - Approvals
+  security:
+  - bearerAuth: []
+  parameters:
+  - name: status
+    in: query
+    required: false
+    schema:
+      $ref: ../../schemas/ApprovalRequest.json#/properties/status
+    description: Optional status filter; omit for all requests.
+  responses:
+    '200':
+      description: Approval requests.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - items
+            - pendingCount
+            properties:
+              items:
+                type: array
+                items:
+                  $ref: ../openapi.yaml#/components/schemas/ApprovalRequestView
+              pendingCount:
+                type: integer
+                minimum: 0
+                description: Transport-only count of all pending approval requests for the owner.
+    '400':
+      description: Bad request; the request shape or value is invalid.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '401':
+      description: Unauthorized; the owner session is missing, expired, or revoked.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error

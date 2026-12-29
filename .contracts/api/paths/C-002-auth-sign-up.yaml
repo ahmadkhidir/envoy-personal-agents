@@ -1,0 +1,101 @@
+parameters:
+- name: X-Correlation-Id
+  in: header
+  required: true
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 128
+  description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
+post:
+  x-contract-id: C-002
+  x-contract-status: frozen
+  x-contract-entities: [Account, PersonalAgent, LegalAcceptance, LegalDocument, AccountSession]
+  operationId: createAccount
+  summary: Create an owner account and provision exactly one personal agent.
+  description: Creates one active Account after verifying the email code, confirming the owner is 18 or older, and recording the required Terms, Privacy, and AI disclosure LegalAcceptance records. Provisions exactly one PersonalAgent under FEAT-001; when provisioning is pending the response omits personalAgent and retry uses POST /account/personal-agent. No duplicate account or personal agent is created on repeated submission.
+  tags:
+  - Auth
+  security: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          required:
+          - email
+          - displayName
+          - locale
+          - credential
+          - verificationCode
+          - ageConfirmed
+          - legalAcceptances
+          - deviceLabel
+          - platform
+          properties:
+            email:
+              $ref: ../../schemas/Account.json#/properties/email
+            displayName:
+              $ref: ../../schemas/Account.json#/properties/displayName
+            locale:
+              $ref: ../../schemas/Account.json#/properties/locale
+            credential:
+              type: string
+              description: Transport-only write-only sign-in credential.
+            verificationCode:
+              type: string
+              description: Transport-only email verification code.
+            ageConfirmed:
+              type: boolean
+              description: Transport-only 18-or-older confirmation; must be true.
+            legalAcceptances:
+              type: array
+              minItems: 3
+              items:
+                type: object
+                additionalProperties: false
+                required:
+                - documentType
+                - documentVersion
+                properties:
+                  documentType:
+                    $ref: ../../schemas/LegalAcceptance.json#/properties/documentType
+                  documentVersion:
+                    $ref: ../../schemas/LegalAcceptance.json#/properties/documentVersion
+            deviceLabel:
+              $ref: ../../schemas/AccountSession.json#/properties/deviceLabel
+            platform:
+              $ref: ../../schemas/AccountSession.json#/properties/platform
+  responses:
+    '201':
+      description: Account created, legal acceptances recorded, and one personal agent provisioned or pending provisioning.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/SignUpResult
+    '400':
+      description: Bad request; the request shape or value is invalid.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '409':
+      description: Conflict; an account already holds the email address; direct the owner to sign in.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '422':
+      description: Unprocessable; a required validation or confirmation is missing.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '429':
+      description: Throttled or locked; wait retryAfterSeconds before retrying.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error

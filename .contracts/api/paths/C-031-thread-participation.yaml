@@ -1,0 +1,102 @@
+parameters:
+- name: X-Correlation-Id
+  in: header
+  required: true
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 128
+  description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
+- name: friendThreadId
+  in: path
+  required: true
+  schema:
+    $ref: ../../schemas/FriendThread.json#/properties/id
+  description: Stable record identifier.
+patch:
+  x-contract-id: C-031
+  x-contract-status: frozen
+  x-contract-entities: [ThreadParticipant, FriendThread, Account]
+  operationId: updateMyThreadParticipation
+  summary: Confirm or decline joining or change the acting owner control mode.
+  description: 'Updates only the acting owner ThreadParticipant. joiningStatus accepts confirmed or declined: confirming sets confirmedAt and joins only the acting owner personal agent, dispatching invitations when the owner is the initiating proposer; declining keeps the personal agent out. controlMode accepts ownerTakeover (pauses the owner personal agent and enables owner composition) or agentActive (returns control). Repeated joins are idempotent.'
+  tags:
+  - Threads
+  security:
+  - bearerAuth: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          properties:
+            joiningStatus:
+              $ref: ../../schemas/ThreadParticipant.json#/properties/joiningStatus
+            controlMode:
+              $ref: ../../schemas/ThreadParticipant.json#/properties/controlMode
+          minProperties: 1
+  responses:
+    '200':
+      description: Acting owner participation updated.
+      content:
+        application/json:
+          schema:
+            $ref: ../../schemas/ThreadParticipant.json
+    '400':
+      description: Bad request; the request shape or value is invalid.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '401': &id002
+      description: Unauthorized; the owner session is missing, expired, or revoked.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '404': &id003
+      description: Not found; the record does not exist or is not visible to the acting owner.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '409':
+      description: Conflict; the thread is closed or blocked and refuses this change.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '422':
+      description: Unprocessable; a required validation or confirmation is missing.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+delete:
+  x-contract-id: C-031
+  x-contract-status: frozen
+  x-contract-entities: [ThreadParticipant, FriendThread, Account]
+  operationId: leaveFriendThread
+  summary: Leave the friend thread.
+  description: Marks the acting owner ThreadParticipant joiningStatus left so their personal agent sends and receives no further messages in the thread and the thread moves out of their active list.
+  tags:
+  - Threads
+  security:
+  - bearerAuth: []
+  responses:
+    '200':
+      description: Owner left the thread.
+      content:
+        application/json:
+          schema:
+            $ref: ../../schemas/ThreadParticipant.json
+    '401': *id002
+    '404': *id003
+    '409':
+      description: Conflict; the record state does not allow this operation.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error

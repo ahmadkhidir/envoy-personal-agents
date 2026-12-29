@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:envoy:schema:notification",
+  "title": "Notification",
+  "description": "One owner-visible notification for an invitation, joining request, negotiation outcome, approval request, action result, or safety event.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Stable identifier."
+    },
+    "accountId": {
+      "type": "string",
+      "description": "Personal data. References the notified owner Account."
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "friendInvitation",
+        "joinRequest",
+        "negotiationOutcome",
+        "approvalRequest",
+        "actionResult",
+        "safety",
+        "system"
+      ],
+      "description": "Notification category."
+    },
+    "summary": {
+      "type": "string",
+      "maxLength": 500,
+      "description": "Personal data. Short owner-readable notification text."
+    },
+    "friendshipId": {
+      "type": "string",
+      "description": "References the related Friendship, when applicable."
+    },
+    "friendThreadId": {
+      "type": "string",
+      "description": "References the related FriendThread, when applicable."
+    },
+    "approvalRequestId": {
+      "type": "string",
+      "description": "References the related ApprovalRequest, when applicable."
+    },
+    "connectedActionId": {
+      "type": "string",
+      "description": "References the related ConnectedAction, when applicable."
+    },
+    "safetyReportId": {
+      "type": "string",
+      "description": "References the related SafetyReport, when applicable."
+    },
+    "readAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Personal data. Time the owner opened the notification. Absent when unread."
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Creation time (UTC)."
+    }
+  },
+  "required": [
+    "id",
+    "accountId",
+    "kind",
+    "summary",
+    "createdAt"
+  ]
+}

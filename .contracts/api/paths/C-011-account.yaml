@@ -1,0 +1,114 @@
+parameters:
+- name: X-Correlation-Id
+  in: header
+  required: true
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 128
+  description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
+get:
+  x-contract-id: C-011
+  x-contract-status: frozen
+  x-contract-entities: [Account, AccountSession, DeviceRegistration, PersonalAgent]
+  operationId: getAccount
+  summary: Read the owner account settings projection.
+  description: Returns the owner AccountView with profile fields, email state, MFA setting, onboarding status, and spend limit fields.
+  tags:
+  - Account
+  security:
+  - bearerAuth: []
+  responses:
+    '200':
+      description: Owner account.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/AccountView
+    '401': &id002
+      description: Unauthorized; the owner session is missing, expired, or revoked.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+patch:
+  x-contract-id: C-011
+  x-contract-status: frozen
+  x-contract-entities: [Account, AccountSession, DeviceRegistration, PersonalAgent]
+  operationId: updateAccount
+  summary: Save owner account settings and spend limit.
+  description: 'Updates displayName, locale, mfaEnabled, or the paired spendLimitMinor/spendCurrency fields. Supplying newCredential is a write-only credential change: it records credentialUpdatedAt and revokes other active AccountSession records. Empty displayName or locale is refused; spendLimitMinor and spendCurrency are supplied together and null clears the limit.'
+  tags:
+  - Account
+  security:
+  - bearerAuth: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          properties:
+            displayName:
+              $ref: ../../schemas/Account.json#/properties/displayName
+            locale:
+              $ref: ../../schemas/Account.json#/properties/locale
+            mfaEnabled:
+              $ref: ../../schemas/Account.json#/properties/mfaEnabled
+            newCredential:
+              type: string
+              description: Transport-only write-only replacement credential; revokes other active sessions when supplied.
+            spendLimitMinor:
+              anyOf:
+              - $ref: ../../schemas/Account.json#/properties/spendLimitMinor
+              - type: 'null'
+              description: Transport-only clearing via null; otherwise the Account spendLimitMinor value.
+            spendCurrency:
+              anyOf:
+              - $ref: ../../schemas/Account.json#/properties/spendCurrency
+              - type: 'null'
+              description: Transport-only clearing via null; otherwise the Account spendCurrency value.
+          minProperties: 1
+  responses:
+    '200':
+      description: Account settings saved.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/AccountView
+    '400':
+      description: Bad request; the request shape or value is invalid.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '401': *id002
+    '403': &id003
+      description: Forbidden; the owner account, legal gate, or agent state refuses the operation.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '422':
+      description: Unprocessable; a required validation or confirmation is missing.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+delete:
+  x-contract-id: C-011
+  x-contract-status: frozen
+  x-contract-entities: [Account, AccountSession, DeviceRegistration, PersonalAgent]
+  operationId: deleteAccount
+  summary: Delete the owner account.
+  description: Records account deletion, stops personal agent actions, signs the owner out, revokes active AccountSession and DeviceRegistration records, and applies the NFR retention rules.
+  tags:
+  - Account
+  security:
+  - bearerAuth: []
+  responses:
+    '204':
+      description: Account deletion recorded; owner signed out.
+    '401': *id002
+    '403': *id003

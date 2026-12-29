@@ -1,0 +1,109 @@
+parameters:
+- name: X-Correlation-Id
+  in: header
+  required: true
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 128
+  description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
+- name: ownerSessionId
+  in: path
+  required: true
+  schema:
+    $ref: ../../schemas/OwnerSession.json#/properties/id
+  description: Stable record identifier.
+get:
+  x-contract-id: C-026
+  x-contract-status: frozen
+  x-contract-entities: [OwnerSession]
+  operationId: getOwnerSession
+  summary: Read one owner session.
+  description: Returns the owner OwnerSession record. A soft-deleted session retains status deleted with deletedAt for source-unavailable handling.
+  tags:
+  - Sessions
+  security:
+  - bearerAuth: []
+  responses:
+    '200':
+      description: Owner session.
+      content:
+        application/json:
+          schema:
+            $ref: ../../schemas/OwnerSession.json
+    '401': &id002
+      description: Unauthorized; the owner session is missing, expired, or revoked.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '404': &id003
+      description: Not found; the record does not exist or is not visible to the acting owner.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+patch:
+  x-contract-id: C-026
+  x-contract-status: frozen
+  x-contract-entities: [OwnerSession]
+  operationId: renameOwnerSession
+  summary: Rename an owner session.
+  description: Saves a non-empty title for the owner session; an empty or cleared title is refused and the previous title stays.
+  tags:
+  - Sessions
+  security:
+  - bearerAuth: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          required:
+          - title
+          properties:
+            title:
+              $ref: ../../schemas/OwnerSession.json#/properties/title
+  responses:
+    '200':
+      description: Session renamed.
+      content:
+        application/json:
+          schema:
+            $ref: ../../schemas/OwnerSession.json
+    '400':
+      description: Bad request; the request shape or value is invalid.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '401': *id002
+    '404': *id003
+    '422':
+      description: Unprocessable; a required validation or confirmation is missing.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+delete:
+  x-contract-id: C-026
+  x-contract-status: frozen
+  x-contract-entities: [OwnerSession]
+  operationId: deleteOwnerSession
+  summary: Delete an owner session.
+  description: Soft-deletes the OwnerSession by setting status deleted and deletedAt, removing it from the owner session list and later session search under NFR-030.
+  tags:
+  - Sessions
+  security:
+  - bearerAuth: []
+  responses:
+    '200':
+      description: Session deleted.
+      content:
+        application/json:
+          schema:
+            $ref: ../../schemas/OwnerSession.json
+    '401': *id002
+    '404': *id003

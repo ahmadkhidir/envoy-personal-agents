@@ -1,0 +1,66 @@
+parameters:
+- name: X-Correlation-Id
+  in: header
+  required: true
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 128
+  description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
+post:
+  x-contract-id: C-003
+  x-contract-status: frozen
+  x-contract-entities: [Account, AccountSession, LegalAcceptance, LegalDocument]
+  operationId: signIn
+  summary: Authenticate an owner with email and credential.
+  description: Verifies the owner credential and either completes sign-in with a rotating owner session or returns the MFA, legal re-acceptance, or account reactivation continuation status. The response is the same shape for all steps and never reveals whether an unrelated email exists.
+  tags:
+  - Auth
+  security: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          required:
+          - email
+          - credential
+          - deviceLabel
+          - platform
+          properties:
+            email:
+              $ref: ../../schemas/Account.json#/properties/email
+            credential:
+              type: string
+              description: Transport-only write-only sign-in credential.
+            deviceLabel:
+              $ref: ../../schemas/AccountSession.json#/properties/deviceLabel
+            platform:
+              $ref: ../../schemas/AccountSession.json#/properties/platform
+  responses:
+    '200':
+      description: Sign-in step reached.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/SignInResult
+    '400':
+      description: Bad request; the request shape or value is invalid.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '401':
+      description: Unauthorized; credentials were rejected.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '429':
+      description: Throttled or locked; wait retryAfterSeconds before retrying.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error

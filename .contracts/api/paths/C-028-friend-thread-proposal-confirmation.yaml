@@ -1,0 +1,64 @@
+parameters:
+- name: X-Correlation-Id
+  in: header
+  required: true
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 128
+  description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
+- name: proposalId
+  in: path
+  required: true
+  schema:
+    type: string
+    minLength: 1
+  description: Transport-only draft proposal reference from SessionTurnResult.friendThreadProposal.proposalId.
+post:
+  x-contract-id: C-028
+  x-contract-status: frozen
+  x-contract-entities: [FriendThread, ThreadParticipant, Friendship, Account, PersonalAgent]
+  operationId: confirmFriendThreadProposal
+  summary: Confirm the initiating owner friend-thread proposal.
+  description: 'Records the initiating owner joining confirmation for a FriendThreadProposal and creates the pending FriendThread with ThreadParticipant records: the acting owner confirmed with confirmedAt set and each invited owner invited with invitations dispatched and notifications sent. Confirming twice returns the existing thread without duplicate entry; no owner can confirm another owner personal agent.'
+  tags:
+  - Sessions
+  security:
+  - bearerAuth: []
+  responses:
+    '200':
+      description: Proposal already confirmed; existing thread returned.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/FriendThreadView
+    '201':
+      description: Friend thread created from the confirmed proposal.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/FriendThreadView
+    '401':
+      description: Unauthorized; the owner session is missing, expired, or revoked.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '404':
+      description: Not found; the draft proposal is unknown or expired.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '409':
+      description: Conflict; an invited participant is no longer eligible for personal agent contact.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '422':
+      description: Unprocessable; a required validation or confirmation is missing.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error

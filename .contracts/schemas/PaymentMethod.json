@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:envoy:schema:payment-method",
+  "title": "PaymentMethod",
+  "description": "One owner-authorized payment method used for within-limit purchases. Raw card data is never stored.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Stable identifier."
+    },
+    "accountId": {
+      "type": "string",
+      "description": "Personal data. References the owner Account."
+    },
+    "provider": {
+      "type": "string",
+      "enum": [
+        "stripe"
+      ],
+      "description": "Payment provider holding the method."
+    },
+    "providerReference": {
+      "type": "string",
+      "description": "Sensitive personal data. Opaque provider payment-method reference. Never card data."
+    },
+    "label": {
+      "type": "string",
+      "maxLength": 100,
+      "description": "Personal data. Owner-visible method label."
+    },
+    "brand": {
+      "type": "string",
+      "maxLength": 30,
+      "description": "Personal data. Card brand shown to the owner."
+    },
+    "last4": {
+      "type": "string",
+      "pattern": "^[0-9]{4}$",
+      "description": "Personal data. Last four digits shown to the owner."
+    },
+    "isDefault": {
+      "type": "boolean",
+      "description": "Whether purchases use this method by default."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "expired",
+        "revoked"
+      ],
+      "description": "Connection state."
+    },
+    "connectedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Connection time (UTC)."
+    },
+    "revokedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Personal data. Revocation time (UTC). Present when status is revoked."
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Last update time (UTC)."
+    }
+  },
+  "required": [
+    "id",
+    "accountId",
+    "provider",
+    "providerReference",
+    "label",
+    "brand",
+    "last4",
+    "isDefault",
+    "status",
+    "connectedAt",
+    "updatedAt"
+  ]
+}

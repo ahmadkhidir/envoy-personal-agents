@@ -1,0 +1,54 @@
+parameters:
+- name: X-Correlation-Id
+  in: header
+  required: true
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 128
+  description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
+post:
+  x-contract-id: C-052
+  x-contract-status: frozen
+  x-contract-entities: [DeviceRegistration]
+  operationId: registerDevice
+  summary: Register or refresh the device push registration.
+  description: Creates or updates an active DeviceRegistration for the signed-in owner and current device pushToken. If registration cannot be saved no active registration exists and the in-app notification list remains complete.
+  tags:
+  - Devices
+  security:
+  - bearerAuth: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          required:
+          - platform
+          - pushToken
+          properties:
+            platform:
+              $ref: ../../schemas/DeviceRegistration.json#/properties/platform
+            pushToken:
+              $ref: ../../schemas/DeviceRegistration.json#/properties/pushToken
+  responses:
+    '201':
+      description: Device registered.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/DeviceRegistrationView
+    '400':
+      description: Bad request; the request shape or value is invalid.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '401':
+      description: Unauthorized; the owner session is missing, expired, or revoked.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error

@@ -1,0 +1,39 @@
+parameters:
+- name: X-Correlation-Id
+  in: header
+  required: true
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 128
+  description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
+post:
+  x-contract-id: C-012
+  x-contract-status: frozen
+  x-contract-entities: [Account, AccountSession, DeviceRegistration, PersonalAgent]
+  operationId: deactivateAccount
+  summary: Deactivate the owner account and sign out.
+  description: Sets Account status to deactivated, stops every personal agent action under FEAT-001, and signs the owner out by revoking the active AccountSession and DeviceRegistration. Reactivation happens from Sign In.
+  tags:
+  - Account
+  security:
+  - bearerAuth: []
+  responses:
+    '200':
+      description: Account deactivated.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/AccountView
+    '401':
+      description: Unauthorized; the owner session is missing, expired, or revoked.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '409':
+      description: Conflict; the account is already deactivated.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error

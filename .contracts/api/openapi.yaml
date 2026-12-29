@@ -1,0 +1,558 @@
+openapi: 3.1.0
+info:
+  title: Envoy Core Service API
+  version: 1.2.0
+  description: |
+    Frozen HTTP/JSON boundary between the Envoy Mobile App (Flutter, iOS and Android) and
+    the Core Service monolith. The Mobile App talks only to the Core Service over HTTPS.
+    Every request is owner-scoped and carries an `X-Correlation-Id` header; protected
+    operations use the `bearerAuth` owner-session credential. Entity properties are
+    referenced from the emitted schemas under `../schemas/` generated from
+    docs/Envoy/schema.md and are never redefined here. Transport-only envelope fields are labelled as such; entity
+    records whose schemas carry provider secrets or payment references are projected so
+    those values never enter the Mobile App.
+  license:
+    name: Proprietary
+    identifier: LicenseRef-Proprietary
+servers:
+  - url: https://api.envoy.app/v1
+    description: Production Core Service (single beta region).
+security:
+  - bearerAuth: []
+tags:
+  - name: Auth
+    description: Public sign-up, sign-in continuation, account recovery, and session credential operations.
+  - name: Legal
+    description: Published legal documents and owner legal acceptance status.
+  - name: Account
+    description: Owner account settings, onboarding, personal agent provisioning, email change, sessions, privacy requests, and profile.
+  - name: Friends
+    description: Mutual friendships, per-side consent, blocks, and friend groups.
+  - name: Sessions
+    description: Owner sessions, owner-session turns, and friend-thread proposal confirmation.
+  - name: Threads
+    description: Friend threads, joining, participation control, messages, and participants.
+  - name: Controls
+    description: Owner policy rules, conflict validation, and response design.
+  - name: Connections
+    description: Connected Google and Microsoft email and calendar accounts.
+  - name: Payments
+    description: Connected payment methods for within-limit purchases.
+  - name: Memory
+    description: Confirmed memory viewed, corrected, added, and deleted by the owner.
+  - name: Approvals
+    description: High-risk action approval requests and owner decisions.
+  - name: Action Log
+    description: Append-only personal agent action log, undo, and retry.
+  - name: Notifications
+    description: In-app notifications and read state.
+  - name: Devices
+    description: Mobile device push registration and revocation.
+  - name: Safety
+    description: Owner safety reports and report history.
+  - name: Health
+    description: Core Service health record.
+paths:
+  /auth/email-verification-codes:
+    $ref: './paths/C-001-auth-email-verification-codes.yaml'
+  /auth/sign-up:
+    $ref: './paths/C-002-auth-sign-up.yaml'
+  /auth/sign-in:
+    $ref: './paths/C-003-auth-sign-in.yaml'
+  /auth/sign-in/continuation:
+    $ref: './paths/C-004-auth-sign-in-continuation.yaml'
+  /auth/recovery:
+    $ref: './paths/C-005-auth-recovery.yaml'
+  /auth/session:
+    $ref: './paths/C-006-auth-session.yaml'
+  /legal-documents:
+    $ref: './paths/C-007-legal-documents.yaml'
+  /account/legal-acceptances:
+    $ref: './paths/C-008-account-legal-acceptances.yaml'
+  /account/onboarding:
+    $ref: './paths/C-009-account-onboarding.yaml'
+  /account/personal-agent:
+    $ref: './paths/C-010-account-personal-agent.yaml'
+  /account:
+    $ref: './paths/C-011-account.yaml'
+  /account/deactivation:
+    $ref: './paths/C-012-account-deactivation.yaml'
+  /account/email-change:
+    $ref: './paths/C-013-account-email-change.yaml'
+  /account/sessions:
+    $ref: './paths/C-014-account-sessions.yaml'
+  /account/sessions/{accountSessionId}:
+    $ref: './paths/C-015-account-session-revoke.yaml'
+  /account/privacy-requests:
+    $ref: './paths/C-016-account-privacy-requests.yaml'
+  /account/privacy-requests/{privacyRequestId}/export:
+    $ref: './paths/C-017-account-privacy-export.yaml'
+  /account/profile:
+    $ref: './paths/C-018-account-profile.yaml'
+  /friendships:
+    $ref: './paths/C-019-friendships.yaml'
+  /friendships/{friendshipId}/consent:
+    $ref: './paths/C-020-friendship-consent.yaml'
+  /friendships/{friendshipId}:
+    $ref: './paths/C-021-friendship-removal.yaml'
+  /friendships/{friendshipId}/block:
+    $ref: './paths/C-022-friendship-block.yaml'
+  /friend-groups:
+    $ref: './paths/C-023-friend-groups.yaml'
+  /friend-groups/{friendGroupId}:
+    $ref: './paths/C-024-friend-group.yaml'
+  /owner-sessions:
+    $ref: './paths/C-025-owner-sessions.yaml'
+  /owner-sessions/{ownerSessionId}:
+    $ref: './paths/C-026-owner-session.yaml'
+  /owner-sessions/{ownerSessionId}/messages:
+    $ref: './paths/C-027-owner-session-messages.yaml'
+  /friend-thread-proposals/{proposalId}/confirmation:
+    $ref: './paths/C-028-friend-thread-proposal-confirmation.yaml'
+  /friend-threads:
+    $ref: './paths/C-029-friend-threads.yaml'
+  /friend-threads/{friendThreadId}:
+    $ref: './paths/C-030-friend-thread.yaml'
+  /friend-threads/{friendThreadId}/participants/me:
+    $ref: './paths/C-031-thread-participation.yaml'
+  /friend-threads/{friendThreadId}/messages:
+    $ref: './paths/C-032-thread-messages.yaml'
+  /friend-threads/{friendThreadId}/participant-proposals:
+    $ref: './paths/C-033-thread-participant-proposals.yaml'
+  /friend-threads/{friendThreadId}/participants:
+    $ref: './paths/C-034-thread-participants.yaml'
+  /policy-rules:
+    $ref: './paths/C-035-policy-rules.yaml'
+  /policy-rules/validation:
+    $ref: './paths/C-036-policy-rule-validation.yaml'
+  /policy-rules/{policyRuleId}:
+    $ref: './paths/C-037-policy-rule.yaml'
+  /response-design:
+    $ref: './paths/C-038-response-design.yaml'
+  /connected-accounts:
+    $ref: './paths/C-039-connected-accounts.yaml'
+  /connected-accounts/{connectedAccountId}:
+    $ref: './paths/C-040-connected-account.yaml'
+  /payment-methods:
+    $ref: './paths/C-041-payment-methods.yaml'
+  /payment-methods/{paymentMethodId}:
+    $ref: './paths/C-042-payment-method.yaml'
+  /memories:
+    $ref: './paths/C-043-memories.yaml'
+  /memories/{memoryId}:
+    $ref: './paths/C-044-memory.yaml'
+  /approvals:
+    $ref: './paths/C-045-approvals.yaml'
+  /approvals/{approvalRequestId}:
+    $ref: './paths/C-046-approval.yaml'
+  /action-log:
+    $ref: './paths/C-047-action-log.yaml'
+  /action-log/{actionLogEntryId}/undo:
+    $ref: './paths/C-048-action-log-undo.yaml'
+  /action-log/{actionLogEntryId}/retry:
+    $ref: './paths/C-049-action-log-retry.yaml'
+  /notifications:
+    $ref: './paths/C-050-notifications.yaml'
+  /notifications/{notificationId}/read:
+    $ref: './paths/C-051-notification-read.yaml'
+  /devices:
+    $ref: './paths/C-052-devices.yaml'
+  /devices/{deviceRegistrationId}:
+    $ref: './paths/C-053-device.yaml'
+  /safety-reports:
+    $ref: './paths/C-054-safety-reports.yaml'
+  /health:
+    $ref: './paths/C-055-health.yaml'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: |
+        Owner-scoped access credential from POST /auth/sign-in or POST /auth/session.
+        Rotating and revocable under NFR-017; the credential itself is transport-only
+        and no AccountSession token is stored in the schema.
+  schemas:
+    Error:
+      type: object
+      additionalProperties: false
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          description: Transport-only stable machine-readable error code.
+        message:
+          type: string
+          description: Transport-only owner-readable error text.
+        retryAfterSeconds:
+          type: integer
+          minimum: 0
+          description: Transport-only cooldown or lockout time in seconds when throttled.
+        correlationId:
+          type: string
+          description: Transport-only correlation_id echoed from the request.
+    AccountView:
+      type: object
+      additionalProperties: false
+      description: |
+        Mobile projection of Account. Omits externalSubjectId (internal authentication
+        provider subject not needed by the Mobile App).
+      required: [id, email, displayName, status, locale, createdAt, updatedAt]
+      properties:
+        id: { $ref: '../schemas/Account.json#/properties/id' }
+        email: { $ref: '../schemas/Account.json#/properties/email' }
+        pendingEmail: { $ref: '../schemas/Account.json#/properties/pendingEmail' }
+        emailVerifiedAt: { $ref: '../schemas/Account.json#/properties/emailVerifiedAt' }
+        ageConfirmedAt: { $ref: '../schemas/Account.json#/properties/ageConfirmedAt' }
+        onboardingCompletedAt: { $ref: '../schemas/Account.json#/properties/onboardingCompletedAt' }
+        mfaEnabled: { $ref: '../schemas/Account.json#/properties/mfaEnabled' }
+        credentialUpdatedAt: { $ref: '../schemas/Account.json#/properties/credentialUpdatedAt' }
+        displayName: { $ref: '../schemas/Account.json#/properties/displayName' }
+        status: { $ref: '../schemas/Account.json#/properties/status' }
+        locale: { $ref: '../schemas/Account.json#/properties/locale' }
+        spendLimitMinor: { $ref: '../schemas/Account.json#/properties/spendLimitMinor' }
+        spendCurrency: { $ref: '../schemas/Account.json#/properties/spendCurrency' }
+        createdAt: { $ref: '../schemas/Account.json#/properties/createdAt' }
+        updatedAt: { $ref: '../schemas/Account.json#/properties/updatedAt' }
+    AccountSummary:
+      type: object
+      additionalProperties: false
+      description: Transport-only counterparty projection joining Account id and display name.
+      required: [id, displayName]
+      properties:
+        id: { $ref: '../schemas/Account.json#/properties/id' }
+        displayName: { $ref: '../schemas/Account.json#/properties/displayName' }
+    PersonalAgentActor:
+      type: object
+      additionalProperties: false
+      description: |
+        Transport-only projection joining a PersonalAgent to its owning Account display
+        name so the app can render "{name}'s personal agent (AI)".
+      required: [personalAgentId, accountId, ownerDisplayName]
+      properties:
+        personalAgentId: { $ref: '../schemas/PersonalAgent.json#/properties/id' }
+        accountId: { $ref: '../schemas/PersonalAgent.json#/properties/accountId' }
+        ownerDisplayName: { $ref: '../schemas/Account.json#/properties/displayName' }
+    LegalAcceptanceStatus:
+      type: object
+      additionalProperties: false
+      description: Transport-only read model joining the owner's latest acceptance to the current published document.
+      required: [currentDocument, requiresAcceptance]
+      properties:
+        accepted: { $ref: '../schemas/LegalAcceptance.json' }
+        currentDocument: { $ref: '../schemas/LegalDocument.json' }
+        requiresAcceptance:
+          type: boolean
+          description: Transport-only derived flag; true when accepted is absent or its documentVersion differs from currentDocument.version.
+    SignUpResult:
+      type: object
+      additionalProperties: false
+      description: Transport-only envelope returned after account creation.
+      required: [account, legalAcceptances, accessToken, refreshToken, expiresAt, session]
+      properties:
+        account: { $ref: '#/components/schemas/AccountView' }
+        personalAgent:
+          $ref: '../schemas/PersonalAgent.json'
+        legalAcceptances:
+          type: array
+          items: { $ref: '../schemas/LegalAcceptance.json' }
+        accessToken:
+          type: string
+          description: Transport-only bearer credential for the new owner session.
+        refreshToken:
+          type: string
+          description: Transport-only rotating refresh credential.
+        expiresAt:
+          type: string
+          format: date-time
+          description: Transport-only access credential expiry (UTC).
+        session: { $ref: '../schemas/AccountSession.json' }
+    SignInResult:
+      type: object
+      additionalProperties: false
+      description: Transport-only envelope describing the sign-in step reached.
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [authenticated, mfaRequired, legalReacceptanceRequired, reactivationRequired]
+          description: Transport-only sign-in step outcome.
+        accessToken:
+          type: string
+          description: Transport-only bearer credential present when status is authenticated.
+        refreshToken:
+          type: string
+          description: Transport-only rotating refresh credential present when status is authenticated.
+        expiresAt:
+          type: string
+          format: date-time
+          description: Transport-only access credential expiry (UTC) when authenticated.
+        session: { $ref: '../schemas/AccountSession.json' }
+        account: { $ref: '#/components/schemas/AccountView' }
+        mfaChallengeId:
+          type: string
+          description: Transport-only challenge reference present when status is mfaRequired.
+        pendingLegalDocuments:
+          type: array
+          items: { $ref: '../schemas/LegalDocument.json' }
+          description: Transport-only list present when status is legalReacceptanceRequired.
+        reacceptanceToken:
+          type: string
+          description: Transport-only short-lived token for the legal re-acceptance continuation.
+        reactivationToken:
+          type: string
+          description: Transport-only short-lived token for the reactivation continuation.
+    SessionCredentials:
+      type: object
+      additionalProperties: false
+      description: Transport-only envelope for rotated session credentials.
+      required: [accessToken, refreshToken, expiresAt, session]
+      properties:
+        accessToken:
+          type: string
+          description: Transport-only bearer credential.
+        refreshToken:
+          type: string
+          description: Transport-only rotating refresh credential.
+        expiresAt:
+          type: string
+          format: date-time
+          description: Transport-only access credential expiry (UTC).
+        session: { $ref: '../schemas/AccountSession.json' }
+    OnboardingState:
+      type: object
+      additionalProperties: false
+      description: |
+        Transport-only read model for Screen 11 setup checklist, derived from Account,
+        OwnerProfile, PolicyRule, ConfirmedMemory, Friendship, and PaymentMethod.
+      required: [steps]
+      properties:
+        onboardingCompletedAt: { $ref: '../schemas/Account.json#/properties/onboardingCompletedAt' }
+        steps:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [step, complete]
+            properties:
+              step:
+                type: string
+                enum: [ownerProfile, agentControls, memory, friendConnections, paymentMethods]
+                description: Transport-only setup checklist step key.
+              complete:
+                type: boolean
+                description: Transport-only derived completion state for the step.
+    FriendshipView:
+      type: object
+      additionalProperties: false
+      description: Transport-only projection of a Friendship with the other owner's display name and side.
+      required: [friendship, otherAccount, direction]
+      properties:
+        friendship: { $ref: '../schemas/Friendship.json' }
+        otherAccount: { $ref: '#/components/schemas/AccountSummary' }
+        direction:
+          type: string
+          enum: [sent, received]
+          description: Transport-only derived direction from the acting owner's side.
+    FriendGroupView:
+      type: object
+      additionalProperties: false
+      description: Transport-only projection of a FriendGroup with its member accounts.
+      required: [friendGroup, members]
+      properties:
+        friendGroup: { $ref: '../schemas/FriendGroup.json' }
+        members:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [membership, member]
+            properties:
+              membership: { $ref: '../schemas/FriendGroupMember.json' }
+              member: { $ref: '#/components/schemas/AccountSummary' }
+    ProposalParticipant:
+      type: object
+      additionalProperties: false
+      description: Transport-only participant projection in an unsaved proposal.
+      required: [accountId, personalAgentId, displayName]
+      properties:
+        accountId: { $ref: '../schemas/ThreadParticipant.json#/properties/accountId' }
+        personalAgentId: { $ref: '../schemas/ThreadParticipant.json#/properties/personalAgentId' }
+        displayName: { $ref: '../schemas/Account.json#/properties/displayName' }
+    FriendThreadProposal:
+      type: object
+      additionalProperties: false
+      description: |
+        Transport-only unsaved friend-thread proposal shown in an Owner Session. No
+        thread message is sent and no invitation is dispatched until the initiating owner
+        confirms via POST /friend-thread-proposals/{proposalId}/confirmation.
+      required: [proposalId, purpose, participants]
+      properties:
+        proposalId:
+          type: string
+          description: Transport-only draft proposal reference generated by the Core Service.
+        purpose: { $ref: '../schemas/FriendThread.json#/properties/purpose' }
+        participants:
+          type: array
+          items: { $ref: '#/components/schemas/ProposalParticipant' }
+    MemoryProposal:
+      type: object
+      additionalProperties: false
+      description: |
+        Transport-only unsaved remembered-detail proposal. Nothing is carried across
+        sessions until the owner confirms it via POST /memories.
+      required: [label, detailText]
+      properties:
+        label: { $ref: '../schemas/ConfirmedMemory.json#/properties/label' }
+        detailText: { $ref: '../schemas/ConfirmedMemory.json#/properties/detailText' }
+    AddParticipantProposal:
+      type: object
+      additionalProperties: false
+      description: |
+        Transport-only unsaved add-participant proposal presented by the owner's personal
+        agent. No Participant or invitation is created until the owner confirms via
+        POST /friend-threads/{friendThreadId}/participants.
+      required: [proposalId, friendThreadId, accountId, personalAgentId, displayName, purpose]
+      properties:
+        proposalId:
+          type: string
+          description: Transport-only draft proposal reference generated by the Core Service.
+        friendThreadId: { $ref: '../schemas/FriendThread.json#/properties/id' }
+        ownerSessionId: { $ref: '../schemas/OwnerSession.json#/properties/id' }
+        accountId: { $ref: '../schemas/ThreadParticipant.json#/properties/accountId' }
+        personalAgentId: { $ref: '../schemas/ThreadParticipant.json#/properties/personalAgentId' }
+        displayName: { $ref: '../schemas/Account.json#/properties/displayName' }
+        purpose: { $ref: '../schemas/FriendThread.json#/properties/purpose' }
+    SessionTurnResult:
+      type: object
+      additionalProperties: false
+      description: Transport-only envelope for one owner-session turn and its structured outputs.
+      required: [status, ownerMessage]
+      properties:
+        status:
+          type: string
+          enum: [completed, failed]
+          description: Transport-only turn outcome; failed means no usable agent output was produced.
+        ownerMessage: { $ref: '../schemas/SessionMessage.json' }
+        agentMessage: { $ref: '../schemas/SessionMessage.json' }
+        searchResults:
+          type: array
+          items: { $ref: '../schemas/SessionMessage.json' }
+          description: Transport-only envelope listing current-session matches only.
+        memoryProposal: { $ref: '#/components/schemas/MemoryProposal' }
+        friendThreadProposal: { $ref: '#/components/schemas/FriendThreadProposal' }
+        addParticipantProposal: { $ref: '#/components/schemas/AddParticipantProposal' }
+    ThreadParticipantView:
+      type: object
+      additionalProperties: false
+      description: Transport-only projection of a ThreadParticipant with its owner's display name.
+      required: [participant, ownerDisplayName]
+      properties:
+        participant: { $ref: '../schemas/ThreadParticipant.json' }
+        ownerDisplayName: { $ref: '../schemas/Account.json#/properties/displayName' }
+    FriendThreadView:
+      type: object
+      additionalProperties: false
+      description: Transport-only view of a FriendThread with the acting owner's participation and all participants.
+      required: [thread, myParticipation, participants]
+      properties:
+        thread: { $ref: '../schemas/FriendThread.json' }
+        myParticipation: { $ref: '../schemas/ThreadParticipant.json' }
+        participants:
+          type: array
+          items: { $ref: '#/components/schemas/ThreadParticipantView' }
+    ThreadMessageView:
+      type: object
+      additionalProperties: false
+      description: Transport-only view of a ThreadMessage with the sender owner's display name.
+      required: [message, senderDisplayName]
+      properties:
+        message: { $ref: '../schemas/ThreadMessage.json' }
+        senderDisplayName: { $ref: '../schemas/Account.json#/properties/displayName' }
+    ConnectedAccountView:
+      type: object
+      additionalProperties: false
+      description: |
+        Mobile projection of ConnectedAccount. Omits secretReference and
+        externalAccountId so no credential reference or provider identifier enters the
+        Mobile App.
+      required: [id, accountId, provider, providerAccountLabel, status, connectedAt, updatedAt]
+      properties:
+        id: { $ref: '../schemas/ConnectedAccount.json#/properties/id' }
+        accountId: { $ref: '../schemas/ConnectedAccount.json#/properties/accountId' }
+        provider: { $ref: '../schemas/ConnectedAccount.json#/properties/provider' }
+        providerAccountLabel: { $ref: '../schemas/ConnectedAccount.json#/properties/providerAccountLabel' }
+        status: { $ref: '../schemas/ConnectedAccount.json#/properties/status' }
+        connectedAt: { $ref: '../schemas/ConnectedAccount.json#/properties/connectedAt' }
+        revokedAt: { $ref: '../schemas/ConnectedAccount.json#/properties/revokedAt' }
+        updatedAt: { $ref: '../schemas/ConnectedAccount.json#/properties/updatedAt' }
+    PaymentMethodView:
+      type: object
+      additionalProperties: false
+      description: |
+        Mobile projection of PaymentMethod. Omits providerReference so the provider
+        payment-method reference never enters the Mobile App.
+      required: [id, accountId, provider, label, brand, last4, isDefault, status, connectedAt, updatedAt]
+      properties:
+        id: { $ref: '../schemas/PaymentMethod.json#/properties/id' }
+        accountId: { $ref: '../schemas/PaymentMethod.json#/properties/accountId' }
+        provider: { $ref: '../schemas/PaymentMethod.json#/properties/provider' }
+        label: { $ref: '../schemas/PaymentMethod.json#/properties/label' }
+        brand: { $ref: '../schemas/PaymentMethod.json#/properties/brand' }
+        last4: { $ref: '../schemas/PaymentMethod.json#/properties/last4' }
+        isDefault: { $ref: '../schemas/PaymentMethod.json#/properties/isDefault' }
+        status: { $ref: '../schemas/PaymentMethod.json#/properties/status' }
+        connectedAt: { $ref: '../schemas/PaymentMethod.json#/properties/connectedAt' }
+        revokedAt: { $ref: '../schemas/PaymentMethod.json#/properties/revokedAt' }
+        updatedAt: { $ref: '../schemas/PaymentMethod.json#/properties/updatedAt' }
+    DeviceRegistrationView:
+      type: object
+      additionalProperties: false
+      description: Mobile projection of DeviceRegistration. Omits pushToken.
+      required: [id, accountId, platform, status, createdAt, updatedAt]
+      properties:
+        id: { $ref: '../schemas/DeviceRegistration.json#/properties/id' }
+        accountId: { $ref: '../schemas/DeviceRegistration.json#/properties/accountId' }
+        platform: { $ref: '../schemas/DeviceRegistration.json#/properties/platform' }
+        status: { $ref: '../schemas/DeviceRegistration.json#/properties/status' }
+        createdAt: { $ref: '../schemas/DeviceRegistration.json#/properties/createdAt' }
+        updatedAt: { $ref: '../schemas/DeviceRegistration.json#/properties/updatedAt' }
+    ApprovalRequestView:
+      type: object
+      additionalProperties: false
+      description: Transport-only view of an ApprovalRequest with requester label, source availability, and latest connected action.
+      required: [approvalRequest, requester, sourceAvailable]
+      properties:
+        approvalRequest: { $ref: '../schemas/ApprovalRequest.json' }
+        requester: { $ref: '#/components/schemas/PersonalAgentActor' }
+        sourceAvailable:
+          type: boolean
+          description: Transport-only derived flag; false when the linked owner session deleted or source is unavailable.
+        connectedAction: { $ref: '../schemas/ConnectedAction.json' }
+    ApprovalDecisionResult:
+      type: object
+      additionalProperties: false
+      description: Transport-only result of recording an owner approval decision.
+      required: [approvalRequest]
+      properties:
+        approvalRequest: { $ref: '../schemas/ApprovalRequest.json' }
+        connectedAction: { $ref: '../schemas/ConnectedAction.json' }
+    ActionLogEntryView:
+      type: object
+      additionalProperties: false
+      description: Transport-only view of an ActionLogEntry with acting agent label and source availability.
+      required: [entry, sourceAvailable]
+      properties:
+        entry: { $ref: '../schemas/ActionLogEntry.json' }
+        actor: { $ref: '#/components/schemas/PersonalAgentActor' }
+        sourceAvailable:
+          type: boolean
+          description: Transport-only derived flag; false when the linked session or thread is no longer available.
+    RetryActionResult:
+      type: object
+      additionalProperties: false
+      description: Transport-only result of retrying a failed connected action under a fresh policy and approval check.
+      required: [connectedAction]
+      properties:
+        connectedAction: { $ref: '../schemas/ConnectedAction.json' }
+        approvalRequest: { $ref: '../schemas/ApprovalRequest.json' }

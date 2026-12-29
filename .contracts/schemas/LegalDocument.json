@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:envoy:schema:legal-document",
+  "title": "LegalDocument",
+  "description": "One published version of a legal document shown for reading or acceptance.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Stable identifier."
+    },
+    "documentType": {
+      "type": "string",
+      "enum": [
+        "terms",
+        "privacy",
+        "aiDisclosure"
+      ],
+      "description": "Kind of legal document."
+    },
+    "version": {
+      "type": "string",
+      "maxLength": 50,
+      "description": "Published document version."
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "Owner-visible document title."
+    },
+    "bodyText": {
+      "type": "string",
+      "maxLength": 100000,
+      "description": "Full text of this document version."
+    },
+    "effectiveAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Time this version takes effect (UTC)."
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Creation time (UTC)."
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Last update time (UTC)."
+    }
+  },
+  "required": [
+    "id",
+    "documentType",
+    "version",
+    "title",
+    "bodyText",
+    "effectiveAt",
+    "createdAt",
+    "updatedAt"
+  ]
+}

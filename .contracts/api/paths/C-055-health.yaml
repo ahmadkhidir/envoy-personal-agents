@@ -1,0 +1,48 @@
+parameters:
+- name: X-Correlation-Id
+  in: header
+  required: true
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 128
+  description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
+get:
+  x-contract-id: C-055
+  x-contract-status: frozen
+  x-contract-entities: []
+  operationId: getHealth
+  summary: Read Core Service health.
+  description: Returns the Core Service health record used by synthetic mobile-client checks and server health records under NFR-008.
+  tags:
+  - Health
+  security: []
+  responses:
+    '200':
+      description: Service health.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - status
+            properties:
+              status:
+                type: string
+                enum:
+                - ok
+                - degraded
+                description: Transport-only service health state.
+    '400':
+      description: Bad request; malformed request.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '503':
+      description: Service unavailable.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error

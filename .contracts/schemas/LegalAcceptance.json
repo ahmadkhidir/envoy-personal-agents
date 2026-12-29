@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:envoy:schema:legal-acceptance",
+  "title": "LegalAcceptance",
+  "description": "One owner acceptance of a legal document version at sign-up or later.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Stable identifier."
+    },
+    "accountId": {
+      "type": "string",
+      "description": "Personal data. References the accepting Account."
+    },
+    "documentType": {
+      "type": "string",
+      "enum": [
+        "terms",
+        "privacy",
+        "aiDisclosure"
+      ],
+      "description": "Legal document accepted."
+    },
+    "documentVersion": {
+      "type": "string",
+      "maxLength": 50,
+      "description": "Version of the accepted document."
+    },
+    "acceptedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Personal data. Time the owner accepted this version."
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Creation time (UTC)."
+    }
+  },
+  "required": [
+    "id",
+    "accountId",
+    "documentType",
+    "documentVersion",
+    "acceptedAt",
+    "createdAt"
+  ]
+}

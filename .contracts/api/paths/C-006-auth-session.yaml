@@ -1,0 +1,81 @@
+parameters:
+- name: X-Correlation-Id
+  in: header
+  required: true
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 128
+  description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
+post:
+  x-contract-id: C-006
+  x-contract-status: frozen
+  x-contract-entities: [AccountSession, DeviceRegistration]
+  operationId: rotateSession
+  summary: Rotate owner session credentials.
+  description: Exchanges a valid refresh credential for a new access credential and rotated refresh credential under NFR-017; reuse of a revoked session is rejected.
+  tags:
+  - Auth
+  security: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          required:
+          - refreshToken
+          properties:
+            refreshToken:
+              type: string
+              description: Transport-only rotating refresh credential.
+  responses:
+    '200':
+      description: Session credentials rotated.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/SessionCredentials
+    '400':
+      description: Bad request; the request shape or value is invalid.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '401':
+      description: Unauthorized; refresh credential is invalid or revoked.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+delete:
+  x-contract-id: C-006
+  x-contract-status: frozen
+  x-contract-entities: [AccountSession, DeviceRegistration]
+  operationId: signOut
+  summary: Sign out and revoke the current session and device registration.
+  description: Revokes the active AccountSession and, when deviceRegistrationId is supplied, revokes that DeviceRegistration so no further push is delivered to the device.
+  tags:
+  - Auth
+  security:
+  - bearerAuth: []
+  requestBody:
+    required: false
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          properties:
+            deviceRegistrationId:
+              $ref: ../../schemas/DeviceRegistration.json#/properties/id
+  responses:
+    '204':
+      description: Signed out; active session and supplied device registration revoked.
+    '401':
+      description: Unauthorized; the owner session is missing, expired, or revoked.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error

@@ -1,0 +1,73 @@
+parameters:
+- name: X-Correlation-Id
+  in: header
+  required: true
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 128
+  description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
+- name: friendThreadId
+  in: path
+  required: true
+  schema:
+    $ref: ../../schemas/FriendThread.json#/properties/id
+  description: Stable record identifier.
+post:
+  x-contract-id: C-033
+  x-contract-status: frozen
+  x-contract-entities: [FriendThread, ThreadParticipant, Friendship, Account, PersonalAgent, OwnerSession]
+  operationId: proposeThreadParticipant
+  summary: Ask the owner personal agent to propose adding a participant.
+  description: Returns an unsaved AddParticipantProposal naming a consenting mutual friend and the prospective-only access and plan-reopen consequences. No ThreadParticipant or invitation is created until the owner confirms via POST /friend-threads/{friendThreadId}/participants.
+  tags:
+  - Threads
+  security:
+  - bearerAuth: []
+  requestBody:
+    required: false
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          properties:
+            ownerSessionId:
+              $ref: ../../schemas/OwnerSession.json#/properties/id
+  responses:
+    '200':
+      description: Add-participant proposal presented; no invitation sent.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/AddParticipantProposal
+    '401':
+      description: Unauthorized; the owner session is missing, expired, or revoked.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '403':
+      description: Forbidden; the owner account, legal gate, or agent state refuses the operation.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '404':
+      description: Not found; the record does not exist or is not visible to the acting owner.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '409':
+      description: Conflict; the record state does not allow this operation.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '422':
+      description: Unprocessable; a required validation or confirmation is missing.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error

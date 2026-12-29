@@ -1,0 +1,92 @@
+parameters:
+- name: X-Correlation-Id
+  in: header
+  required: true
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 128
+  description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
+- name: policyRuleId
+  in: path
+  required: true
+  schema:
+    $ref: ../../schemas/PolicyRule.json#/properties/id
+  description: Stable record identifier.
+patch:
+  x-contract-id: C-037
+  x-contract-status: frozen
+  x-contract-entities: [PolicyRule]
+  operationId: updatePolicyRule
+  summary: Edit one owner policy rule.
+  description: Updates the selected PolicyRule fields; the narrower rule continues to govern any unresolved conflict and later personal agent actions use the saved policy.
+  tags:
+  - Controls
+  security:
+  - bearerAuth: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          properties:
+            actionCategory:
+              $ref: ../../schemas/PolicyRule.json#/properties/actionCategory
+            scopeType:
+              $ref: ../../schemas/PolicyRule.json#/properties/scopeType
+            scopeAccountId:
+              $ref: ../../schemas/PolicyRule.json#/properties/scopeAccountId
+            scopeFriendGroupId:
+              $ref: ../../schemas/PolicyRule.json#/properties/scopeFriendGroupId
+            effect:
+              $ref: ../../schemas/PolicyRule.json#/properties/effect
+          minProperties: 1
+  responses:
+    '200':
+      description: Policy rule updated.
+      content:
+        application/json:
+          schema:
+            $ref: ../../schemas/PolicyRule.json
+    '400':
+      description: Bad request; the request shape or value is invalid.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '401': &id002
+      description: Unauthorized; the owner session is missing, expired, or revoked.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '404': &id003
+      description: Not found; the record does not exist or is not visible to the acting owner.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '422':
+      description: Unprocessable; a required validation or confirmation is missing.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+delete:
+  x-contract-id: C-037
+  x-contract-status: frozen
+  x-contract-entities: [PolicyRule]
+  operationId: deletePolicyRule
+  summary: Delete one owner policy rule.
+  description: Deletes the selected PolicyRule so matching actions fall back to the next matching rule or deny.
+  tags:
+  - Controls
+  security:
+  - bearerAuth: []
+  responses:
+    '204':
+      description: Policy rule deleted.
+    '401': *id002
+    '404': *id003

@@ -1,0 +1,54 @@
+parameters:
+- name: X-Correlation-Id
+  in: header
+  required: true
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 128
+  description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
+get:
+  x-contract-id: C-014
+  x-contract-status: frozen
+  x-contract-entities: [AccountSession]
+  operationId: listAccountSessions
+  summary: List signed-in sessions the owner can review or revoke.
+  description: Returns the AccountSession records for the signed-in owner with device label, platform, last activity, and status. Defaults to active sessions.
+  tags:
+  - Account
+  security:
+  - bearerAuth: []
+  parameters:
+  - name: status
+    in: query
+    required: false
+    schema:
+      $ref: ../../schemas/AccountSession.json#/properties/status
+    description: Optional status filter; omit for active sessions.
+  responses:
+    '200':
+      description: Owner sessions.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - items
+            properties:
+              items:
+                type: array
+                items:
+                  $ref: ../../schemas/AccountSession.json
+    '400':
+      description: Bad request; the request shape or value is invalid.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '401':
+      description: Unauthorized; the owner session is missing, expired, or revoked.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error

@@ -1,0 +1,115 @@
+parameters:
+- name: X-Correlation-Id
+  in: header
+  required: true
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 128
+  description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
+- name: friendThreadId
+  in: path
+  required: true
+  schema:
+    $ref: ../../schemas/FriendThread.json#/properties/id
+  description: Stable record identifier.
+get:
+  x-contract-id: C-032
+  x-contract-status: frozen
+  x-contract-entities: [ThreadMessage, ThreadParticipant, Account]
+  operationId: listThreadMessages
+  summary: List thread messages visible after the owner joined.
+  description: Returns ThreadMessageView records for this FriendThread created after the acting owner confirmedAt; a participant added later receives only messages created after joining. Every message names the acting personal agent through senderKind, senderPersonalAgentId, and senderDisplayName.
+  tags:
+  - Threads
+  security:
+  - bearerAuth: []
+  parameters:
+  - name: cursor
+    in: query
+    required: false
+    schema:
+      type: string
+    description: Transport-only opaque pagination cursor.
+  - name: limit
+    in: query
+    required: false
+    schema:
+      type: integer
+      minimum: 1
+    description: Transport-only page size.
+  responses:
+    '200':
+      description: Visible thread messages.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - items
+            properties:
+              items:
+                type: array
+                items:
+                  $ref: ../openapi.yaml#/components/schemas/ThreadMessageView
+              nextCursor:
+                type: string
+                description: Transport-only opaque pagination cursor for older entries.
+    '400': &id002
+      description: Bad request; the request shape or value is invalid.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '401': &id003
+      description: Unauthorized; the owner session is missing, expired, or revoked.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '404': &id004
+      description: Not found; the record does not exist or is not visible to the acting owner.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+post:
+  x-contract-id: C-032
+  x-contract-status: frozen
+  x-contract-entities: [ThreadMessage, ThreadParticipant, Account]
+  operationId: sendThreadMessage
+  summary: Send an owner takeover message in the thread.
+  description: Sends a ThreadMessage with senderKind owner while the acting owner controlMode is ownerTakeover. While takeover is active the owner personal agent sends no further messages until control is returned. Closed or blocked threads refuse sending.
+  tags:
+  - Threads
+  security:
+  - bearerAuth: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          required:
+          - body
+          properties:
+            body:
+              $ref: ../../schemas/ThreadMessage.json#/properties/body
+  responses:
+    '201':
+      description: Owner takeover message sent.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/ThreadMessageView
+    '400': *id002
+    '401': *id003
+    '404': *id004
+    '409':
+      description: Conflict; takeover is not active or the thread is closed or blocked.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error

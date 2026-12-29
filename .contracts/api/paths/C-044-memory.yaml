@@ -1,0 +1,90 @@
+parameters:
+- name: X-Correlation-Id
+  in: header
+  required: true
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 128
+  description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
+- name: memoryId
+  in: path
+  required: true
+  schema:
+    $ref: ../../schemas/ConfirmedMemory.json#/properties/id
+  description: Stable record identifier.
+patch:
+  x-contract-id: C-044
+  x-contract-status: frozen
+  x-contract-entities: [ConfirmedMemory]
+  operationId: updateMemory
+  summary: Correct a remembered detail.
+  description: Updates the label and/or detailText of an active ConfirmedMemory; an empty correction is refused and the existing detail stays unchanged.
+  tags:
+  - Memory
+  security:
+  - bearerAuth: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          properties:
+            label:
+              $ref: ../../schemas/ConfirmedMemory.json#/properties/label
+            detailText:
+              $ref: ../../schemas/ConfirmedMemory.json#/properties/detailText
+          minProperties: 1
+  responses:
+    '200':
+      description: Confirmed memory corrected.
+      content:
+        application/json:
+          schema:
+            $ref: ../../schemas/ConfirmedMemory.json
+    '400':
+      description: Bad request; the request shape or value is invalid.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '401': &id002
+      description: Unauthorized; the owner session is missing, expired, or revoked.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '404': &id003
+      description: Not found; the record does not exist or is not visible to the acting owner.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '409':
+      description: Conflict; the record state does not allow this operation.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+delete:
+  x-contract-id: C-044
+  x-contract-status: frozen
+  x-contract-entities: [ConfirmedMemory]
+  operationId: deleteMemory
+  summary: Delete a remembered detail.
+  description: Marks the ConfirmedMemory status deleted with deletedAt set so later sessions no longer use it; active details become unavailable to retrieval.
+  tags:
+  - Memory
+  security:
+  - bearerAuth: []
+  responses:
+    '200':
+      description: Confirmed memory deleted.
+      content:
+        application/json:
+          schema:
+            $ref: ../../schemas/ConfirmedMemory.json
+    '401': *id002
+    '404': *id003

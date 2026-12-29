@@ -1,0 +1,77 @@
+parameters:
+- name: X-Correlation-Id
+  in: header
+  required: true
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 128
+  description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
+- name: friendThreadId
+  in: path
+  required: true
+  schema:
+    $ref: ../../schemas/FriendThread.json#/properties/id
+  description: Stable record identifier.
+post:
+  x-contract-id: C-034
+  x-contract-status: frozen
+  x-contract-entities: [ThreadParticipant, FriendThread, Friendship, Account, PersonalAgent]
+  operationId: addThreadParticipant
+  summary: Confirm adding the proposed participant as invited.
+  description: Confirms an AddParticipantProposal, creates the consenting mutual friend ThreadParticipant with joiningStatus invited, notifies existing participants, and reopens a confirmed plan to proposed when joining completes. The new participant sees only messages created after their joining confirmation.
+  tags:
+  - Threads
+  security:
+  - bearerAuth: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          required:
+          - proposalId
+          properties:
+            proposalId:
+              type: string
+              minLength: 1
+              description: Transport-only proposal reference from AddParticipantProposal.proposalId.
+  responses:
+    '201':
+      description: Participant added as invited.
+      content:
+        application/json:
+          schema:
+            $ref: ../../schemas/ThreadParticipant.json
+    '400':
+      description: Bad request; the request shape or value is invalid.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '401':
+      description: Unauthorized; the owner session is missing, expired, or revoked.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '404':
+      description: Not found; the record does not exist or is not visible to the acting owner.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '409':
+      description: Conflict; the record state does not allow this operation.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '422':
+      description: Unprocessable; a required validation or confirmation is missing.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error

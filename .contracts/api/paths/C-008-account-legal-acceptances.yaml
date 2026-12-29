@@ -1,0 +1,87 @@
+parameters:
+- name: X-Correlation-Id
+  in: header
+  required: true
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 128
+  description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
+get:
+  x-contract-id: C-008
+  x-contract-status: frozen
+  x-contract-entities: [LegalAcceptance, LegalDocument]
+  operationId: listLegalAcceptances
+  summary: List the owner legal acceptance status by document type.
+  description: Returns each required legal document type with the owner latest LegalAcceptance (when present), the current published LegalDocument, and whether re-acceptance is required. Used by Sign In, Settings, and the app navigation shell legal notice.
+  tags:
+  - Legal
+  security:
+  - bearerAuth: []
+  responses:
+    '200':
+      description: Legal acceptance statuses.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - items
+            properties:
+              items:
+                type: array
+                items:
+                  $ref: ../openapi.yaml#/components/schemas/LegalAcceptanceStatus
+    '401': &id002
+      description: Unauthorized; the owner session is missing, expired, or revoked.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+post:
+  x-contract-id: C-008
+  x-contract-status: frozen
+  x-contract-entities: [LegalAcceptance, LegalDocument]
+  operationId: acceptLegalDocument
+  summary: Accept the current legal document version.
+  description: Records a LegalAcceptance for the current published document version while signed in. A stale documentVersion is rejected so the owner must view and accept the current version.
+  tags:
+  - Legal
+  security:
+  - bearerAuth: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          required:
+          - documentType
+          - documentVersion
+          properties:
+            documentType:
+              $ref: ../../schemas/LegalAcceptance.json#/properties/documentType
+            documentVersion:
+              $ref: ../../schemas/LegalAcceptance.json#/properties/documentVersion
+  responses:
+    '201':
+      description: Legal acceptance recorded.
+      content:
+        application/json:
+          schema:
+            $ref: ../../schemas/LegalAcceptance.json
+    '400':
+      description: Bad request; the request shape or value is invalid.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '401': *id002
+    '409':
+      description: Conflict; documentVersion is not the current published version.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error

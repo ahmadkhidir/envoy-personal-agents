@@ -1,0 +1,132 @@
+parameters:
+- name: X-Correlation-Id
+  in: header
+  required: true
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 128
+  description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
+- name: ownerSessionId
+  in: path
+  required: true
+  schema:
+    $ref: ../../schemas/OwnerSession.json#/properties/id
+  description: Stable record identifier.
+get:
+  x-contract-id: C-027
+  x-contract-status: frozen
+  x-contract-entities: [OwnerSession, SessionMessage, ConfirmedMemory, FriendThread, ThreadParticipant, Account, PersonalAgent]
+  operationId: listOwnerSessionMessages
+  summary: Read or search messages in this owner session only.
+  description: Returns SessionMessage records for this OwnerSession in chronological order. When q is supplied only matching messages from this same session are returned; no other session messages are ever returned. A deleted or unknown session is not found.
+  tags:
+  - Sessions
+  security:
+  - bearerAuth: []
+  parameters:
+  - name: q
+    in: query
+    required: false
+    schema:
+      type: string
+    description: Transport-only current-session search text.
+  - name: cursor
+    in: query
+    required: false
+    schema:
+      type: string
+    description: Transport-only opaque pagination cursor.
+  - name: limit
+    in: query
+    required: false
+    schema:
+      type: integer
+      minimum: 1
+    description: Transport-only page size.
+  responses:
+    '200':
+      description: Session messages from this session only.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - items
+            properties:
+              items:
+                type: array
+                items:
+                  $ref: ../../schemas/SessionMessage.json
+              nextCursor:
+                type: string
+                description: Transport-only opaque pagination cursor for older entries.
+    '400': &id002
+      description: Bad request; the request shape or value is invalid.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '401': &id003
+      description: Unauthorized; the owner session is missing, expired, or revoked.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '404':
+      description: Not found; the session is deleted or not visible to the owner.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+post:
+  x-contract-id: C-027
+  x-contract-status: frozen
+  x-contract-entities: [OwnerSession, SessionMessage, ConfirmedMemory, FriendThread, ThreadParticipant, Account, PersonalAgent]
+  operationId: submitOwnerSessionMessage
+  summary: Submit one owner turn to the personal agent.
+  description: Creates the owner SessionMessage, defaults the session title and preview, and returns the structured SessionTurnResult containing the agent answer, current-session search results, remembered-detail proposal, friend-thread proposal, or add-participant proposal. No friend thread message is sent and no invitation is dispatched from a proposal until the owner confirms it; unconfirmed remembered detail is not saved as ConfirmedMemory.
+  tags:
+  - Sessions
+  security:
+  - bearerAuth: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          required:
+          - body
+          properties:
+            body:
+              $ref: ../../schemas/SessionMessage.json#/properties/body
+  responses:
+    '201':
+      description: Owner turn processed.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/SessionTurnResult
+    '400': *id002
+    '401': *id003
+    '403':
+      description: Forbidden; the owner account, legal gate, or agent state refuses the operation.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '404':
+      description: Not found; the record does not exist or is not visible to the acting owner.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '409':
+      description: Conflict; the record state does not allow this operation.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error

@@ -1,0 +1,110 @@
+parameters:
+- name: X-Correlation-Id
+  in: header
+  required: true
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 128
+  description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
+get:
+  x-contract-id: C-019
+  x-contract-status: frozen
+  x-contract-entities: [Friendship, Account]
+  operationId: listFriendships
+  summary: List friend connections and invitations for the owner.
+  description: Returns Friendship records involving the acting owner with the other owner display name and side. The view filter selects received invitations, sent invitations, all friendships, or blocked owners for Safety & Help.
+  tags:
+  - Friends
+  security:
+  - bearerAuth: []
+  parameters:
+  - name: view
+    in: query
+    required: false
+    schema:
+      type: string
+      enum:
+      - all
+      - received
+      - sent
+      - blocked
+      default: all
+    description: Transport-only list filter.
+  responses:
+    '200':
+      description: Owner friendships and invitations.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required:
+            - items
+            properties:
+              items:
+                type: array
+                items:
+                  $ref: ../openapi.yaml#/components/schemas/FriendshipView
+    '400': &id002
+      description: Bad request; the request shape or value is invalid.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '401': &id003
+      description: Unauthorized; the owner session is missing, expired, or revoked.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+post:
+  x-contract-id: C-019
+  x-contract-status: frozen
+  x-contract-entities: [Friendship, Account]
+  operationId: inviteFriend
+  summary: Invite a mutual friend by exact email or resend a pending invitation.
+  description: Resolves the exact email address to the holding Account and creates a pending Friendship with the inviting owner consent recorded and the invited owner consent pending; no account is enumerable or searched in-app. A repeated call for a pending or active pair returns the existing state without creating a duplicate friendship and re-dispatches the invitation notification when pending.
+  tags:
+  - Friends
+  security:
+  - bearerAuth: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          required:
+          - email
+          properties:
+            email:
+              $ref: ../../schemas/Account.json#/properties/email
+  responses:
+    '200':
+      description: Existing pending or active friendship returned.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/FriendshipView
+    '201':
+      description: Pending friendship created.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/FriendshipView
+    '400': *id002
+    '401': *id003
+    '404':
+      description: Not found; the entered email matches no account.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '422':
+      description: Unprocessable; a required validation or confirmation is missing.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
