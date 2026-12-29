@@ -16,23 +16,39 @@ parameters:
 get:
   x-contract-id: C-017
   x-contract-status: frozen
-  x-contract-entities: [PrivacyRequest]
+  x-contract-entities: [PrivacyRequest, Account, PersonalAgent, OwnerProfile, LegalAcceptance, Friendship, FriendGroup, FriendGroupMember, OwnerSession, SessionMessage, FriendThread, ThreadParticipant, ThreadMessage, ConfirmedMemory, PolicyRule, ResponseDesign, ApprovalRequest, ConnectedAccount, ConnectedAction, ActionLogEntry, Notification, SafetyReport, PaymentMethod, ModelUsageRecord]
   operationId: downloadPrivacyExport
   summary: Download a completed privacy export.
-  description: Delivers the completed export for an export PrivacyRequest with status completed. When the request is not completed or the export is unavailable, the error response keeps the request status visible for retry.
+  description: |
+    Delivers the completed export for an export PrivacyRequest with status completed as a
+    single UTF-8 JSON file with media type application/json and attachment filename
+    envoy-export-<privacyRequestId>.json. The file contains the owner's account data across
+    the entity categories defined by FEAT-014, excluding provider credentials and secrets,
+    payment-method provider references, push tokens, and signing secrets. When the request
+    is not a completed export or the export is unavailable, the error response keeps the
+    request status visible for retry.
   tags:
   - Account
   security:
   - bearerAuth: []
   responses:
     '200':
-      description: Completed export delivered as a transport-only binary file stream.
-      content:
-        application/octet-stream:
+      description: |
+        Completed export delivered as a single UTF-8 JSON file with media type
+        application/json and attachment filename envoy-export-<privacyRequestId>.json.
+        The transport-only PrivacyExport envelope carries the owner's included entity
+        categories and omits provider credentials and secrets, payment-method provider
+        references, push tokens, and signing secrets.
+      headers:
+        Content-Disposition:
+          description: Transport-only attachment header naming the single export file envoy-export-<privacyRequestId>.json.
           schema:
             type: string
-            format: binary
-            description: Transport-only completed export file stream.
+            pattern: '^attachment; filename="envoy-export-[^"]+\.json"$'
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/PrivacyExport
     '401':
       description: Unauthorized; the owner session is missing, expired, or revoked.
       content:

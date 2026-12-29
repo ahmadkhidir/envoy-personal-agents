@@ -13,27 +13,31 @@ parameters:
   schema:
     type: string
     minLength: 1
-  description: Transport-only draft proposal reference from SessionTurnResult.friendThreadProposal.proposalId.
+  description: Transport-only ephemeral draft proposal reference from SessionTurnResult.friendThreadProposal.proposalId; expires after 24 hours, when its source session closes or is deleted, or when confirmed or cancelled.
 post:
   x-contract-id: C-028
   x-contract-status: frozen
-  x-contract-entities: [FriendThread, ThreadParticipant, Friendship, Account, PersonalAgent]
+  x-contract-entities: [FriendThread, ThreadParticipant, Friendship, Account, PersonalAgent, Notification]
   operationId: confirmFriendThreadProposal
   summary: Confirm the initiating owner friend-thread proposal.
-  description: 'Records the initiating owner joining confirmation for a FriendThreadProposal and creates the pending FriendThread with ThreadParticipant records: the acting owner confirmed with confirmedAt set and each invited owner invited with invitations dispatched and notifications sent. Confirming twice returns the existing thread without duplicate entry; no owner can confirm another owner personal agent.'
+  description: |
+    Confirms an ephemeral FriendThreadProposal draft referenced by proposalId and records
+    the initiating owner joining confirmation, creating the pending FriendThread with
+    ThreadParticipant records: the acting owner confirmed with confirmedAt set and each
+    invited owner invited with invitations dispatched and notifications sent. The draft is
+    not a persisted entity; it expires after 24 hours, when its source session closes or is
+    deleted, or when the owner confirms or cancels it. A valid confirmation deletes the
+    draft immediately, so confirming twice returns not found or conflict without a
+    duplicate entry. A confirmation after expiry, cancellation, or source session close or
+    deletion returns not found or conflict and creates no invitation, message, or thread.
+    No owner can confirm another owner personal agent.
   tags:
   - Sessions
   security:
   - bearerAuth: []
   responses:
-    '200':
-      description: Proposal already confirmed; existing thread returned.
-      content:
-        application/json:
-          schema:
-            $ref: ../openapi.yaml#/components/schemas/FriendThreadView
     '201':
-      description: Friend thread created from the confirmed proposal.
+      description: Friend thread created from the confirmed proposal; the ephemeral draft is deleted.
       content:
         application/json:
           schema:
@@ -45,13 +49,13 @@ post:
           schema:
             $ref: ../openapi.yaml#/components/schemas/Error
     '404':
-      description: Not found; the draft proposal is unknown or expired.
+      description: Not found; the ephemeral proposal draft is unknown, expired, cancelled, or its source session closed or was deleted; no invitation, message, or thread is created.
       content:
         application/json:
           schema:
             $ref: ../openapi.yaml#/components/schemas/Error
     '409':
-      description: Conflict; an invited participant is no longer eligible for personal agent contact.
+      description: Conflict; the proposal draft was already confirmed, its source session closed, or an invited participant is no longer eligible for personal agent contact; no duplicate entry, invitation, message, or thread is created.
       content:
         application/json:
           schema:

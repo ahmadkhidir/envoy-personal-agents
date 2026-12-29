@@ -13,7 +13,7 @@ get:
   x-contract-entities: [Notification]
   operationId: listNotifications
   summary: List owner notifications with unread count.
-  description: Returns Notification records newest first with kind, summary, readAt, and related record ids, plus the transport-only unreadCount for the app-shell badge. The unread filter returns only unread rows; cursor pagination loads older notifications without duplicates.
+  description: Returns Notification records newest first with kind, summary, actingPersonalAgentId when a personal agent performed the notified action, readAt, and related record ids, plus the transport-only unreadCount for the app-shell badge. Responses name the acting personal agent when present and never carry source message bodies. The unread filter returns only unread rows; cursor pagination loads older notifications without duplicates.
   tags:
   - Notifications
   security:

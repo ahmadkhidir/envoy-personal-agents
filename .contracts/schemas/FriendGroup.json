@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:envoy:schema:friend-group",
   "title": "FriendGroup",
-  "description": "One owner-defined group of friend accounts used to scope PolicyRule records.",
+  "description": "One owner-defined group of friend accounts used to scope PolicyRule records. Deleting a FriendGroup deletes every PolicyRule scoped to it in the same transaction.",
   "type": "object",
   "additionalProperties": false,
   "properties": {

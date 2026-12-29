@@ -36,24 +36,24 @@ generated: regenerate with `scaffold.mjs entities --emit` and never edit one by 
 | C-014 | Active signed-in sessions | Mobile App ↔ Core Service | AccountSession | [C-014-account-sessions.yaml](api/paths/C-014-account-sessions.yaml) |
 | C-015 | Session revocation | Mobile App ↔ Core Service | AccountSession | [C-015-account-session-revoke.yaml](api/paths/C-015-account-session-revoke.yaml) |
 | C-016 | Privacy requests | Mobile App ↔ Core Service | PrivacyRequest | [C-016-account-privacy-requests.yaml](api/paths/C-016-account-privacy-requests.yaml) |
-| C-017 | Completed export download | Mobile App ↔ Core Service | PrivacyRequest | [C-017-account-privacy-export.yaml](api/paths/C-017-account-privacy-export.yaml) |
+| C-017 | Completed export download | Mobile App ↔ Core Service | PrivacyRequest, Account, PersonalAgent, OwnerProfile, LegalAcceptance, Friendship, FriendGroup, FriendGroupMember, OwnerSession, SessionMessage, FriendThread, ThreadParticipant, ThreadMessage, ConfirmedMemory, PolicyRule, ResponseDesign, ApprovalRequest, ConnectedAccount, ConnectedAction, ActionLogEntry, Notification, SafetyReport, PaymentMethod, ModelUsageRecord | [C-017-account-privacy-export.yaml](api/paths/C-017-account-privacy-export.yaml) |
 | C-018 | Owner profile | Mobile App ↔ Core Service | OwnerProfile | [C-018-account-profile.yaml](api/paths/C-018-account-profile.yaml) |
 | C-019 | Friend connections and invitations | Mobile App ↔ Core Service | Friendship, Account | [C-019-friendships.yaml](api/paths/C-019-friendships.yaml) |
 | C-020 | Friendship consent response | Mobile App ↔ Core Service | Friendship, Account | [C-020-friendship-consent.yaml](api/paths/C-020-friendship-consent.yaml) |
 | C-021 | Friendship cancellation and removal | Mobile App ↔ Core Service | Friendship, Account | [C-021-friendship-removal.yaml](api/paths/C-021-friendship-removal.yaml) |
 | C-022 | Block and unblock | Mobile App ↔ Core Service | Friendship, Account | [C-022-friendship-block.yaml](api/paths/C-022-friendship-block.yaml) |
 | C-023 | Friend groups | Mobile App ↔ Core Service | FriendGroup, FriendGroupMember, Account | [C-023-friend-groups.yaml](api/paths/C-023-friend-groups.yaml) |
-| C-024 | Friend group update and deletion | Mobile App ↔ Core Service | FriendGroup, FriendGroupMember, Account | [C-024-friend-group.yaml](api/paths/C-024-friend-group.yaml) |
+| C-024 | Friend group update and deletion | Mobile App ↔ Core Service | FriendGroup, FriendGroupMember, Account, PolicyRule | [C-024-friend-group.yaml](api/paths/C-024-friend-group.yaml) |
 | C-025 | Owner sessions | Mobile App ↔ Core Service | OwnerSession | [C-025-owner-sessions.yaml](api/paths/C-025-owner-sessions.yaml) |
 | C-026 | Owner session detail, rename, and deletion | Mobile App ↔ Core Service | OwnerSession | [C-026-owner-session.yaml](api/paths/C-026-owner-session.yaml) |
 | C-027 | Owner session messages, search, and turns | Mobile App ↔ Core Service | OwnerSession, SessionMessage, ConfirmedMemory, FriendThread, ThreadParticipant, Account, PersonalAgent | [C-027-owner-session-messages.yaml](api/paths/C-027-owner-session-messages.yaml) |
-| C-028 | Friend-thread proposal confirmation | Mobile App ↔ Core Service | FriendThread, ThreadParticipant, Friendship, Account, PersonalAgent | [C-028-friend-thread-proposal-confirmation.yaml](api/paths/C-028-friend-thread-proposal-confirmation.yaml) |
+| C-028 | Friend-thread proposal confirmation | Mobile App ↔ Core Service | FriendThread, ThreadParticipant, Friendship, Account, PersonalAgent, Notification | [C-028-friend-thread-proposal-confirmation.yaml](api/paths/C-028-friend-thread-proposal-confirmation.yaml) |
 | C-029 | Friend threads list | Mobile App ↔ Core Service | FriendThread, ThreadParticipant, Account, PersonalAgent | [C-029-friend-threads.yaml](api/paths/C-029-friend-threads.yaml) |
 | C-030 | Friend thread detail and close | Mobile App ↔ Core Service | FriendThread, ThreadParticipant, Account, PersonalAgent | [C-030-friend-thread.yaml](api/paths/C-030-friend-thread.yaml) |
 | C-031 | Own thread participation, control, and leave | Mobile App ↔ Core Service | ThreadParticipant, FriendThread, Account | [C-031-thread-participation.yaml](api/paths/C-031-thread-participation.yaml) |
 | C-032 | Thread messages and takeover send | Mobile App ↔ Core Service | ThreadMessage, ThreadParticipant, Account | [C-032-thread-messages.yaml](api/paths/C-032-thread-messages.yaml) |
 | C-033 | Add-participant proposals | Mobile App ↔ Core Service | FriendThread, ThreadParticipant, Friendship, Account, PersonalAgent, OwnerSession | [C-033-thread-participant-proposals.yaml](api/paths/C-033-thread-participant-proposals.yaml) |
-| C-034 | Add participant confirmation | Mobile App ↔ Core Service | ThreadParticipant, FriendThread, Friendship, Account, PersonalAgent | [C-034-thread-participants.yaml](api/paths/C-034-thread-participants.yaml) |
+| C-034 | Add participant confirmation | Mobile App ↔ Core Service | ThreadParticipant, FriendThread, Friendship, Account, PersonalAgent, Notification | [C-034-thread-participants.yaml](api/paths/C-034-thread-participants.yaml) |
 | C-035 | Policy rules | Mobile App ↔ Core Service | PolicyRule | [C-035-policy-rules.yaml](api/paths/C-035-policy-rules.yaml) |
 | C-036 | Policy rule conflict validation | Mobile App ↔ Core Service | PolicyRule | [C-036-policy-rule-validation.yaml](api/paths/C-036-policy-rule-validation.yaml) |
 | C-037 | Policy rule edit and deletion | Mobile App ↔ Core Service | PolicyRule | [C-037-policy-rule.yaml](api/paths/C-037-policy-rule.yaml) |

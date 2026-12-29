@@ -73,16 +73,21 @@ patch:
 delete:
   x-contract-id: C-024
   x-contract-status: frozen
-  x-contract-entities: [FriendGroup, FriendGroupMember, Account]
+  x-contract-entities: [FriendGroup, FriendGroupMember, Account, PolicyRule]
   operationId: deleteFriendGroup
-  summary: Delete a friend group and its memberships.
-  description: Deletes the FriendGroup and its FriendGroupMember records.
+  summary: Delete a friend group, its memberships, and its scoped policy rules.
+  description: |
+    Deletes the FriendGroup, its FriendGroupMember records, and every PolicyRule scoped to
+    that group in the same transaction after destructive confirmation names each scoped
+    policy rule. Actions those rules covered fall back to the next matching rule or deny.
+    Deletion is atomic: when it fails, the friend group, its memberships, and its scoped
+    policy rules stay unchanged and no partial deletion occurs.
   tags:
   - Friends
   security:
   - bearerAuth: []
   responses:
     '204':
-      description: Friend group and memberships deleted.
+      description: Friend group, memberships, and scoped policy rules deleted in one transaction.
     '401': *id002
     '404': *id003

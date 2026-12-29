@@ -86,7 +86,16 @@ post:
   x-contract-entities: [OwnerSession, SessionMessage, ConfirmedMemory, FriendThread, ThreadParticipant, Account, PersonalAgent]
   operationId: submitOwnerSessionMessage
   summary: Submit one owner turn to the personal agent.
-  description: Creates the owner SessionMessage, defaults the session title and preview, and returns the structured SessionTurnResult containing the agent answer, current-session search results, remembered-detail proposal, friend-thread proposal, or add-participant proposal. No friend thread message is sent and no invitation is dispatched from a proposal until the owner confirms it; unconfirmed remembered detail is not saved as ConfirmedMemory.
+  description: |
+    Creates the owner SessionMessage, defaults the session title and preview, and returns
+    the structured SessionTurnResult containing the agent answer, current-session search
+    results, remembered-detail proposal, friend-thread proposal, or add-participant
+    proposal. Friend-thread proposals and add-participant proposals are ephemeral Core
+    Service drafts referenced by transport-only proposalId; each expires after 24 hours,
+    when its source session closes or is deleted, or when the owner confirms or cancels it,
+    and is not a persisted entity. No invitation, message, thread, or added participant is
+    created before confirmation; unconfirmed remembered detail is not saved as
+    ConfirmedMemory.
   tags:
   - Sessions
   security:
@@ -119,13 +128,13 @@ post:
           schema:
             $ref: ../openapi.yaml#/components/schemas/Error
     '404':
-      description: Not found; the record does not exist or is not visible to the acting owner.
+      description: Not found; the owner session is unknown, deleted, closed, or not visible to the acting owner.
       content:
         application/json:
           schema:
             $ref: ../openapi.yaml#/components/schemas/Error
     '409':
-      description: Conflict; the record state does not allow this operation.
+      description: Conflict; the owner session state does not allow this turn or a referenced proposal draft is no longer available.
       content:
         application/json:
           schema:
