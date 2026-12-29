@@ -37,7 +37,7 @@ patch:
   x-contract-entities: [Account, AccountSession, DeviceRegistration, PersonalAgent]
   operationId: updateAccount
   summary: Save owner account settings and spend limit.
-  description: 'Updates displayName, locale, mfaEnabled, or the paired spendLimitMinor/spendCurrency fields. Supplying newCredential is a write-only credential change: it records credentialUpdatedAt and revokes other active AccountSession records. Empty displayName or locale is refused; spendLimitMinor and spendCurrency are supplied together and null clears the limit.'
+  description: 'Updates displayName, locale, mfaEnabled, or the paired spendLimitMinor/spendCurrency fields. Supplying newCredential is a write-only credential change delegated to the Authentication Service: the Core Service records credentialUpdatedAt and revokes other active AccountSession records. Empty displayName or locale is refused; spendLimitMinor and spendCurrency are supplied together and null clears the limit.'
   tags:
   - Account
   security:
@@ -58,7 +58,7 @@ patch:
               $ref: ../../schemas/Account.json#/properties/mfaEnabled
             newCredential:
               type: string
-              description: Transport-only write-only replacement credential; revokes other active sessions when supplied.
+              description: Transport-only write-only replacement credential delegated to the Authentication Service; revokes other active sessions when supplied.
             spendLimitMinor:
               anyOf:
               - $ref: ../../schemas/Account.json#/properties/spendLimitMinor

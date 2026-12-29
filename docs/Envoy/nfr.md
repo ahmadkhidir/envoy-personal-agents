@@ -41,7 +41,7 @@ In scope are performance, reliability, security, model quality and cost, privacy
 | Connected email or calendar provider unavailable | [FEAT-008](features/FEAT-008.md) fallback governs each action step |
 | Payment provider unavailable or purchase result unknown | [FEAT-008](features/FEAT-008.md) fallback governs; no purchase is retried automatically |
 | Agent messaging unavailable | Consent, owner controls, approvals, action log, memory, and safety surfaces remain available under NFR-001 |
-| Push or verification email delivery provider unavailable | In-app notifications remain available under NFR-001; verification email failure shows the retry path in [FEAT-012](features/FEAT-012.md) |
+| Push or verification email delivery provider unavailable | In-app notifications remain available under NFR-001; verification or account-security email failure shows the retry path in [FEAT-012](features/FEAT-012.md) and [FEAT-014](features/FEAT-014.md) |
 
 Planned maintenance is announced in the mobile client at least 72 hours before it starts.
 
@@ -49,13 +49,13 @@ Planned maintenance is announced in the mobile client at least 72 hours before i
 
 | ID | Control | Target or standard | Notes |
 |---|---|---|---|
-| `NFR-011` | Authentication | OWASP ASVS Level 2 authentication controls; MFA required for admin and support roles | Owner authentication method is chosen in architecture |
-| `NFR-012` | Password storage | Argon2id with OWASP minimum parameters if passwords are used | Salted and never reversible; applies only where a password verifier is stored |
-| `NFR-013` | Transport encryption | TLS 1.2 or higher | Applies to mobile client, service, and connected-provider connections |
+| `NFR-011` | Authentication | OWASP ASVS Level 2 authentication controls; the Authentication Service performs primary identity verification; the Core Service enforces MFA, legal re-acceptance, and reactivation gates; MFA is required for admin and support roles | Owner primary credential verification belongs to the Authentication Service; the Core Service verifies identity assertions and enforces the owner second factor, legal re-acceptance, and reactivation |
+| `NFR-012` | Password storage | Argon2id with OWASP minimum parameters for any password verifier Envoy stores; the Authentication Service owns credential verifier storage and Envoy stores no password verifier | Salted and never reversible; Argon2id applies only where Envoy stores a password verifier and not to Authentication-Service-managed credentials |
+| `NFR-013` | Transport encryption | TLS 1.2 or higher | Applies to mobile client, service, Authentication Service, push, email, and connected-provider connections |
 | `NFR-014` | Data at rest | AES-256 or platform-equivalent encryption | Applies to stored personal data and backups |
-| `NFR-015` | Secrets management | No secrets in the mobile client; short-lived scoped credentials; connected-account secrets rotated at least every 90 days where the provider permits | Disconnect or compromise revokes the credential immediately; payment-method references are revoked on removal or disconnect |
+| `NFR-015` | Secrets management | No secrets in the mobile client; provider client configuration in the mobile app is non-secret; service-account credentials and server-side provider secrets stay in the Secrets Store, with environment configuration used locally and in CI; short-lived scoped credentials; connected-account secrets rotated at least every 90 days where the provider permits | Disconnect or compromise revokes the credential immediately; payment-method references are revoked on removal or disconnect |
 | `NFR-016` | Input handling | 100% of personal agent action parameters validated against owner policy and approval state before execution | Unknown or unpermitted action parameters are rejected |
-| `NFR-017` | Session management | Rotating, revocable sessions with 30-day idle expiry (provisional) | Reuse of a revoked session is rejected and recorded in audit |
+| `NFR-017` | Session management | Rotating, revocable Core Service AccountSession credentials with 30-day idle expiry (provisional) | Reuse of a revoked session is rejected and recorded in audit |
 | `NFR-018` | Dependency and supply chain | SBOM for every release candidate; 0 known critical vulnerabilities at release | High vulnerabilities block release until fixed or formally accepted |
 | `NFR-019` | Audit logging | Tamper-evident audit log for personal agent actions, approvals, purchases, exports, and admin or support access | Audit records follow the NFR-033 retention row |
 | `NFR-038` | Payment data handling | Card data never stored, processed, or transmitted by Envoy; only provider payment-method references are stored; references revoked on removal or account deletion | PCI DSS SAQ A scope for provider-hosted payment authorization; payment references never enter the mobile app |
@@ -77,6 +77,7 @@ Planned maintenance is announced in the mobile client at least 72 hours before i
 | `NFR-025` | EU AI Act Article 50 | A person interacts with an AI system in the European Union | Identify the acting personal agent as an AI agent in every message | Disclosure audits against the zero-failure overview metric |
 | `NFR-026` | California SB 243 | California users are in scope and regulators may classify personal agents as companion chatbots | Maintain the disclosure and self-harm response protocol duties that apply to companion chatbot operators | Legal review record and tested response protocol |
 | `NFR-027` | WCAG 2.2 Level AA through WCAG2ICT, plus iOS and Android accessibility guidance | Native mobile interfaces are the only declared interface | Meet the stated accessibility conformance level for owner and agent surfaces | Accessibility audit of each release candidate |
+| `NFR-047` | Data processing agreements and regional review | External providers supply authentication, relational storage, email, push, and compute, and the beta runs in one region | Signed data processing agreements and regional review for every external provider; pre-market launch gate reviews the relational store upgrade path and managed-backup coverage against NFR-009, NFR-010, and NFR-036 | DPA records, regional review record, and launch-gate sign-off |
 
 **Data lifecycle:**
 
@@ -99,6 +100,9 @@ Planned maintenance is announced in the mobile client at least 72 hours before i
 | `NFR-044` | Device push registrations | Until sign-out, revocation, or account deletion | Single beta region (provisional) | Token deleted immediately on sign-out or revocation; backups purged within 30 days |
 | `NFR-045` | Active account sessions | While active; revoked sessions retained 12 months for security audit | Single beta region (provisional) | Deleted or anonymized at retention expiry or account deletion |
 | `NFR-046` | Proposal drafts | Until confirmed, cancelled, source session closed, or 24 hours after creation | Single beta region (provisional) | Deleted immediately on confirmation, cancellation, or source session close; otherwise within 24 hours |
+| `NFR-048` | Short-lived authentication artifacts (MFA challenges, email-change verification codes, session token material, failed-attempt throttles) | Until expiry or consumption; at most 30 days for session token material under NFR-045 | Single beta region (provisional) or Authentication Service region under NFR-047 review | Deleted automatically at expiry, on consumption, on sign-out, or on account deletion; backups purged within 30 days |
+
+External providers used for authentication, relational storage, email, push, and compute are data processors subject to data processing agreement and regional review under NFR-047. Before beta launch, a pre-market gate reviews the relational store upgrade path and managed-backup coverage against NFR-009, NFR-010, and NFR-036.
 
 Access, correction, export, and deletion requests are submitted through account self-service under [FEAT-014](features/FEAT-014.md) and targeted for completion within 30 days. Completed exports follow the single UTF-8 JSON file format and exclusions defined under [FEAT-014](features/FEAT-014.md). Consent is captured explicitly for mutual-friendship personal agent contact and for each personal agent joining a friend thread, and withdrawal stops future personal agent contact under [FEAT-002](features/FEAT-002.md) and [FEAT-011](features/FEAT-011.md). Account creation records age confirmation and acceptance of Terms, Privacy, and AI disclosure documents under [FEAT-012](features/FEAT-012.md).
 
@@ -116,8 +120,8 @@ Access, correction, export, and deletion requests are submitted through account 
 | `NFR-008` | Synthetic mobile-client checks every 5 minutes and monthly error-budget report | Continuous, reported monthly | Engineering |
 | `NFR-009` | Timed restore drill | Quarterly | Engineering |
 | `NFR-010` | Backup restore drill verifying recovery to within 24 hours | Quarterly | Engineering |
-| `NFR-011` | Authentication and MFA test cases for owner, admin, and support roles | Every release candidate | Engineering |
-| `NFR-012` | Configuration audit for password verifier hashing where passwords are used | Every release candidate | Engineering |
+| `NFR-011` | Authentication Service identity assertion, Core Service MFA, legal re-acceptance, and reactivation test cases for owner, admin, and support roles | Every release candidate | Engineering |
+| `NFR-012` | Configuration audit confirming Envoy stores no password verifier and the Authentication Service applies its verifier hashing standard | Every release candidate | Engineering |
 | `NFR-013` | TLS configuration scan of client, service, and provider connections | Every release candidate | Engineering |
 | `NFR-014` | Encryption configuration audit for stored data and backups | Every release candidate | Engineering |
 | `NFR-015` | Secrets scan of the mobile client and rotation records audit | Every build and every release candidate | Engineering |
@@ -152,3 +156,5 @@ Access, correction, export, and deletion requests are submitted through account 
 | `NFR-044` | Device push registration revocation drill | Quarterly during beta | Engineering |
 | `NFR-045` | Active session revocation and retention review | Quarterly during beta | Trust and Safety Handler |
 | `NFR-046` | Proposal draft confirmation, cancellation, session-close, and 24-hour expiry check | Quarterly during beta | Engineering |
+| `NFR-047` | Data processing agreement, regional review, and relational store upgrade and managed-backup audit | Before beta launch and whenever an external provider changes | Engineering |
+| `NFR-048` | Short-lived authentication artifact expiry, consumption, and deletion audit | Every release candidate | Engineering |

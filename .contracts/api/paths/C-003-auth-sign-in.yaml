@@ -9,11 +9,11 @@ parameters:
   description: Transport-only correlation_id carried on every Mobile App request (analytics.md).
 post:
   x-contract-id: C-003
-  x-contract-status: frozen
+  x-contract-status: frozen-revision-1
   x-contract-entities: [Account, AccountSession, LegalAcceptance, LegalDocument]
   operationId: signIn
-  summary: Authenticate an owner with email and credential.
-  description: Verifies the owner credential and either completes sign-in with a rotating owner session or returns the MFA, legal re-acceptance, or account reactivation continuation status. The response is the same shape for all steps and never reveals whether an unrelated email exists.
+  summary: Sign in an owner with a verified identity assertion.
+  description: Verifies the transport-only signed identity assertion from the Authentication Service, resolves the Account by its external subject, and either completes sign-in with signedIn and rotating Core Service session credentials, AccountView, and the owner's personal agent, or returns the Core Service MFA, legal re-acceptance, or account reactivation continuation status. The response shape is the same for all states and never reveals whether an unrelated identity exists.
   tags:
   - Auth
   security: []
@@ -25,16 +25,13 @@ post:
           type: object
           additionalProperties: false
           required:
-          - email
-          - credential
+          - identityAssertion
           - deviceLabel
           - platform
           properties:
-            email:
-              $ref: ../../schemas/Account.json#/properties/email
-            credential:
+            identityAssertion:
               type: string
-              description: Transport-only write-only sign-in credential.
+              description: Transport-only signed identity assertion from the Authentication Service.
             deviceLabel:
               $ref: ../../schemas/AccountSession.json#/properties/deviceLabel
             platform:
@@ -53,7 +50,13 @@ post:
           schema:
             $ref: ../openapi.yaml#/components/schemas/Error
     '401':
-      description: Unauthorized; credentials were rejected.
+      description: Unauthorized; the identity assertion is missing, invalid, or expired.
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Error
+    '404':
+      description: Not found; no account is linked to the verified identity; direct the owner to sign up.
       content:
         application/json:
           schema:

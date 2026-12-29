@@ -20,11 +20,11 @@ generated: regenerate with `scaffold.mjs entities --emit` and never edit one by 
 
 | ID | Interface | Boundary | Entities | File |
 |---|---|---|---|---|
-| C-001 | Sign-up email verification codes | Mobile App ↔ Core Service | Account | [C-001-auth-email-verification-codes.yaml](api/paths/C-001-auth-email-verification-codes.yaml) |
+| C-001 | Sign-up email verification codes (retired; Authentication Service client flow) | Mobile App ↔ Authentication Service | Account | [C-001-auth-email-verification-codes.yaml](api/paths/C-001-auth-email-verification-codes.yaml) |
 | C-002 | Sign-up and account creation | Mobile App ↔ Core Service | Account, PersonalAgent, LegalAcceptance, LegalDocument, AccountSession | [C-002-auth-sign-up.yaml](api/paths/C-002-auth-sign-up.yaml) |
-| C-003 | Sign-in | Mobile App ↔ Core Service | Account, AccountSession, LegalAcceptance, LegalDocument | [C-003-auth-sign-in.yaml](api/paths/C-003-auth-sign-in.yaml) |
+| C-003 | Sign-in and session bootstrap | Mobile App ↔ Core Service | Account, AccountSession, LegalAcceptance, LegalDocument | [C-003-auth-sign-in.yaml](api/paths/C-003-auth-sign-in.yaml) |
 | C-004 | Sign-in MFA, legal re-acceptance, and reactivation continuation | Mobile App ↔ Core Service | Account, AccountSession, LegalAcceptance, LegalDocument | [C-004-auth-sign-in-continuation.yaml](api/paths/C-004-auth-sign-in-continuation.yaml) |
-| C-005 | Account recovery | Mobile App ↔ Core Service | Account, AccountSession, DeviceRegistration | [C-005-auth-recovery.yaml](api/paths/C-005-auth-recovery.yaml) |
+| C-005 | Account recovery completion | Mobile App ↔ Core Service | Account, AccountSession, DeviceRegistration | [C-005-auth-recovery.yaml](api/paths/C-005-auth-recovery.yaml) |
 | C-006 | Session rotation and sign-out | Mobile App ↔ Core Service | AccountSession, DeviceRegistration | [C-006-auth-session.yaml](api/paths/C-006-auth-session.yaml) |
 | C-007 | Published legal documents | Mobile App ↔ Core Service | LegalDocument | [C-007-legal-documents.yaml](api/paths/C-007-legal-documents.yaml) |
 | C-008 | Owner legal acceptances | Mobile App ↔ Core Service | LegalAcceptance, LegalDocument | [C-008-account-legal-acceptances.yaml](api/paths/C-008-account-legal-acceptances.yaml) |
