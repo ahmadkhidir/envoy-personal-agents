@@ -12,6 +12,7 @@ import {
   type DatabaseConfig,
   type DatabaseTarget,
 } from "./client.js";
+import { seedLegalDocuments, type LegalDocumentSeed } from "./legal-seed.js";
 import { schema } from "./schema.js";
 
 const DEFAULT_MIGRATIONS_FOLDER = fileURLToPath(new URL("../../drizzle/", import.meta.url));
@@ -28,6 +29,7 @@ export interface AppliedMigration {
 export interface MigrationResult {
   readonly target: DatabaseTarget;
   readonly migrations: readonly AppliedMigration[];
+  readonly legalDocuments: readonly LegalDocumentSeed[];
 }
 
 export interface RunMigrationsOptions {
@@ -69,15 +71,27 @@ export async function runMigrations(
     await client.query("SELECT pg_advisory_lock($1)", [MIGRATION_LOCK_KEY]);
     lockHeld = true;
 
-    await migrate(drizzle(client, { schema }), {
+    const database = drizzle(client, { schema });
+    await migrate(database, {
       migrationsFolder,
       migrationsSchema: "drizzle",
       migrationsTable: "__drizzle_migrations",
     });
 
     const migrations = await readAppliedMigrations(client);
-    logger?.info("db.migrations.applied", { ...target, applied: migrations.length });
-    return { target, migrations };
+    const legalDocumentsTable = await client.query<{ relation: string | null }>(
+      "SELECT to_regclass('public.legal_documents')::text AS relation",
+    );
+    const legalDocuments =
+      legalDocumentsTable.rows[0]?.relation === null
+        ? []
+        : await seedLegalDocuments(database);
+    logger?.info("db.migrations.applied", {
+      ...target,
+      applied: migrations.length,
+      legalDocuments: legalDocuments.length,
+    });
+    return { target, migrations, legalDocuments };
   } catch (error) {
     logger?.error("db.migrations.failed", {
       ...target,
