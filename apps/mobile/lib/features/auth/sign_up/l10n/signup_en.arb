@@ -1,0 +1,147 @@
+{
+  "@@locale": "en",
+
+  "signUpTitle": "Sign up",
+  "signUpWelcomeTitle": "Create your account",
+  "signUpWelcomeMessage": "Set up one personal agent that acts only inside the rules you set. Confirm you're 18 or older and accept the terms to continue.",
+
+  "signUpEmailLabel": "Email",
+  "signUpEmailHint": "you@example.com",
+  "signUpCredentialLabel": "Sign-in credential",
+  "signUpCredentialHelper": "You'll use this to sign in later.",
+  "signUpDisplayNameLabel": "Display name",
+  "signUpDisplayNameHelper": "The name shown to owners you connect with.",
+  "signUpLocaleLabel": "Locale",
+  "signUpLocaleHelper": "Language and region, like en-US.",
+
+  "signUpEmailRequired": "Enter your email address.",
+  "signUpEmailInvalid": "Enter a valid email address.",
+  "signUpCredentialRequired": "Enter your sign-in credential.",
+  "signUpCredentialWeak": "Choose a stronger password and try again.",
+  "signUpCredentialRejected": "That email and sign-in credential were rejected. Check them and try again.",
+  "signUpDisplayNameRequired": "Enter a display name.",
+  "signUpDisplayNameTooLong": "Display name must be 100 characters or fewer.",
+  "signUpLocaleRequired": "Enter a locale.",
+  "signUpLocaleInvalid": "That locale tag isn't valid. Use a tag like en-US.",
+
+  "signUpAgeHeading": "Age confirmation",
+  "signUpAgeAdult": "I am 18 or older",
+  "signUpAgeMinor": "I am under 18",
+  "signUpAgeRequired": "Confirm that you are 18 or older.",
+  "signUpUnderageTitle": "Envoy is only for adults",
+  "signUpUnderageMessage": "You must be 18 or older to create an account.",
+
+  "signUpLegalHeading": "Terms and disclosures",
+  "signUpLegalIntro": "Read and accept each document before you create your account.",
+  "signUpLegalViewDocument": "View {document}",
+  "@signUpLegalViewDocument": {
+    "description": "Read action naming the legal document it opens.",
+    "placeholders": {
+      "document": {
+        "type": "String"
+      }
+    }
+  },
+  "signUpLegalVersion": "Version {version}",
+  "@signUpLegalVersion": {
+    "description": "Current legal document version shown beside the acceptance row.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "signUpLegalAcceptRequired": "Accept {document} to continue.",
+  "@signUpLegalAcceptRequired": {
+    "description": "Inline validation naming the missing legal acceptance.",
+    "placeholders": {
+      "document": {
+        "type": "String"
+      }
+    }
+  },
+  "signUpLegalLoading": "Loading legal documents…",
+  "signUpLegalLoadErrorTitle": "Couldn't load the legal documents",
+  "signUpLegalLoadErrorMessage": "The required documents need to load before you can accept them.",
+  "signUpLegalOfflineBlockedReason": "Legal documents need a connection to load.",
+  "signUpLegalAcceptOfflineReason": "Legal acceptance is unavailable until you reconnect.",
+  "signUpLegalUnavailable": "The legal documents need to load before you can accept them.",
+
+  "signUpCreateAccount": "Create account",
+  "signUpCreatingAccount": "Creating your account and personal agent…",
+  "signUpAlreadyHaveAccount": "Already have an account?",
+  "signUpSignInAction": "Sign in",
+  "signUpRetry": "Retry",
+
+  "signUpErrorTitle": "We couldn't continue your sign-up",
+  "signUpErrorDuplicateTitle": "That email already has an account",
+  "signUpErrorDuplicateMessage": "Sign in to use your existing account. No new account or personal agent was created.",
+  "signUpErrorDuplicateAction": "Sign in instead",
+  "signUpErrorTooManyRequests": "Too many attempts. Wait a moment and try again.",
+  "signUpErrorTooManyRequestsWait": "Too many attempts. Try again in {seconds} seconds.",
+  "@signUpErrorTooManyRequestsWait": {
+    "description": "Throttled sign-up message with the server-provided wait time.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "signUpErrorNetwork": "We couldn't connect. Check your internet connection and try again.",
+  "signUpErrorService": "The service couldn't finish setting up your account. Try again.",
+  "signUpErrorUnexpected": "Envoy received an unexpected response. Try again.",
+  "signUpErrorIdentity": "Your verification couldn't be confirmed. Check your email and try again.",
+  "signUpErrorPermission": "Your account can't be created right now. Try again or contact support.",
+  "signUpErrorAccountCreation": "We couldn't create your account. Check your details and try again.",
+  "signUpErrorCredential": "We couldn't create your sign-in. Try again.",
+  "signUpErrorGeneric": "Sign-up couldn't be completed. Please try again.",
+  "signUpVerificationFailed": "We couldn't send the verification email. Try again.",
+  "signUpResendFailed": "We couldn't resend the verification email. Try again.",
+  "signUpVerificationCheckFailed": "We couldn't confirm your email verification. Check your connection and try again.",
+
+  "signUpOfflineTitle": "You're offline",
+  "signUpOfflineMessage": "Signing up needs a connection. Your entries stay on this screen.",
+  "signUpOfflineBlockedReason": "Verification, legal acceptance, and account creation are unavailable until you reconnect.",
+
+  "signUpVerificationTitle": "Check your email",
+  "signUpVerificationMessage": "We sent a verification link to {email}. Open the link to verify your email, then check your verification.",
+  "@signUpVerificationMessage": {
+    "description": "Verification sent notice naming the email address that received the link.",
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "signUpVerificationCheckAction": "I've verified my email",
+  "signUpVerificationResendAction": "Resend verification email",
+  "signUpVerificationSendAction": "Send verification email",
+  "signUpVerificationNotYetConfirmed": "We haven't confirmed your email yet. Open the link, then check again.",
+  "signUpVerificationVerifiedTitle": "Email verified",
+  "signUpVerificationVerifiedMessage": "Your email is verified. Create your account to finish setting up your personal agent.",
+  "signUpVerificationErrorTitle": "We couldn't send the verification email",
+  "signUpVerificationCheckErrorTitle": "We couldn't check your verification",
+  "signUpResendErrorTitle": "We couldn't resend the verification email",
+  "signUpResendCooldown": "You can resend in {seconds} seconds.",
+  "@signUpResendCooldown": {
+    "description": "Remaining resend cooldown duration in seconds.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "signUpVerificationOfflineTitle": "You're offline",
+  "signUpVerificationOfflineMessage": "Verification email needs a connection. Reconnect to send it.",
+  "signUpVerificationOfflineBlockedReason": "Sending the verification email is unavailable until you reconnect.",
+
+  "signUpProvisioningTitle": "Personal agent setup",
+  "signUpProvisioningStatusInProgress": "In progress",
+  "signUpProvisioningStatusReady": "Ready",
+  "signUpProvisioningCreatingMessage": "Your account and personal agent are being set up.",
+  "signUpProvisioningPendingMessage": "Your account is ready. Your personal agent is still being set up.",
+  "signUpProvisioningWorking": "Setting up your personal agent…",
+  "signUpProvisioningErrorTitle": "Personal agent setup needs a retry",
+  "signUpProvisioningReadyMessage": "Your personal agent is ready.",
+  "signUpProvisioningFailed": "Your account is ready, but your personal agent couldn't be set up yet."
+}
