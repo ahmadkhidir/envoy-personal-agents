@@ -1,0 +1,72 @@
+{
+  "@@locale": "en",
+
+  "recoverAccessTitle": "Recover access",
+  "recoverAccessHeading": "Reset your password",
+  "recoverAccessIntro": "Enter the email address you use for Envoy. If an account exists for it, we'll send a password reset link.",
+  "recoverAccessEmailLabel": "Email",
+  "recoverAccessEmailHint": "you@example.com",
+  "recoverAccessEmailRequired": "Enter your email address.",
+  "recoverAccessEmailInvalid": "Enter a valid email address.",
+  "recoverAccessSendAction": "Send recovery email",
+  "recoverAccessSending": "Sending recovery email…",
+  "recoverAccessRetry": "Retry",
+
+  "recoverAccessSentTitle": "Check your email",
+  "recoverAccessSentMessage": "If an account exists for {email}, a password reset message is on its way. Open it to choose a new password.",
+  "@recoverAccessSentMessage": {
+    "description": "Non-enumerating recovery confirmation naming the submitted email address.",
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "recoverAccessSentGuidance": "After you set a new password, complete recovery to sign out your other sessions, then return to Sign In.",
+  "recoverAccessResendAction": "Resend recovery email",
+  "recoverAccessResending": "Resending recovery email…",
+  "recoverAccessResendCooldown": "{seconds, plural, =1{You can resend in 1 second.} other{You can resend in {seconds} seconds.}}",
+  "@recoverAccessResendCooldown": {
+    "description": "Remaining resend cooldown shown after a recovery email is sent or throttled.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "recoverAccessCompleteAction": "Complete recovery",
+  "recoverAccessCompleting": "Completing recovery…",
+  "recoverAccessCompletedFeedback": "Recovery complete. Your other sessions were signed out. Sign in with your new password.",
+
+  "recoverAccessThrottledTitle": "Too many requests",
+  "recoverAccessThrottledMessage": "{seconds, plural, =1{Try again in 1 second.} other{Try again in {seconds} seconds.}}",
+  "@recoverAccessThrottledMessage": {
+    "description": "Retry-after message shown while a recovery action is throttled.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "recoverAccessSendErrorTitle": "We couldn't send the recovery email",
+  "recoverAccessResendErrorTitle": "We couldn't resend the recovery email",
+  "recoverAccessCompletionErrorTitle": "We couldn't complete recovery",
+  "recoverAccessErrorNetwork": "Check your internet connection and try again.",
+  "recoverAccessErrorService": "The service couldn't complete that request. Try again.",
+  "recoverAccessErrorUnexpected": "Envoy received an unexpected response. Try again.",
+  "recoverAccessErrorGeneric": "Recovery couldn't be completed. Please try again.",
+  "recoverAccessResendErrorNetwork": "Check your internet connection, then resend. The earlier reset link is no longer valid.",
+  "recoverAccessResendErrorService": "The service couldn't resend the email. Try again. The earlier reset link is no longer valid.",
+  "recoverAccessResendErrorUnexpected": "Envoy received an unexpected response. Resend the email again. The earlier reset link is no longer valid.",
+  "recoverAccessResendErrorGeneric": "We couldn't resend the email. Try again. The earlier reset link is no longer valid.",
+  "recoverAccessCompletionErrorIdentity": "We couldn't confirm that your password reset is finished. Reset your password from the email, then try again.",
+  "recoverAccessCompletionErrorService": "The service couldn't revoke your other sessions. Try again.",
+  "recoverAccessCompletionErrorUnexpected": "Envoy received an unexpected response. Try again.",
+  "recoverAccessCompletionErrorGeneric": "Recovery couldn't be completed. Please try again.",
+
+  "recoverAccessOfflineTitle": "You're offline",
+  "recoverAccessOfflineMessage": "Recovery needs a connection. Your email stays on this screen.",
+  "recoverAccessOfflineBlockedReason": "Sending recovery emails and completing recovery are unavailable until you reconnect.",
+  "recoverAccessSignInNote": "Remembered your password?",
+  "recoverAccessBackToSignIn": "Back to Sign In"
+}
