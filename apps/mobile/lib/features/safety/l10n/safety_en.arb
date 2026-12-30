@@ -1,0 +1,180 @@
+{
+  "@@locale": "en",
+
+  "safetyTitle": "Safety & Help",
+  "@safetyTitle": {
+    "description": "Screen 16 title shown in the app bar and navigation shell."
+  },
+  "safetyLoadingActivity": "Loading your safety activity…",
+  "safetyActivityLoadErrorTitle": "We couldn't load your safety activity",
+  "safetyActivityRefreshErrorTitle": "We couldn't refresh your safety activity",
+
+  "safetyOfflineTitle": "You're offline",
+  "safetyOfflineMessageCached": "Showing your saved blocked accounts and report history. Reconnect to unblock someone.",
+  "safetyOfflineMessageNoCache": "Reconnect to load your blocked accounts and report history. Crisis resources and Contact support are still available.",
+  "safetyOfflineNoCacheTitle": "Safety activity isn't saved on this device",
+  "safetyOfflineNoCacheMessage": "Reconnect to load your blocked accounts and report history. Crisis resources and Contact support are still available below.",
+  "safetyOfflineBlockedReason": "Unblocking is unavailable until you reconnect.",
+  "safetyRefreshBlockedReason": "Waiting for your latest safety activity before you can unblock someone.",
+  "safetyReconcileFailedBlockedReason": "Your latest safety activity couldn't be refreshed. Try again before unblocking someone.",
+
+  "safetyIssueNetwork": "Couldn't connect to Envoy. Check your connection and try again.",
+  "safetyIssueService": "Envoy is having trouble right now. Try again in a moment.",
+  "safetyIssueUnexpected": "Envoy returned an unexpected response. Try again.",
+  "safetyIssueUnauthorized": "Your session ended. Sign in again to continue.",
+  "safetyIssuePermission": "Your account can't change this block right now.",
+  "safetyIssueNotFound": "That account is no longer blocked.",
+  "safetyIssueConflict": "That account is already unblocked.",
+  "safetyIssueThrottled": "Too many requests. Try again in {seconds} seconds.",
+  "@safetyIssueThrottled": {
+    "description": "Throttled failure with a server-provided retry after delay.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "safetyIssueThrottledNoWait": "Too many requests. Wait a moment and try again.",
+  "safetyIssueBusy": "An action is already in progress. Wait for it to finish.",
+  "safetyIssueOffline": "Reconnect to continue.",
+  "safetyIssueAwaitingRefresh": "Waiting for your latest safety activity before this change can be saved.",
+  "safetyIssueReconciliationFailed": "Your latest safety activity couldn't be refreshed. Try again before making changes.",
+  "safetyIssueClipboardUnavailable": "We couldn't copy the support address. Write to {address} from your email app instead.",
+  "@safetyIssueClipboardUnavailable": {
+    "description": "Copy failure fallback naming the support email address.",
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "safetyIssueGeneric": "We couldn't complete that. Try again.",
+
+  "safetyBlockedHeading": "Blocked accounts",
+  "safetyBlockedDescription": "Blocked owners can't contact your personal agent. Unblocking clears the block, and both owners must consent again before agent contact resumes.",
+  "safetyBlockedEmptyTitle": "No safety activity yet",
+  "safetyBlockedEmptyMessage": "When you block an owner or file a report, it appears here alongside ways to reach support and crisis resources.",
+  "safetyBlockedStateByYou": "Blocked by you",
+  "safetyBlockedStateByThem": "Blocked by them",
+  "safetyBlockedUnblockAction": "Unblock",
+  "safetyBlockedUnblocking": "Unblocking…",
+  "safetyBlockedUnblockSemantics": "Unblock {name}",
+  "@safetyBlockedUnblockSemantics": {
+    "description": "Accessible label for the unblock button on one blocked owner row.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "safetyBlockedOtherCannotUnblock": "Only the owner who blocked can unblock this account.",
+  "safetyUnblockErrorTitle": "We couldn't unblock {name}",
+  "@safetyUnblockErrorTitle": {
+    "description": "Inline error title when unblocking one owner failed to save.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "safetyFeedbackUnblocked": "{name} is unblocked. Both owners must consent again before personal agent contact can resume.",
+  "@safetyFeedbackUnblocked": {
+    "description": "Confirmation feedback after the server clears a block.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+
+  "safetyReportsHeading": "Report history",
+  "safetyReportsDescription": "Reports you've filed and how they were handled.",
+  "safetyReportsEmptyTitle": "No reports yet",
+  "safetyReportsEmptyMessage": "Filed reports appear here with their status.",
+  "safetyReportReasonImpersonation": "Impersonation",
+  "safetyReportReasonUnwantedContact": "Unwanted contact",
+  "safetyReportReasonHarmfulContent": "Harmful content",
+  "safetyReportReasonSpam": "Spam",
+  "safetyReportReasonOther": "Other",
+  "safetyReportReasonNotProvided": "No reason provided",
+  "safetyReportStatusOpen": "Open",
+  "safetyReportStatusActioned": "Actioned",
+  "safetyReportStatusDismissed": "Dismissed",
+  "safetyReportFiledAt": "Filed {date}",
+  "@safetyReportFiledAt": {
+    "description": "Filing timestamp line on a report history row.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "safetyReportClosedAt": "Closed {date}",
+  "@safetyReportClosedAt": {
+    "description": "Closure timestamp line on a report history row.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+
+  "safetySupportHeading": "Support resources",
+  "safetySupportDescription": "How Envoy keeps agent contact clear, consensual, and safe, with crisis resources and a way to reach our team.",
+  "safetyGuidanceDisclosureTitle": "Agent disclosure",
+  "safetyGuidanceDisclosureBody": "Every personal agent message, approval, and action shows that your agent (AI) is acting. Messages you send show the owner.",
+  "safetyGuidanceConsentTitle": "Consent",
+  "safetyGuidanceConsentBody": "Your personal agent contacts another owner's agent only after both owners consent. Either owner can withdraw consent at any time, and contact stops.",
+  "safetyGuidanceBlockingTitle": "Blocking",
+  "safetyGuidanceBlockingBody": "Blocking stops personal agent contact with that owner right away. Unblocking clears the block, but both owners must consent again before contact can resume.",
+  "safetyGuidanceReportingTitle": "Reporting",
+  "safetyGuidanceReportingBody": "Report a message, thread, connection, or logged action from where it appears. A report covers only what you reported, and its status appears in Report history.",
+
+  "safetyCrisisHeading": "Crisis resources",
+  "safetyCrisisDescription": "If you are in crisis or thinking about self-harm, reach out to a service below now.",
+  "safetyCrisisDefaultTitle": "Showing default crisis resources",
+  "safetyCrisisDefaultMessage": "Your account locale doesn't match a regional list, so United States and European Union resources are shown.",
+  "safetyCrisisRegionUnitedStates": "United States",
+  "safetyCrisisRegionEuropeanUnion": "European Union",
+  "safetyCrisisUsLifelineName": "988 Suicide & Crisis Lifeline",
+  "safetyCrisisUsLifelineContact": "Call or text 988, 24 hours a day",
+  "safetyCrisisUsTextLineName": "Crisis Text Line",
+  "safetyCrisisUsTextLineContact": "Text HOME to 741741",
+  "safetyCrisisEuEmergencyName": "Emergency services",
+  "safetyCrisisEuEmergencyContact": "Call 112 for immediate danger",
+  "safetyCrisisEuSupportName": "Emotional support helpline",
+  "safetyCrisisEuSupportContact": "Call 116 123 where available",
+
+  "safetyContactSupportHeading": "Contact support",
+  "safetyContactSupportHelper": "Email {address} about safety, blocking, a report, or anything else on your mind.",
+  "@safetyContactSupportHelper": {
+    "description": "Helper copy naming the support email address.",
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "safetyContactSupportAction": "Contact support",
+  "safetyContactSupportOpening": "Opening mail…",
+  "safetyContactSupportCopiedTitle": "Support address copied",
+  "safetyContactSupportCopiedMessage": "{address} is on your clipboard. Open your email app and paste it into a new message.",
+  "@safetyContactSupportCopiedMessage": {
+    "description": "Feedback shown when no mail handler exists and the support address was copied.",
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "safetyContactSupportErrorTitle": "We couldn't contact support",
+  "safetyContactSupportCopyFailure": "Write to {address} from your email app instead.",
+  "@safetyContactSupportCopyFailure": {
+    "description": "Fallback instruction when copying the support address failed.",
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  }
+}
