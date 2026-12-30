@@ -403,43 +403,35 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
               ),
               SizedBox(width: spacing.space3),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Wrap(
-                      spacing: spacing.space2,
-                      runSpacing: spacing.space1,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: <Widget>[
-                        Text(
-                          l10n.notificationsPushTitle,
-                          style: context.typography.label.copyWith(
-                            color: colors.textPrimary,
-                          ),
-                        ),
-                        EnvoyStatusPill(
-                          label: statusLabel,
-                          tone: statusTone,
-                          icon: enabled
-                              ? LucideIcons.circleCheck
-                              : denied
-                              ? LucideIcons.bell
-                              : null,
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: spacing.space1),
-                    Text(
-                      l10n.notificationsPushDescription,
-                      style: context.typography.caption.copyWith(
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  l10n.notificationsPushTitle,
+                  style: context.typography.label.copyWith(
+                    color: colors.textPrimary,
+                  ),
                 ),
               ),
             ],
+          ),
+          SizedBox(height: spacing.space2),
+          // A stacked status row keeps the status readable at enlarged text
+          // without turning into a full-radius capsule that crowds the card
+          // (Screen 12, /notifications; branding.md § Accessibility).
+          _PushSetupStatusRow(
+            key: const ValueKey<String>('notifications-push-status'),
+            label: statusLabel,
+            tone: statusTone,
+            icon: enabled
+                ? LucideIcons.circleCheck
+                : denied
+                ? LucideIcons.bell
+                : null,
+          ),
+          SizedBox(height: spacing.space1),
+          Text(
+            l10n.notificationsPushDescription,
+            style: context.typography.caption.copyWith(
+              color: colors.textSecondary,
+            ),
           ),
           if (denied) ...<Widget>[
             SizedBox(height: spacing.space3),
@@ -768,6 +760,54 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                     _controller.selectFilter(NotificationFilter.all),
                   ),
             expand: true,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Compact stacked status row for the push setup card.
+///
+/// Keeps the icon, label, and tone readable at enlarged text without painting
+/// a full-radius pill that grows into a tall capsule when the label wraps
+/// (Screen 12, /notifications; `docs/Envoy/branding.md` § Accessibility).
+class _PushSetupStatusRow extends StatelessWidget {
+  const _PushSetupStatusRow({
+    super.key,
+    required this.label,
+    required this.tone,
+    required this.icon,
+  });
+
+  final String label;
+  final EnvoyStatusTone tone;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final EnvoyTonePalette palette = envoyTonePalette(context, tone);
+    final IconData resolvedIcon = icon ?? palette.icon;
+    return Semantics(
+      container: true,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          ExcludeSemantics(
+            child: Icon(
+              resolvedIcon,
+              size: context.sizing.iconSm,
+              color: palette.accent,
+            ),
+          ),
+          SizedBox(width: context.spacing.space1),
+          Expanded(
+            child: Text(
+              label,
+              style: context.typography.label.copyWith(
+                color: palette.foreground,
+              ),
+            ),
           ),
         ],
       ),
