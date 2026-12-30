@@ -1,0 +1,136 @@
+{
+  "@@locale": "en",
+
+  "signInTitle": "Sign in",
+  "signInWelcomeTitle": "Welcome back",
+  "signInWelcomeMessage": "Sign in to continue with your personal agent.",
+  "signInEmailLabel": "Email",
+  "signInEmailHint": "you@example.com",
+  "signInCredentialLabel": "Sign-in credential",
+  "signInContinue": "Continue",
+  "signInSubmitting": "Signing you in…",
+  "signInCreateAccount": "Create account",
+  "signInRecoverAccess": "Recover Access",
+  "signInEmailRequired": "Enter your email address.",
+  "signInEmailInvalid": "Enter a valid email address.",
+  "signInCredentialRequired": "Enter your sign-in credential.",
+  "signInErrorTitle": "Sign-in couldn't finish",
+  "signInErrorInvalidCredentials": "That email and sign-in credential don't match. Check them and try again.",
+  "signInErrorEmailNotFound": "No Envoy account uses that email. Create one to get started.",
+  "signInErrorTooManyRequests": "Too many attempts. Wait a moment and try again.",
+  "signInErrorTooManyRequestsWait": "Too many attempts. Try again in {seconds} seconds.",
+  "@signInErrorTooManyRequestsWait": {
+    "description": "Throttled sign-in message with the server-provided wait time.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "signInErrorNetwork": "We couldn't connect. Check your internet connection and try again.",
+  "signInErrorService": "The service couldn't finish signing you in. Try again.",
+  "signInErrorUnexpected": "Envoy received an unexpected response. Try again.",
+  "signInErrorIdentity": "Your sign-in session ended. Enter your details and try again.",
+  "signInErrorGeneric": "Sign-in could not be completed. Please try again.",
+  "signInRetry": "Retry",
+
+  "signInOfflineTitle": "You're offline",
+  "signInOfflineMessage": "Signing in needs a connection. Reconnect to continue.",
+  "signInOfflineBlockedReason": "Signing in and recovery actions are unavailable until you reconnect.",
+
+  "signInReauthTitle": "Sign in to continue",
+  "signInReauthMessage": "Sign in to open {destination}.",
+  "@signInReauthMessage": {
+    "description": "Notice naming the destination that opens after re-authentication.",
+    "placeholders": {
+      "destination": {
+        "type": "String"
+      }
+    }
+  },
+  "signInDestinationSignIn": "Sign In",
+  "signInDestinationOwnerSessions": "Owner Sessions",
+  "signInDestinationOwnerSession": "Owner Session",
+  "signInDestinationFriendConnections": "Friend Connections",
+  "signInDestinationFriendThread": "Friend Thread",
+  "signInDestinationAgentControls": "Agent Controls",
+  "signInDestinationMemory": "Memory",
+  "signInDestinationApprovals": "Approvals",
+  "signInDestinationActionLog": "Action Log",
+  "signInDestinationSignUp": "Sign Up",
+  "signInDestinationOnboarding": "Onboarding",
+  "signInDestinationNotifications": "Notifications",
+  "signInDestinationSettings": "Settings",
+  "signInDestinationOwnerProfile": "Owner Profile",
+  "signInDestinationPaymentMethods": "Payment Methods",
+  "signInDestinationSafetyHelp": "Safety & Help",
+  "signInDestinationRecoverAccess": "Recover Access",
+
+  "signInMfaTitle": "Check your email",
+  "signInMfaMessage": "We sent a 6-digit code to {email}. Enter it to finish signing in.",
+  "@signInMfaMessage": {
+    "description": "MFA email-code challenge explanation naming the owner email.",
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "signInMfaCodeLabel": "Verification code",
+  "signInMfaCodeHelper": "Enter the 6-digit code from your email.",
+  "signInMfaVerify": "Verify code",
+  "signInMfaChecking": "Checking your code…",
+  "signInMfaCodeIncomplete": "Enter all 6 digits.",
+  "signInMfaErrorTitle": "That code didn't work",
+  "signInMfaErrorInvalidCode": "That code didn't work. Check it and try again.",
+
+  "signInLegalTitle": "{count, plural, =1{Updated legal document} other{Updated legal documents}}",
+  "@signInLegalTitle": {
+    "description": "Legal re-acceptance notice title by pending document count.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "signInLegalMessage": "{count, plural, =1{An updated document needs your acceptance before you can finish signing in.} other{{count} updated documents need your acceptance before you can finish signing in.}}",
+  "@signInLegalMessage": {
+    "description": "Legal re-acceptance notice explanation by pending document count.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "signInLegalDocumentVersion": "Version {version}",
+  "@signInLegalDocumentVersion": {
+    "description": "Pending legal document version in the re-acceptance notice.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "signInLegalView": "View document",
+  "signInLegalAccept": "Accept",
+  "signInLegalSaving": "Saving your acceptance…",
+  "signInLegalErrorTitle": "Your acceptance wasn't saved",
+  "signInLegalErrorFailed": "Sign-in stays paused until the updated document is accepted. Try again.",
+  "signInLegalErrorConflict": "A newer version of this document is available. Review it and accept again.",
+
+  "signInReactivationTitle": "Your account is deactivated",
+  "signInReactivationMessage": "Reactivate your account to restore your personal agent and open Owner Sessions.",
+  "signInReactivationAction": "Reactivate account",
+  "signInReactivationSubmitting": "Reactivating your account…",
+  "signInReactivationErrorTitle": "Your account couldn't be reactivated",
+  "signInReactivationErrorFailed": "Your account stays deactivated. Try again to restore it.",
+
+  "signInProvisioningTitle": "Personal agent setup",
+  "signInProvisioningStatusPending": "In progress",
+  "signInProvisioningStatusReady": "Ready",
+  "signInProvisioningPendingMessage": "Your account is signed in. Your personal agent is still being set up.",
+  "signInProvisioningErrorTitle": "Personal agent setup needs a retry",
+  "signInProvisioningErrorMessage": "Your account is signed in, but your personal agent could not be set up yet.",
+  "signInProvisioningReadyMessage": "You're signed in. Your personal agent is ready.",
+  "signInProvisioningWorking": "Setting up your personal agent…"
+}
