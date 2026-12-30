@@ -1,0 +1,132 @@
+{
+  "@@locale": "en",
+
+  "appName": "Envoy",
+  "@appName": {
+    "description": "Product name shown in the navigation drawer header."
+  },
+
+  "navOpenMenu": "Open navigation menu",
+  "navCloseMenu": "Close navigation menu",
+  "navDestinationsLabel": "Main destinations",
+  "navOwnerSessions": "Owner Sessions",
+  "navFriendConnections": "Friend Connections",
+  "navApprovals": "Approvals",
+  "navActionLog": "Action Log",
+  "navNotifications": "Notifications",
+  "navSettings": "Settings",
+  "navApprovalsBadge": "{count, plural, =1{1 pending approval} other{{count} pending approvals}}",
+  "@navApprovalsBadge": {
+    "description": "Accessible label for the Approvals destination badge.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "navNotificationsBadge": "{count, plural, =1{1 unread notification} other{{count} unread notifications}}",
+  "@navNotificationsBadge": {
+    "description": "Accessible label for the Notifications destination badge.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "navBadgeOverflow": "99+",
+  "@navBadgeOverflow": {
+    "description": "Badge count shown when more than 99 items are pending or unread."
+  },
+
+  "agentPausedTitle": "Your personal agent is paused",
+  "agentPausedMessage": "Your personal agent will not start new work until you resume it in Settings.",
+  "agentSuspendedTitle": "Your personal agent is suspended",
+  "agentSuspendedMessage": "Your personal agent cannot start new work until the suspension is lifted. Open Settings for details.",
+  "openSettings": "Open Settings",
+  "legalReacceptanceTitleSingle": "Updated legal document",
+  "legalReacceptanceMessageSingle": "The updated {document} needs your acceptance. Review it in Settings to continue.",
+  "@legalReacceptanceMessageSingle": {
+    "description": "Pending legal re-acceptance notice when one document awaits acceptance.",
+    "placeholders": {
+      "document": {
+        "type": "String"
+      }
+    }
+  },
+  "legalReacceptanceTitleMultiple": "Updated legal documents",
+  "legalReacceptanceMessageMultiple": "{count, plural, =1{1 updated legal document needs your acceptance. Review it in Settings to continue.} other{{count} updated legal documents need your acceptance. Review them in Settings to continue.}}",
+  "@legalReacceptanceMessageMultiple": {
+    "description": "Pending legal re-acceptance notice when more than one document awaits acceptance.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "legalReacceptanceOpen": "Review in Settings",
+
+  "legalDocumentTypeTerms": "Terms of Service",
+  "legalDocumentTypePrivacy": "Privacy Policy",
+  "legalDocumentTypeAiDisclosure": "AI Disclosure",
+  "legalDocumentFallbackTitle": "Legal document",
+  "legalDocumentLoading": "Loading legal document…",
+  "legalDocumentAcceptancePaused": "Acceptance waits until the document loads.",
+  "legalDocumentVersion": "Version {version}",
+  "@legalDocumentVersion": {
+    "description": "Document version line in the legal overlay.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "legalDocumentEffective": "Effective {date}",
+  "@legalDocumentEffective": {
+    "description": "Effective date line in the legal overlay; date is formatted through platform locale APIs.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "legalDocumentErrorTitle": "Couldn't load this legal document",
+  "legalDocumentErrorMessage": "The document could not be loaded. Try again.",
+  "legalDocumentOfflineTitle": "You're offline",
+  "legalDocumentOfflineMessage": "The full document needs a connection to load. Retry once you are back online.",
+  "legalDocumentCachedTitleNote": "Showing the saved title. The full text needs a connection.",
+  "legalDocumentClose": "Close",
+
+  "commonCancel": "Cancel",
+  "commonConfirm": "Confirm",
+  "commonRetry": "Retry",
+  "commonDismiss": "Dismiss",
+  "commonLoading": "Loading",
+  "commonWorking": "Working",
+  "commonReconnectToContinue": "Connect to the internet to continue.",
+  "commonBack": "Go back",
+  "commonOfflineTitle": "You're offline",
+  "commonOfflineMessage": "You're viewing saved content. Reconnect to refresh it and make changes.",
+  "commonOfflineBlockedReason": "Changes are unavailable until you reconnect.",
+  "buttonBusySemantics": "{label}, in progress",
+  "@buttonBusySemantics": {
+    "description": "Accessible state announced while a button action is submitting.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "destructiveConfirmationError": "The action could not be completed. Try again.",
+
+  "passwordShow": "Show password",
+  "passwordHide": "Hide password",
+
+  "illustrationFirstPersonalAgentRoute": "A personal agent acting only inside owner-set rules, pointing toward the continue action.",
+  "illustrationFirstOwnerSignUpRoute": "An owner verifying email and accepting the terms beside a personal agent, pointing toward creating an account.",
+  "illustrationPersonalAgentOnboardingRoute": "Two personal agents agreeing on a shared route, pointing toward starting setup.",
+  "illustrationNoNotificationsRoute": "Open routes between personal agents waiting for the first notification.",
+  "illustrationNoPrivacyRequestsRoute": "A personal agent's request routes for export, correction, and erasure, pointing toward requesting a data export.",
+  "illustrationRecoverAccessRoute": "A recovered route reconnecting a personal agent to its friends, pointing toward sending a recovery email.",
+  "illustrationNoFriendConnectionsRoute": "Two personal agents waiting for mutual consent, pointing toward inviting a friend.",
+  "illustrationNoSafetyActivityRoute": "A calm route between personal agents leading to support, pointing toward contacting support."
+}

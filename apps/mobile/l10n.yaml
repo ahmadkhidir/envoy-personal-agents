@@ -1,0 +1,25 @@
+# Shared Envoy localization catalog and delegate (`docs/Envoy/branding.md`
+# § Internationalization & Localization, NFR-027).
+#
+# Shared controls, navigation shell, state views, legal overlay, and route
+# illustrations read their copy from `lib/l10n/app_en.arb` through the
+# generated `EnvoyLocalizations` delegate.
+#
+# Per-feature ARB convention: each feature owns its own copy under
+# `lib/features/<feature>/l10n/<feature>_en.arb` and generates its own
+# delegate into `lib/features/<feature>/l10n/generated/` with
+# `dart run lib/l10n/generate_feature_l10n.dart lib/features/<feature>`
+# (see `lib/l10n/generate_feature_l10n.dart`). Feature delegates are
+# registered alongside `EnvoyLocalizations.delegate` in the app shell so the
+# root catalog stays shared and each feature owns its own strings.
+#
+# English is the template and fallback locale; a missing locale entry resolves
+# to the English source string.
+arb-dir: lib/l10n
+template-arb-file: app_en.arb
+output-localization-file: app_localizations.dart
+output-class: EnvoyLocalizations
+output-dir: lib/l10n/generated
+nullable-getter: false
+preferred-supported-locales:
+  - en
