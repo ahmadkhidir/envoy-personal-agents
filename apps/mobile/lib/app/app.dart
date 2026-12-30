@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../theme/theme.dart';
+import 'app_localizations.dart';
 import 'app_router.dart';
 import 'app_shell_controller.dart';
 import 'system_ui.dart';
@@ -84,8 +86,8 @@ class _EnvoyAppView extends ConsumerWidget {
         theme: EnvoyTheme.light(),
         darkTheme: EnvoyTheme.dark(),
         themeMode: themeMode,
-        supportedLocales: const <Locale>[Locale('en')],
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        supportedLocales: envoySupportedLocales,
+        localizationsDelegates: appLocalizationsDelegates,
         home: home,
         builder: (BuildContext context, Widget? child) =>
             EnvoySystemUi(child: child ?? const SizedBox.shrink()),
@@ -98,8 +100,8 @@ class _EnvoyAppView extends ConsumerWidget {
       theme: EnvoyTheme.light(),
       darkTheme: EnvoyTheme.dark(),
       themeMode: themeMode,
-      supportedLocales: const <Locale>[Locale('en')],
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      supportedLocales: envoySupportedLocales,
+      localizationsDelegates: appLocalizationsDelegates,
       routerConfig: activeRouter,
       builder: (BuildContext context, Widget? child) =>
           EnvoySystemUi(child: child ?? const SizedBox.shrink()),

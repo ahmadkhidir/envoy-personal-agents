@@ -1,7 +1,8 @@
 /// Route paths from `docs/Envoy/screens.md` § Screen Inventory.
 ///
-/// Phase 0 registers the route catalog and resolver only; product screen
-/// builders arrive with their feature phases.
+/// The catalog declares every product destination; `lib/app/app_router.dart`
+/// registers only the eight Phase 1 screens and keeps later-phase targets as
+/// declared paths without placeholder screens.
 abstract final class AppRoutes {
   static const String launch = '/';
   static const String signIn = '/sign-in';

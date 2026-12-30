@@ -1,0 +1,24 @@
+{
+  "@@locale": "en",
+
+  "appShellLaunchMessage": "Your personal agent will be ready in a moment.",
+  "@appShellLaunchMessage": {
+    "description": "Short status line on the launch surface while app session state loads."
+  },
+  "appShellLaunchSemantics": "Opening Envoy",
+  "@appShellLaunchSemantics": {
+    "description": "Screen-reader announcement while the launch surface is shown."
+  },
+  "appShellRouteErrorTitle": "This destination isn't ready yet",
+  "@appShellRouteErrorTitle": {
+    "description": "Title for the router error view shown for later-phase destinations and unknown routes."
+  },
+  "appShellRouteErrorMessage": "It arrives in a later update. Continue to a screen that is ready now.",
+  "@appShellRouteErrorMessage": {
+    "description": "Explanation on the router error view; the primary action returns to an available Phase 1 screen."
+  },
+  "appShellRouteErrorAction": "Continue",
+  "@appShellRouteErrorAction": {
+    "description": "Action on the router error view that returns the owner to an available Phase 1 screen."
+  }
+}

@@ -1,4 +1,5 @@
 import 'package:envoy/app/app.dart';
+import 'package:envoy/app/app_deep_links.dart';
 import 'package:envoy/app/app_router.dart';
 import 'package:envoy/app/app_routes.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -41,6 +42,41 @@ void main() {
     final String threadPath = AppRoutes.friendThread('thread-7');
     expect(threadPath, '/threads/thread-7');
     expect(Uri.parse(threadPath).pathSegments.last, 'thread-7');
+  });
+
+  test('notification deep links build and parse the declared route query '
+      '(FEAT-013)', () {
+    expect(
+      AppDeepLinks.notification('n_1'),
+      '/notifications?notificationId=n_1',
+    );
+    expect(
+      AppDeepLinks.notification(' n_2 '),
+      '/notifications?notificationId=n_2',
+    );
+    expect(
+      AppDeepLinks.notificationIdFrom(
+        Uri.parse(AppDeepLinks.notification('n_1')),
+      ),
+      'n_1',
+    );
+    expect(
+      AppDeepLinks.notificationIdFrom(
+        Uri.parse('/notifications?notificationId=%20%20'),
+      ),
+      isNull,
+    );
+    expect(
+      AppDeepLinks.notificationIdFrom(
+        Uri.parse('/settings?notificationId=n_1'),
+      ),
+      isNull,
+    );
+    expect(
+      AppDeepLinks.notificationIdFrom(Uri.parse('/notifications')),
+      isNull,
+    );
+    expect(() => AppDeepLinks.notification('   '), throwsArgumentError);
   });
 
   testWidgets('go_router resolves declared path parameters and decodes '
@@ -92,9 +128,8 @@ void main() {
         routes: <String, AppRouteWidgetBuilder>{
           AppRoutes.signIn: (BuildContext context, Map<String, String> _) =>
               const Text('Sign In screen'),
-          AppRoutes.settings:
-              (BuildContext context, Map<String, String> _) =>
-                  const Text('Settings screen'),
+          AppRoutes.settings: (BuildContext context, Map<String, String> _) =>
+              const Text('Settings screen'),
         },
       );
     });
@@ -136,12 +171,12 @@ void main() {
       return createEnvoyRouter(
         ref: ref,
         routes: <String, AppRouteWidgetBuilder>{
-          AppRoutes.friendConnections:
-              (BuildContext context, Map<String, String> _) =>
-                  const Text('Friends screen'),
-          AppRoutes.settings:
-              (BuildContext context, Map<String, String> _) =>
-                  const Text('Settings screen'),
+          AppRoutes.friendConnections: (
+            BuildContext context,
+            Map<String, String> _,
+          ) => const Text('Friends screen'),
+          AppRoutes.settings: (BuildContext context, Map<String, String> _) =>
+              const Text('Settings screen'),
         },
       );
     });
