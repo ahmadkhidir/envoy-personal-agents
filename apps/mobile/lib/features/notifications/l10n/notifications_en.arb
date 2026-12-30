@@ -1,0 +1,94 @@
+{
+  "@@locale": "en",
+
+  "notificationsTitle": "Notifications",
+  "notificationsLoading": "Loading your notifications…",
+  "notificationsLoadErrorTitle": "We couldn't load your notifications",
+  "notificationsRefreshErrorTitle": "We couldn't refresh your notifications",
+  "notificationsActionErrorTitle": "We couldn't finish that change",
+
+  "notificationsOfflineTitle": "You're offline",
+  "notificationsOfflineMessage": "Showing notifications saved on this device. Reconnect to open them or change what's read.",
+  "notificationsOfflineNoCacheMessage": "Reconnect to load your notifications.",
+  "notificationsOfflineBlockedReason": "Opening notifications and changing what's read are unavailable until you reconnect.",
+  "notificationsRefreshBlockedReason": "Waiting for your latest notifications before this change can be saved.",
+  "notificationsReconcileFailedBlockedReason": "Your latest notifications couldn't be refreshed. Try again before changing what's read.",
+
+  "notificationsIssueNetwork": "Couldn't connect to Envoy. Check your connection and try again.",
+  "notificationsIssueService": "Envoy is having trouble right now. Try again in a moment.",
+  "notificationsIssueUnexpected": "Envoy returned an unexpected response. Try again.",
+  "notificationsIssueUnauthorized": "Your session ended. Sign in again to continue.",
+  "notificationsIssuePermission": "Your account can't view or change notifications right now.",
+  "notificationsIssueNotFound": "That notification is no longer available.",
+  "notificationsIssueThrottled": "Too many requests. Wait a moment and try again.",
+  "notificationsIssueBusy": "An action is already in progress. Wait for it to finish.",
+  "notificationsIssueOffline": "Reconnect to continue.",
+  "notificationsIssueAwaitingRefresh": "Waiting for your latest notifications before this change can be saved.",
+  "notificationsIssueReconciliationFailed": "Your latest notifications couldn't be refreshed. Try again before changing what's read.",
+  "notificationsIssueGeneric": "We couldn't complete that. Try again.",
+
+  "notificationsEmptyTitle": "No notifications yet",
+  "notificationsEmptyMessage": "Invitations, joining requests, approvals, and action outcomes will appear here.",
+  "notificationsOpenSessionsAction": "Open Owner Sessions",
+
+  "notificationsFilterAll": "All",
+  "notificationsFilterUnread": "Unread",
+  "notificationsMarkAllRead": "Mark all read",
+  "notificationsMarkingAllRead": "Marking all read…",
+  "notificationsMarkAllErrorTitle": "We couldn't mark notifications read",
+  "notificationsFilteredEmptyTitle": "No unread notifications",
+  "notificationsFilteredEmptyMessage": "You're all caught up. Switch to all notifications to see what you've already read.",
+  "notificationsViewAllAction": "View all notifications",
+
+  "notificationsLoadOlderAction": "Load older notifications",
+  "notificationsLoadingOlder": "Loading older notifications…",
+  "notificationsLoadOlderErrorTitle": "We couldn't load older notifications",
+
+  "notificationsOpenErrorTitle": "We couldn't open that notification",
+  "notificationsSourceUnavailableTitle": "Source no longer available",
+  "notificationsSourceUnavailableMessage": "The item this notification pointed to was removed. The notification stays in your list and is marked read.",
+
+  "notificationsUnreadLabel": "Unread",
+  "notificationsKindFriendInvitation": "Friend invitation",
+  "notificationsKindJoinRequest": "Joining request",
+  "notificationsKindNegotiationOutcome": "Negotiation outcome",
+  "notificationsKindApprovalRequest": "Approval request",
+  "notificationsKindActionResult": "Action result",
+  "notificationsKindSafety": "Safety update",
+  "notificationsKindSystem": "System",
+  "notificationsActingAgent": "Your personal agent (AI)",
+  "notificationsActingAgentSemantics": "Acting personal agent (AI), reference {agentId}",
+  "@notificationsActingAgentSemantics": {
+    "description": "Screen-reader identity for an acting personal agent on a notification row.",
+    "placeholders": {
+      "agentId": {
+        "type": "String"
+      }
+    }
+  },
+
+  "notificationsPushTitle": "Push notifications",
+  "notificationsPushDescription": "Get a device alert when something needs your attention. The in-app list always keeps every notification.",
+  "notificationsPushEnableAction": "Enable push notifications",
+  "notificationsPushEnabling": "Enabling push notifications…",
+  "notificationsPushDisableAction": "Turn off push notifications",
+  "notificationsPushDisabling": "Turning off push notifications…",
+  "notificationsPushStatusOn": "On for this device",
+  "notificationsPushStatusOff": "Off for this device",
+  "notificationsPushStatusDenied": "Off in device settings",
+  "notificationsPushStatusChecking": "Checking device setting…",
+  "notificationsPushStatusNotSet": "Not set up",
+  "notificationsPushDeniedTitle": "Push notifications are off for Envoy",
+  "notificationsPushDeniedMessage": "You'll still see every notification in this list. To get device alerts, allow notifications for Envoy in your device settings.",
+  "notificationsPushOpenSettingsAction": "Open device settings",
+  "notificationsPushSettingsErrorTitle": "We couldn't open device settings",
+  "notificationsPushSettingsErrorMessage": "Open your device Settings app and allow notifications for Envoy.",
+  "notificationsPushErrorTitle": "We couldn't turn on push notifications",
+  "notificationsPushRevokeErrorTitle": "We couldn't turn off push notifications",
+  "notificationsPushTokenUnavailable": "This device couldn't get a push registration token, so push stays off. The in-app list is still complete. Try again.",
+  "notificationsPushUnavailable": "Push notifications aren't available on this device right now. The in-app list is still complete. Try again.",
+  "notificationsPushPermissionUnavailable": "We couldn't check this device's notification setting. Try again.",
+  "notificationsPushRegistrationFailed": "This device couldn't be saved for push notifications. The in-app list is still complete. Try again.",
+  "notificationsPushRevocationFailed": "This device couldn't be removed from push delivery. Try again.",
+  "notificationsPushOfflineBlocked": "Reconnect to change push notifications for this device."
+}
