@@ -1,0 +1,486 @@
+{
+  "@@locale": "en",
+
+  "friendsTitle": "Friend Connections",
+  "friendsInviteAction": "Invite a friend",
+  "friendsCloseInviteAction": "Close invite",
+  "friendsSafetyHelpAction": "Safety & Help",
+
+  "friendsTabAll": "All",
+  "friendsTabReceived": "Received",
+  "friendsTabSent": "Sent",
+
+  "friendsInviteHeading": "Invite a friend",
+  "friendsInviteIntro": "Enter the exact email address your friend uses for Envoy. Envoy doesn't search for or list accounts.",
+  "friendsInviteEmailLabel": "Friend's email",
+  "friendsInviteEmailHelper": "Use the exact address they signed up with.",
+  "friendsInviteSubmit": "Send invitation",
+  "friendsInviteSubmitting": "Sending invitation…",
+  "friendsInviteOfflineDraft": "You're offline. You can type the email now and send it after you reconnect.",
+  "friendsInviteOfflineBlocked": "Reconnect to send this invitation.",
+  "friendsInviteErrorTitle": "We couldn't send that invitation",
+
+  "friendsLoading": "Loading your friend connections…",
+  "friendsLoadErrorTitle": "We couldn't load your friend connections",
+  "friendsRefreshErrorTitle": "We couldn't refresh your friend connections",
+  "friendsActionErrorTitle": "We couldn't finish that change",
+
+  "friendsOfflineTitle": "You're offline",
+  "friendsOfflineMessage": "Showing saved friendships and friend groups. Reconnect to make changes.",
+  "friendsOfflineNoCacheMessage": "Reconnect to load your friend connections.",
+  "friendsOfflineBlockedReason": "Inviting friends, changing consent, blocking, reporting, and managing groups are unavailable until you reconnect.",
+  "friendsRefreshBlockedReason": "Waiting for your latest friendships before changes can be saved.",
+  "friendsReconcileFailedBlockedReason": "Your latest friendships couldn't be refreshed. Try again before saving.",
+
+  "friendsIssueNetwork": "Couldn't connect to Envoy. Check your connection and try again.",
+  "friendsIssueService": "Envoy is having trouble right now. Try again in a moment.",
+  "friendsIssueUnexpected": "Envoy returned an unexpected response. Try again.",
+  "friendsIssueUnauthorized": "Your session ended. Sign in again to continue.",
+  "friendsIssuePermission": "Your account can't make that change right now.",
+  "friendsIssueEmailNotFound": "No account uses that email address. Check the spelling and try again.",
+  "friendsIssueNotFound": "That connection is no longer available.",
+  "friendsIssueConflict": "That change isn't allowed right now.",
+  "friendsIssueThrottled": "Too many requests. Wait a moment and try again.",
+  "friendsIssueInvalidEmailRequired": "Enter your friend's email address.",
+  "friendsIssueInvalidEmailFormat": "Enter a valid email address.",
+  "friendsIssueGroupNameRequired": "Enter a group name.",
+  "friendsIssueGroupNameTooLong": "Group names must be 50 characters or fewer.",
+  "friendsIssueDescriptionTooLong": "Keep details to 2,000 characters or fewer.",
+  "friendsIssueBusy": "An action is already in progress. Wait for it to finish.",
+  "friendsIssueNoConsentChoice": "Choose accept, decline, or withdraw first.",
+  "friendsIssueOffline": "Reconnect to continue.",
+  "friendsIssueAwaitingRefresh": "Waiting for your latest friendships before this can be saved.",
+  "friendsIssueGeneric": "We couldn't complete that. Try again.",
+
+  "friendsEmptyTitle": "No friend connections yet",
+  "friendsEmptyMessage": "Personal agents connect only after both owners consent. Invite a friend by the exact email they use for Envoy.",
+  "friendsFilteredEmptyReceivedTitle": "No received invitations",
+  "friendsFilteredEmptyReceivedMessage": "Invitations another owner sends you appear here.",
+  "friendsFilteredEmptySentTitle": "No sent invitations waiting",
+  "friendsFilteredEmptySentMessage": "Pending invitations you send appear here until they're answered.",
+  "friendsViewAllAction": "View all connections",
+
+  "friendsPendingTitle": "Consent pending",
+  "friendsPendingMessage": "{count, plural, =1{1 invitation is waiting for the other owner to consent before personal agents can connect.} other{{count} invitations are waiting for the other owner to consent before personal agents can connect.}}",
+  "@friendsPendingMessage": {
+    "description": "Count of sent invitations still waiting for the other owner.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+
+  "friendsActionsFor": "Actions for {name}",
+  "@friendsActionsFor": {
+    "description": "Accessible label for a friendship row overflow button.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "friendsStatusActive": "Active: both consented",
+  "friendsStatusAwaitingYourResponse": "Awaiting your response",
+  "friendsStatusWaitingFor": "Waiting for {name}",
+  "@friendsStatusWaitingFor": {
+    "description": "Status pill when waiting for the other owner to consent.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "friendsStatusBlockedByYou": "Blocked by you",
+  "friendsStatusBlocked": "Blocked",
+  "friendsStatusWithdrawn": "Withdrawn",
+  "friendsRelationshipActive": "Friend connection",
+  "friendsRelationshipInvitationFrom": "Invitation from {name}",
+  "@friendsRelationshipInvitationFrom": {
+    "description": "Relationship line for a received invitation.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "friendsRelationshipInvitationTo": "Invitation to {name}",
+  "@friendsRelationshipInvitationTo": {
+    "description": "Relationship line for a sent invitation.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "friendsRelationshipBlocked": "Personal agent contact blocked",
+  "friendsRelationshipEnded": "Connection ended",
+
+  "friendsYourConsent": "Your consent",
+  "friendsOtherConsent": "{name}'s consent",
+  "@friendsOtherConsent": {
+    "description": "The other owner's consent line in a friendship row.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "friendsConsentPending": "Pending",
+  "friendsConsentConsented": "Consented",
+  "friendsConsentDeclined": "Declined",
+  "friendsConsentWithdrawn": "Withdrawn",
+
+  "friendsConsentResponseHeading": "Consent response",
+  "friendsConsentAccept": "Accept",
+  "friendsConsentDecline": "Decline",
+  "friendsConsentWithdraw": "Withdraw",
+  "friendsConsentRespondAction": "Save consent response",
+  "friendsConsentSaving": "Saving consent…",
+
+  "friendsWaitingNoticeTitle": "Waiting for {name} to consent",
+  "@friendsWaitingNoticeTitle": {
+    "description": "Pending sent invitation notice naming the other owner.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "friendsWaitingNoticeMessage": "Resend the invitation or cancel it while it is pending.",
+  "friendsResendAction": "Resend invitation",
+  "friendsCancelInvitationAction": "Cancel invitation",
+  "friendsActiveNote": "Personal agent contact is active under your rules.",
+  "friendsUnblockAction": "Unblock {name}",
+  "@friendsUnblockAction": {
+    "description": "Unblock button naming the blocked owner.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "friendsOnlyBlockerNote": "Only the owner who blocked can unblock this connection.",
+  "friendsWithdrawnNote": "This connection ended. Invite {name} again by exact email to start over.",
+  "@friendsWithdrawnNote": {
+    "description": "Ended connection note naming the other owner.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+
+  "friendsOverflowRemoveTitle": "Remove friend",
+  "friendsOverflowRemoveHelper": "Stops future personal agent contact for this pair.",
+  "friendsOverflowBlockWithdrawTitle": "Block or withdraw consent",
+  "friendsOverflowBlockWithdrawHelper": "Stops personal agent contact now or withdraws consent.",
+  "friendsOverflowReportTitle": "Report and block",
+  "friendsOverflowReportHelper": "File a safety report or block this owner.",
+
+  "friendsRemoveConfirmTitle": "Remove {name}?",
+  "@friendsRemoveConfirmTitle": {
+    "description": "Delete friend confirmation title naming the selected friend.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "friendsRemoveConfirmMessage": "This stops future personal agent contact between you and {name}.",
+  "@friendsRemoveConfirmMessage": {
+    "description": "Delete friend confirmation message naming the selected friend.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "friendsRemoveConfirmConsequence": "To connect again later, you will both need to consent again.",
+  "friendsRemoveConfirmAction": "Remove friend",
+  "friendsRemoveConfirmError": "We couldn't remove {name}. Try again.",
+  "@friendsRemoveConfirmError": {
+    "description": "Inline retry error when removing a friend fails.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "friendsRemoveOfflineReason": "You're offline. Reconnect to remove a friend.",
+
+  "friendsResendTitle": "Resend invitation",
+  "friendsResendMessage": "Enter the exact email address you invited for {name}. Envoy uses it to find the same account and send the invitation again.",
+  "@friendsResendMessage": {
+    "description": "Resend invitation sheet explanation naming the other owner.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "friendsResendSubmit": "Resend invitation",
+  "friendsResendSubmitting": "Resending invitation…",
+  "friendsResendOfflineReason": "You're offline. Reconnect to resend this invitation.",
+
+  "friendsBlockWithdrawTitle": "Block or withdraw consent",
+  "friendsBlockWithdrawMessage": "Blocking stops all personal agent contact with {name} right away. Withdrawing consent stops future personal agent contact until you and {name} both consent again.",
+  "@friendsBlockWithdrawMessage": {
+    "description": "Block or withdraw consent sheet explanation naming the other owner.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "friendsBlockAction": "Block {name}",
+  "@friendsBlockAction": {
+    "description": "Block owner action naming the other owner.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "friendsBlocking": "Blocking {name}…",
+  "@friendsBlocking": {
+    "description": "Progress label while blocking an owner.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "friendsWithdrawAction": "Withdraw consent",
+  "friendsWithdrawing": "Withdrawing consent…",
+  "friendsBlockWithdrawWorking": "Saving your choice…",
+  "friendsBlockWithdrawOfflineReason": "You're offline. Reconnect to block or withdraw consent.",
+
+  "friendsReportTitle": "Report and block {name}",
+  "@friendsReportTitle": {
+    "description": "Report and block sheet title naming the other owner.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "friendsReportMessage": "Reports go to Envoy's trust and safety team and are handled for this connection only. Blocking stops personal agent contact with {name} right away.",
+  "@friendsReportMessage": {
+    "description": "Report and block sheet explanation naming the other owner.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "friendsReportReasonHeading": "What happened?",
+  "friendsReportReasonNone": "No reason given",
+  "friendsReportReasonImpersonation": "Impersonation",
+  "friendsReportReasonUnwantedContact": "Unwanted contact",
+  "friendsReportReasonHarmfulContent": "Harmful content",
+  "friendsReportReasonSpam": "Spam",
+  "friendsReportReasonOther": "Something else",
+  "friendsReportDetailsLabel": "Details (optional)",
+  "friendsReportDetailsHelper": "Don't include passwords or payment details.",
+  "friendsReportSubmit": "Submit report",
+  "friendsReportSubmitting": "Submitting your report…",
+  "friendsReportOfflineReason": "You're offline. Reconnect to report or block.",
+
+  "friendsGroupsHeading": "Friend groups",
+  "friendsNewGroupAction": "New group",
+  "friendsGroupsEmptyTitle": "No friend groups yet",
+  "friendsGroupsEmptyMessage": "Create a first friend group from friends who have both consented to personal agent contact.",
+  "friendsCreateGroupAction": "Create a friend group",
+  "friendsGroupCreateHeading": "Create friend group",
+  "friendsGroupEditHeading": "Edit friend group",
+  "friendsGroupNameLabel": "Group name",
+  "friendsGroupMembersHeading": "Members",
+  "friendsGroupNoEligibleMembers": "Friends appear here once both of you consent to personal agent contact. You can save this group now and add members later.",
+  "friendsGroupSaveAction": "Save friend group",
+  "friendsGroupSaving": "Saving friend group…",
+  "friendsGroupOfflineReason": "You're offline. Reconnect to save friend groups.",
+  "friendsGroupNoMembers": "No members yet",
+  "friendsGroupMembers": "Members: {names}",
+  "@friendsGroupMembers": {
+    "description": "Member names shown on a friend group card.",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "friendsGroupEditAction": "Edit",
+  "friendsGroupDeleteAction": "Delete group",
+
+  "friendsGroupDeleteConfirmTitle": "Delete {name}?",
+  "@friendsGroupDeleteConfirmTitle": {
+    "description": "Delete friend group confirmation title naming the group.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "friendsGroupDeleteConfirmMessage": "This deletes the friend group \"{name}\" and its memberships.",
+  "@friendsGroupDeleteConfirmMessage": {
+    "description": "Delete friend group confirmation message naming the group.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "friendsGroupDeleteRulesIntro": "These policy rules are scoped to this group:",
+  "friendsGroupDeleteRuleLine": "• {action}: {effect}",
+  "@friendsGroupDeleteRuleLine": {
+    "description": "One scoped policy rule line naming the action category and effect.",
+    "placeholders": {
+      "action": {
+        "type": "String"
+      },
+      "effect": {
+        "type": "String"
+      }
+    }
+  },
+  "friendsGroupDeleteNoRules": "No policy rules are scoped to this group.",
+  "friendsGroupDeleteConsequence": "Actions those rules covered fall back to the next matching rule or deny.",
+  "friendsGroupDeleteConfirmAction": "Delete friend group",
+  "friendsGroupDeleteError": "We couldn't delete {name}. Try again.",
+  "@friendsGroupDeleteError": {
+    "description": "Inline retry error when deleting a friend group fails.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "friendsGroupDeleteOfflineReason": "You're offline. Reconnect to delete a friend group.",
+  "friendsGroupActionMessaging": "Messaging",
+  "friendsGroupActionScheduling": "Scheduling",
+  "friendsGroupActionDataSharing": "Data sharing",
+  "friendsGroupActionPurchases": "Purchases",
+  "friendsGroupEffectAllow": "Allow",
+  "friendsGroupEffectDeny": "Deny",
+  "friendsGroupEffectApprovalRequired": "Approval required",
+
+  "friendsFeedbackInvitationSent": "Invitation sent to {name}. They need to consent before personal agents can connect.",
+  "@friendsFeedbackInvitationSent": {
+    "description": "Success feedback after inviting a friend.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "friendsFeedbackInvitationResent": "Invitation resent to {name}.",
+  "@friendsFeedbackInvitationResent": {
+    "description": "Success feedback after resending an invitation.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "friendsFeedbackAlreadyConnected": "You're already connected with {name}.",
+  "@friendsFeedbackAlreadyConnected": {
+    "description": "Feedback when an invite resolves to an already active friend.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "friendsFeedbackConsentRecorded": "Consent recorded. {name} still needs to consent before personal agents can connect.",
+  "@friendsFeedbackConsentRecorded": {
+    "description": "Feedback after recording consent while the other owner still needs to consent.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "friendsFeedbackBothConsented": "You and {name} both consented. Personal agents can connect.",
+  "@friendsFeedbackBothConsented": {
+    "description": "Feedback when both owners have consented.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "friendsFeedbackInvitationDeclined": "Invitation from {name} declined.",
+  "@friendsFeedbackInvitationDeclined": {
+    "description": "Feedback after declining an invitation.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "friendsFeedbackConsentWithdrawn": "Consent withdrawn. Personal agent contact with {name} is stopped.",
+  "@friendsFeedbackConsentWithdrawn": {
+    "description": "Feedback after withdrawing consent.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "friendsFeedbackInvitationCanceled": "Invitation for {name} canceled.",
+  "@friendsFeedbackInvitationCanceled": {
+    "description": "Feedback after canceling a sent invitation.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "friendsFeedbackFriendRemoved": "Removed {name}. Personal agent contact is stopped.",
+  "@friendsFeedbackFriendRemoved": {
+    "description": "Feedback after removing a friend.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "friendsFeedbackBlocked": "Blocked {name}. Personal agent contact is stopped.",
+  "@friendsFeedbackBlocked": {
+    "description": "Feedback after blocking an owner.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "friendsFeedbackUnblocked": "Unblocked {name}. Both of you need to consent again before personal agents can connect.",
+  "@friendsFeedbackUnblocked": {
+    "description": "Feedback after unblocking an owner.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "friendsFeedbackReportSubmitted": "Report submitted. Envoy's safety team will review it.",
+  "friendsFeedbackGroupSaved": "Saved friend group \"{name}\".",
+  "@friendsFeedbackGroupSaved": {
+    "description": "Feedback after saving a friend group.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "friendsFeedbackGroupDeleted": "Deleted friend group \"{name}\".",
+  "@friendsFeedbackGroupDeleted": {
+    "description": "Feedback after deleting a friend group.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
+}
