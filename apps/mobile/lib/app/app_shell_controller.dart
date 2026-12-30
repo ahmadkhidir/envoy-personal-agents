@@ -209,8 +209,10 @@ class AppShellController extends EnvoyNotifier {
         route.isNotEmpty &&
         route != AppRoutes.launch &&
         _returnToRoute == null) {
+      // Store the destination for the sign-in screen without notifying
+      // listeners: the router calls this while resolving a redirect, and a
+      // synchronous refresh there can interrupt the initial route match.
       _returnToRoute = route;
-      _notify();
     }
     if (_initializing) {
       return const AppGateDecision.loading();
