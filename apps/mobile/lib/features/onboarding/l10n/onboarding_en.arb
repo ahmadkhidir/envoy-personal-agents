@@ -1,0 +1,90 @@
+{
+  "@@locale": "en",
+
+  "onboardingTitle": "Onboarding",
+  "onboardingIntroHeading": "Your personal agent is ready",
+  "onboardingAgentDisclosureTitle": "Identified in every message",
+  "onboardingAgentDisclosureBody": "Every message and action from your personal agent names the agent and shows it is AI.",
+  "onboardingConsentTitle": "Contact needs mutual consent",
+  "onboardingConsentBody": "Your personal agent can contact a friend's agent only after both owners agree to the connection.",
+
+  "onboardingChecklistHeading": "Set up your personal agent",
+  "onboardingChecklistProgress": "{completed} of {total} steps complete",
+  "@onboardingChecklistProgress": {
+    "description": "Setup checklist completion count.",
+    "placeholders": {
+      "completed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingChecklistProgressSemantics": "Setup checklist, {completed} of {total} steps complete",
+  "@onboardingChecklistProgressSemantics": {
+    "description": "Screen-reader progress label for the setup checklist.",
+    "placeholders": {
+      "completed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+
+  "onboardingStepOwnerProfile": "Owner Profile",
+  "onboardingStepAgentControls": "Agent Controls",
+  "onboardingStepMemory": "Memory",
+  "onboardingStepFriendConnections": "Friend Connections",
+  "onboardingStepPaymentMethods": "Payment Methods",
+  "onboardingStepComplete": "Complete",
+  "onboardingStepNeedsSetup": "Needs setup",
+  "onboardingStepUnavailable": "This step's status couldn't be loaded.",
+  "onboardingStepErrorNamed": "We couldn't load the {step} step",
+  "@onboardingStepErrorNamed": {
+    "description": "Inline checklist error naming the step whose state could not be read.",
+    "placeholders": {
+      "step": {
+        "type": "String"
+      }
+    }
+  },
+  "onboardingStepErrorBody": "Try again to refresh this step. Other steps still work.",
+  "onboardingStepRetry": "Retry",
+
+  "onboardingStartSetup": "Start setup",
+  "onboardingEmptyMessage": "Start with Agent Controls to choose what your agent can do, or pick any step once you begin.",
+  "onboardingContinueAction": "Continue to Owner Sessions",
+  "onboardingFinishLaterNote": "You can finish the rest later from Settings.",
+  "onboardingCompleting": "Recording your onboarding…",
+
+  "onboardingLoadingChecklist": "Loading your setup checklist…",
+  "onboardingLoadErrorTitle": "We couldn't load your setup checklist",
+  "onboardingLoadErrorNetwork": "Check your connection and try again. You can still continue to Owner Sessions.",
+  "onboardingLoadErrorService": "The service couldn't load your checklist. Try again, or continue to Owner Sessions.",
+  "onboardingLoadErrorUnexpected": "Envoy received an unexpected response. Try again, or continue to Owner Sessions.",
+  "onboardingLoadErrorUnauthorized": "Your session ended. Sign in again to load your checklist.",
+  "onboardingLoadErrorPermission": "Your account can't view the setup checklist right now. You can still continue to Owner Sessions.",
+  "onboardingLoadErrorThrottled": "Too many attempts. Wait a moment and retry, or continue to Owner Sessions.",
+  "onboardingLoadErrorGeneric": "The checklist couldn't load. Try again, or continue to Owner Sessions.",
+  "onboardingRetry": "Retry",
+
+  "onboardingCompleteTitle": "Setup complete",
+  "onboardingCompleteMessage": "All five steps are done. Continue to Owner Sessions to begin.",
+  "onboardingCompleteErrorTitle": "We couldn't record onboarding completion",
+  "onboardingCompleteErrorNetwork": "Check your connection and try again. Onboarding wasn't marked complete yet.",
+  "onboardingCompleteErrorService": "The service couldn't record onboarding completion. Try again. Onboarding wasn't marked complete yet.",
+  "onboardingCompleteErrorUnexpected": "Envoy received an unexpected response. Try again. Onboarding wasn't marked complete yet.",
+  "onboardingCompleteErrorUnauthorized": "Your session ended. Sign in again to continue. Onboarding wasn't marked complete yet.",
+  "onboardingCompleteErrorPermission": "Your account can't record onboarding right now. Try again or contact support.",
+  "onboardingCompleteErrorThrottled": "Too many attempts. Wait a moment and try again. Onboarding wasn't marked complete yet.",
+  "onboardingCompleteErrorGeneric": "Onboarding completion couldn't be recorded. Try again.",
+
+  "onboardingOfflineTitle": "You're offline",
+  "onboardingOfflineMessage": "Your personal agent explanation stays readable. Changes need a connection.",
+  "onboardingOfflineBlockedReason": "Setup steps and Continue to Owner Sessions are unavailable until you reconnect.",
+  "onboardingCachedChecklistNote": "Showing the checklist saved on this device.",
+  "onboardingChecklistOfflineUnavailable": "Your setup checklist needs a connection to load."
+}
