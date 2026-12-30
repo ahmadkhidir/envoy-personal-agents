@@ -1,0 +1,311 @@
+{
+  "@@locale": "en",
+
+  "settingsTitle": "Settings",
+  "settingsLoading": "Loading your settings…",
+  "settingsLoadErrorTitle": "We couldn't load your settings",
+  "settingsRefreshErrorTitle": "We couldn't refresh your settings",
+
+  "settingsOfflineTitle": "You're offline",
+  "settingsOfflineMessage": "Showing the settings saved on this device. Reconnect to change your account.",
+  "settingsOfflineNoCacheMessage": "Reconnect to load your settings.",
+  "settingsOfflineBlockedReason": "Profile, email, security, privacy request, and account lifecycle changes are unavailable until you reconnect.",
+  "settingsLegalGateBlockedReason": "Accept the updated legal documents before changing account or security settings.",
+
+  "settingsIssueNetwork": "Couldn't connect to Envoy. Check your connection and try again.",
+  "settingsIssueService": "Envoy is having trouble right now. Try again in a moment.",
+  "settingsIssueUnexpected": "Envoy returned an unexpected response. Try again.",
+  "settingsIssueUnauthorized": "Your session ended. Sign in again to continue.",
+  "settingsIssuePermission": "Your account can't make that change right now.",
+  "settingsIssueNotFound": "That item is no longer available.",
+  "settingsIssueConflict": "That change conflicts with the latest account state. Refresh and try again.",
+  "settingsIssueThrottled": "Too many requests. Try again in {seconds} seconds.",
+  "@settingsIssueThrottled": {
+    "description": "Throttled account action with a server-provided retry-after delay.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsIssueThrottledNoWait": "Too many requests. Wait a moment and try again.",
+  "settingsIssueBusy": "An action is already in progress. Wait for it to finish.",
+  "settingsIssueOffline": "Reconnect to continue.",
+  "settingsIssueAwaitingRefresh": "Waiting for your latest settings before this change can be saved.",
+  "settingsIssueReconciliationFailed": "Your latest settings couldn't be refreshed. Try again before making changes.",
+  "settingsIssueLegalGate": "Accept the updated legal documents before changing account or security settings.",
+  "settingsIssueDisplayNameRequired": "Enter a display name.",
+  "settingsIssueDisplayNameTooLong": "Display name must be 100 characters or fewer.",
+  "settingsIssueLocaleRequired": "Enter a locale, such as en-US.",
+  "settingsIssueLocaleTooLong": "Locale must be 20 characters or fewer.",
+  "settingsIssueEmailRequired": "Enter a new email address.",
+  "settingsIssueEmailInvalid": "Enter a valid email address.",
+  "settingsIssueCodeRequired": "Enter the verification code from your email.",
+  "settingsIssueCredentialRequired": "Enter a new sign-in credential.",
+  "settingsIssueSettingsUnavailable": "This device couldn't open Envoy's notification settings. Open your device Settings app instead.",
+  "settingsIssueDownloadUnavailable": "This completed export isn't available to download right now.",
+  "settingsIssueExportDeliveryFailed": "The export couldn't be saved or shared. Try again.",
+  "settingsIssueGeneric": "We couldn't complete that. Try again.",
+
+  "settingsAccountDetailsHeading": "Account details",
+  "settingsAccountDetailsDescription": "Keep the name and locale your personal agent uses.",
+  "settingsDisplayNameLabel": "Display name",
+  "settingsLocaleLabel": "Locale",
+  "settingsLocaleHelper": "Use a language tag like en-US.",
+  "settingsSaveProfileAction": "Save profile",
+  "settingsSavingProfile": "Saving profile…",
+  "settingsProfileErrorTitle": "We couldn't save your profile",
+  "settingsCurrentEmailLabel": "Current email",
+  "settingsEmailVerifiedAt": "Verified {date}",
+  "@settingsEmailVerifiedAt": {
+    "description": "Current email verification timestamp line.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsEmailNotVerified": "Not verified yet",
+  "settingsEmailChangeHeading": "Change email",
+  "settingsNewEmailLabel": "New email address",
+  "settingsSendVerificationCodeAction": "Send verification code",
+  "settingsSendingCode": "Sending verification code…",
+  "settingsEmailErrorTitle": "We couldn't start the email change",
+  "settingsPendingEmailTitle": "Verify your new email",
+  "settingsPendingEmailMessage": "We sent a verification code to {email}. Your current email stays active until you verify it.",
+  "@settingsPendingEmailMessage": {
+    "description": "Pending email notice naming the address awaiting verification.",
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsResendCodeAction": "Resend code",
+  "settingsResendingCode": "Resending code…",
+  "settingsCancelEmailChangeAction": "Cancel email change",
+  "settingsCancellingEmailChange": "Cancelling email change…",
+  "settingsResendErrorTitle": "We couldn't resend the code",
+  "settingsCancelErrorTitle": "We couldn't cancel the email change",
+  "settingsVerificationCodeLabel": "Verification code",
+  "settingsVerifyEmailAction": "Verify new email",
+  "settingsVerifyingEmail": "Verifying new email…",
+  "settingsCodeErrorTitle": "That code didn't work",
+
+  "settingsSecurityHeading": "Sign-in security",
+  "settingsMfaTitle": "Multi-factor authentication",
+  "settingsMfaDescription": "When on, signing in asks for a second-factor code sent to your email after your password is verified.",
+  "settingsMfaErrorTitle": "We couldn't update multi-factor authentication",
+  "settingsCredentialHeading": "Change sign-in credential",
+  "settingsNewCredentialLabel": "New sign-in credential",
+  "settingsCredentialHelper": "Saving a new credential records the change time and signs out your other active sessions.",
+  "settingsUpdateCredentialAction": "Update sign-in credential",
+  "settingsUpdatingCredential": "Updating sign-in credential…",
+  "settingsCredentialErrorTitle": "We couldn't update your sign-in credential",
+  "settingsCredentialLastChanged": "Last changed {date}",
+  "@settingsCredentialLastChanged": {
+    "description": "Timestamp of the last sign-in credential change.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+
+  "settingsSessionsHeading": "Active sessions",
+  "settingsSessionsLoading": "Loading active sessions…",
+  "settingsSessionsErrorTitle": "We couldn't load active sessions",
+  "settingsSessionsEmpty": "Your active signed-in sessions will appear here.",
+  "settingsPlatformIos": "iOS",
+  "settingsPlatformAndroid": "Android",
+  "settingsSessionPlatform": "Platform: {platform}",
+  "@settingsSessionPlatform": {
+    "description": "Platform label for one signed-in session.",
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsSessionLastActive": "Last active {date}",
+  "@settingsSessionLastActive": {
+    "description": "Last activity timestamp for one signed-in session.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsSessionStatusActive": "Active",
+  "settingsSessionStatusRevoked": "Revoked",
+  "settingsRevokeSessionAction": "Revoke session",
+  "settingsRevokingSession": "Revoking session…",
+  "settingsRevokeErrorTitle": "We couldn't revoke that session",
+
+  "settingsLegalHeading": "Legal documents",
+  "settingsLegalDocumentTerms": "Terms of Service",
+  "settingsLegalDocumentPrivacy": "Privacy Policy",
+  "settingsLegalDocumentAiDisclosure": "AI Disclosure",
+  "settingsLegalLoading": "Loading legal documents…",
+  "settingsLegalLoadErrorTitle": "We couldn't load legal documents",
+  "settingsLegalPendingTitle": "Updated legal documents need your acceptance",
+  "settingsLegalPendingMessage": "Account and agent actions pause until you review and accept the updated versions.",
+  "settingsLegalPendingSingle": "{document} has an updated version waiting.",
+  "@settingsLegalPendingSingle": {
+    "description": "Pending legal notice naming one updated document.",
+    "placeholders": {
+      "document": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsLegalPendingMultiple": "{count, plural, =1{1 legal document has an updated version waiting.} other{{count} legal documents have updated versions waiting.}}",
+  "@settingsLegalPendingMultiple": {
+    "description": "Pending legal notice when more than one document needs acceptance.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsLegalAcceptedVersion": "Accepted version {version} on {date}",
+  "@settingsLegalAcceptedVersion": {
+    "description": "Accepted legal document version and acceptance timestamp.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsLegalNotAccepted": "Not accepted yet",
+  "settingsLegalCurrentVersion": "Current published version {version}",
+  "@settingsLegalCurrentVersion": {
+    "description": "Current published legal document version.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsLegalNeedsAcceptance": "Needs acceptance",
+  "settingsLegalViewAction": "View",
+  "settingsLegalAcceptAction": "Accept",
+  "settingsLegalAccepting": "Accepting…",
+  "settingsLegalAcceptErrorTitle": "We couldn't save your acceptance",
+  "settingsNoLegalDocuments": "No legal documents are available right now.",
+
+  "settingsPrivacyHeading": "Privacy requests",
+  "settingsPrivacyDescription": "Ask for a copy of your data, a correction, or erasure. Each request appears here with its status.",
+  "settingsPrivacyLoading": "Loading privacy requests…",
+  "settingsPrivacyLoadErrorTitle": "We couldn't load your privacy requests",
+  "settingsPrivacyEmptyTitle": "No privacy requests yet",
+  "settingsPrivacyEmptyMessage": "Request an export, access copy, correction, or erasure of your account data when you need it.",
+  "settingsPrivacyRequestExportAction": "Request data export",
+  "settingsPrivacyRequestAccessAction": "Request access",
+  "settingsPrivacyRequestCorrectionAction": "Request correction",
+  "settingsPrivacyRequestErasureAction": "Request erasure",
+  "settingsPrivacySubmittingAction": "Sending request…",
+  "settingsPrivacySubmitErrorTitle": "We couldn't submit that privacy request",
+  "settingsPrivacyExistingNotice": "You already have an open request of this type. We've shown it below instead of creating a duplicate.",
+  "settingsPrivacySubmittedNotice": "Your privacy request was submitted.",
+  "settingsPrivacyTypeAccess": "Access",
+  "settingsPrivacyTypeExport": "Data export",
+  "settingsPrivacyTypeCorrection": "Correction",
+  "settingsPrivacyTypeErasure": "Erasure",
+  "settingsPrivacyStatusOpen": "Open",
+  "settingsPrivacyStatusInProgress": "In progress",
+  "settingsPrivacyStatusCompleted": "Completed",
+  "settingsPrivacyStatusRejected": "Rejected",
+  "settingsPrivacyRequestedAt": "Requested {date}",
+  "@settingsPrivacyRequestedAt": {
+    "description": "Privacy request creation timestamp.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsPrivacyCompletedAt": "Completed {date}",
+  "@settingsPrivacyCompletedAt": {
+    "description": "Privacy request completion timestamp.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsDownloadExportAction": "Download data export",
+  "settingsDownloadingExport": "Preparing your export…",
+  "settingsDownloadErrorTitle": "We couldn't download that export",
+  "settingsDownloadUnavailable": "This completed export isn't available to download right now.",
+  "settingsExportDeliveryFailed": "The export couldn't be saved or shared. Try again.",
+
+  "settingsNavigationHeading": "More settings",
+  "settingsNavAgentControls": "Agent Controls",
+  "settingsNavAgentControlsDescription": "Policies, connected accounts, and spending",
+  "settingsNavMemory": "Memory",
+  "settingsNavMemoryDescription": "What your personal agent remembers",
+  "settingsNavOnboarding": "Onboarding",
+  "settingsNavOnboardingDescription": "Reopen your setup checklist",
+  "settingsNavNotifications": "Notifications",
+  "settingsNavNotificationsDescription": "Invitations, approvals, and activity",
+  "settingsNavOwnerProfile": "Owner Profile",
+  "settingsNavOwnerProfileDescription": "What your personal agent knows about you",
+  "settingsNavPaymentMethods": "Payment Methods",
+  "settingsNavPaymentMethodsDescription": "Cards and purchase history",
+  "settingsNavSafetyHelp": "Safety & Help",
+  "settingsNavSafetyHelpDescription": "Blocked owners, reports, and support",
+  "settingsDeviceNotifications": "Device notification settings",
+  "settingsDeviceNotificationsDescription": "Open Envoy's notification settings on this device",
+  "settingsDeviceNotificationsErrorTitle": "We couldn't open device settings",
+  "settingsDeviceNotificationsErrorMessage": "Open your device Settings app to change notifications for Envoy.",
+
+  "settingsLifecycleHeading": "Account lifecycle",
+  "settingsLifecycleDescription": "Sign out on this device, or deactivate or delete your account.",
+  "settingsSignOutAction": "Sign out",
+  "settingsSigningOut": "Signing out…",
+  "settingsSignOutErrorTitle": "We couldn't sign you out",
+  "settingsDeactivateAction": "Deactivate account",
+  "settingsDeactivateTitle": "Deactivate your account?",
+  "settingsDeactivateMessage": "Deactivate {name}'s account? Your personal agent will stop all actions, and you'll be signed out.",
+  "@settingsDeactivateMessage": {
+    "description": "Deactivation confirmation naming the account owner.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsDeactivateConsequence": "You can reactivate the account the next time you sign in. Until then, your personal agent cannot act.",
+  "settingsDeactivateConfirm": "Deactivate account",
+  "settingsDeactivateError": "We couldn't deactivate your account. It is still active. Try again.",
+  "settingsDeleteAction": "Delete account",
+  "settingsDeleteTitle": "Delete your account?",
+  "settingsDeleteMessage": "Delete {name}'s account? Your personal agent will stop all actions, and you'll be signed out.",
+  "@settingsDeleteMessage": {
+    "description": "Deletion confirmation naming the account owner.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsDeleteConsequence": "Account deletion is permanent. Data retention follows Envoy's retention rules.",
+  "settingsDeleteConfirm": "Delete account",
+  "settingsDeleteError": "We couldn't delete your account. It is still active. Try again.",
+  "settingsOfflineConfirmReason": "Reconnect to confirm this account change.",
+
+  "settingsProfileSaved": "Profile saved.",
+  "settingsEmailCodeSent": "Verification code sent.",
+  "settingsEmailCodeResent": "A new verification code was sent.",
+  "settingsEmailChangeCancelled": "Email change cancelled.",
+  "settingsEmailVerified": "Email updated.",
+  "settingsMfaUpdated": "Multi-factor authentication updated.",
+  "settingsCredentialUpdated": "Sign-in credential updated. Your other sessions were signed out.",
+  "settingsLegalAccepted": "Legal document accepted.",
+  "settingsSessionRevoked": "Session revoked.",
+  "settingsDownloadedExport": "Your export is ready to save or share."
+}
