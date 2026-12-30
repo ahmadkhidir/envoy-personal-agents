@@ -12,11 +12,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'app_route_table.dart';
 import 'app_routes.dart';
 import 'app_shell_controller.dart';
 import 'app_shell_status.dart';
-import 'launch_surface.dart';
 
 /// Builds a screen for a matched route and its decoded path parameters.
 typedef AppRouteWidgetBuilder = Widget Function(
@@ -34,10 +32,10 @@ const Set<String> publicAppRoutes = <String>{
 
 /// Creates the app [GoRouter].
 ///
-/// When [routes] is omitted, the eight Phase 1 screen routes are registered.
-/// Feature route wiring may pass [routes] keyed by declared path pattern, for
-/// example `/sessions/:id`; `go_router` decodes `:name` parameters into the
-/// builder's `parameters` map. The launch surface is always registered at
+/// When [routes] is omitted, only the launch route is registered. Feature
+/// route wiring may pass [routes] keyed by declared path pattern, for example
+/// `/sessions/:id`; `go_router` decodes `:name` parameters into the builder's
+/// `parameters` map. The launch surface is always registered at
 /// [AppRoutes.launch].
 GoRouter createEnvoyRouter({
   required Ref ref,
@@ -47,12 +45,12 @@ GoRouter createEnvoyRouter({
   List<NavigatorObserver> observers = const <NavigatorObserver>[],
 }) {
   final Map<String, AppRouteWidgetBuilder> activeRoutes =
-      routes ?? buildPhase1Routes();
+      routes ?? const <String, AppRouteWidgetBuilder>{};
   final List<RouteBase> goRoutes = <RouteBase>[
     GoRoute(
       path: AppRoutes.launch,
       builder: (BuildContext context, GoRouterState state) =>
-          const AppLaunchSurface(),
+          const SizedBox.shrink(),
     ),
     for (final MapEntry<String, AppRouteWidgetBuilder> entry
         in activeRoutes.entries)
@@ -83,7 +81,7 @@ GoRouter createEnvoyRouter({
     redirect: (BuildContext context, GoRouterState state) =>
         _gateRedirect(ref, state),
     errorBuilder: (BuildContext context, GoRouterState state) =>
-        buildRouteErrorView(context, state.uri.toString()),
+        const Scaffold(body: Center(child: Text('Page not found'))),
   );
 }
 

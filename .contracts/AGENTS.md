@@ -1,8 +1,8 @@
 # .contracts
 
-This file is authoritative for work in this directory and its subdirectories. Root
-`AGENTS.md` is the coordinator's manual: read it for repository-wide workflow, dispatch,
-and verification gates.
+This file is authoritative for area rules in this directory and its subdirectories, and never relaxes
+a root or parent rule. Root `AGENTS.md` is the coordinator's manual: read it for repository-wide
+workflow, dispatch, and verification gates.
 
 ## Scope
 

@@ -1,22 +1,31 @@
 # evaluations
 
-This file is authoritative for work in this directory and its subdirectories. Root
-`AGENTS.md` is the coordinator's manual: read it for repository-wide workflow, dispatch,
-and verification gates.
+This file is authoritative for area rules in this directory and its subdirectories, and never relaxes
+a root or parent rule. Root `AGENTS.md` is the coordinator's manual: read it for repository-wide
+workflow, dispatch, and verification gates.
 
 ## Scope
 
-The `evaluations/` directory and its subdirectories. The issue's `Own` paths are binding; everything outside `Own` is read-only.
+The `evaluations/` workspace package and its subdirectories. The area is the Evaluation Harness for the `NFR-020`, `NFR-021`, and `NFR-022` model-quality and cost anchors. The issue's `Own` paths are binding; everything outside `Own` is read-only.
 
 ## Structure
 
-The area is a TypeScript/Node workspace package. Phase 0 creates these directories, the area manifest, and the workspace commands named under Checks:
+The area is a TypeScript ESM workspace package (`@envoy/evaluations`). Existing layout:
 
-- `src/` — the Evaluation Harness entry points, suite runners and scoring modules per NFR evaluation set (`NFR-020`, `NFR-021`, `NFR-022`), and deterministic check modules for policy, approval, agent message header/disclosure, and cost recording. Keep case loading, scoring, and report assembly separate from the runner so each is testable offline. Call the model only through the server-side Model Gateway path with the pinned provider and model the specification names.
-- `datasets/` — golden sets and scripted scenarios grouped by evaluation set, with a manifest naming each set, its NFR anchor, and its version. Golden datasets and harness fixtures are read-only to generation and product tasks; a case change is a reviewed change in this area, never a side effect of a run.
-- `results/` — run reports and per-run artifacts holding the metric, sample size, pass rate, per-feature cost, and failing case identifiers. Keep generated output untracked unless a report is explicitly committed.
-- `test/` — offline unit tests for scoring rules, deterministic checks, dataset manifest validation, and report assembly, with provider responses mocked or recorded.
-- Add an evaluation set by adding its runner under `src/`, its versioned dataset under `datasets/` with an updated manifest, and the deterministic checks it requires; cite its NFR anchor in code comments and test names.
+- `src/anchors.ts` — NFR anchors, their feature mapping, and requirement values read from `docs/Envoy/nfr.md`.
+- `src/config.ts` — loads and validates `config/pinned-model.json` (provider, model version, decoding) against strict Zod schemas.
+- `src/manifest.ts` — loads and validates `datasets/manifest.json`, each set file, and case envelopes before any run.
+- `src/scoring.ts` — scores case outcomes and assembles per-set reports (metric, sample size, pass rate, per-feature cost, failing cases).
+- `src/deterministic.ts` — deterministic check definitions and runner for policy, approval, agent message header/disclosure, and cost-recording checks.
+- `src/gate.ts` — validates config and manifest, runs registered deterministic checks, and assembles the gate report; refuses golden-set execution until a Model Gateway client is wired.
+- `src/cli.ts` — entry point for `npm run eval -w evaluations`; writes `results/gate-report.json` and exits non-zero when the gate fails.
+- `config/pinned-model.json` — pinned provider, model, model version, temperature, top_p, and seed checked by `src/config.ts` before a run.
+- `datasets/manifest.json` — manifest naming each evaluation set, its NFR anchor, version, and JSON file; sets live beside it as versioned JSON files under `datasets/`.
+- `test/` — offline Vitest tests for config, manifest, scoring, deterministic checks, and the gate.
+- `results/` — generated run reports such as `results/gate-report.json`; gitignored, never tracked or edited by hand.
+- `dist/` — `tsc` build output; gitignored generated output, never edited or tracked.
+
+Add a new evaluation set by adding its versioned JSON file under `datasets/`, registering it in `datasets/manifest.json`, adding its runner or scoring support under `src/` following the existing module seams, and adding `test/` coverage; cite its NFR anchor in code and tests. Add a deterministic check by defining a `DeterministicCheckDefinition` in `src/deterministic.ts`, registering it with the gate, and testing it under `test/`. Golden datasets and `config/pinned-model.json` are read-only to product and generation tasks; a change to either is a reviewed change in this area, never a side effect of a run.
 
 ## Task rules
 
@@ -42,23 +51,24 @@ The area is a TypeScript/Node workspace package. Phase 0 creates these directori
 ## Discipline
 
 - **Verifier separation.** Product and generation code never imports the Evaluation Harness, its scoring modules, or its golden datasets to grade its own output, and evaluation tasks never edit product source. Read golden fixtures only; a failing case is reported, not weakened in place.
-- **Pinned model and decoding.** Pin provider, model version, temperature, top_p, and seed in the evaluation run configuration and check them against the Model Gateway configuration before a run starts. Refuse to start or report the run as failed when a pin is missing or differs; never fall back to an unpinned substitute model.
+- **Pinned model and decoding.** Pin provider, model version, temperature, top_p, and seed in `config/pinned-model.json`; `src/config.ts` validates the pin and `src/gate.ts` checks it before a run starts. Refuse to start or report the run as failed when a pin is missing or differs from the Model Gateway configuration; never fall back to an unpinned substitute model.
 - **Versioned prompts and schemas.** Load model prompts, system instructions, and output schemas from versioned artifacts, record their versions in each run record, and repeat every evaluation set with its pinned seed so two runs of the same configuration compare directly.
-- **Gate composition.** Run the deterministic policy, approval, agent message header/disclosure, and cost-recording checks alongside the golden-set evaluations in the release and change gate, which runs before release and before model or prompt changes outside the production user path. A deterministic-check failure blocks the gate regardless of a rubric pass rate, and a gate result covers all three NFR-020, NFR-021, and NFR-022 sets.
+- **Gate composition.** Run the deterministic policy, approval, agent message header/disclosure, and cost-recording checks alongside the golden-set evaluations in the gate, which runs before release and before model or prompt changes outside the production user path. A deterministic-check failure blocks the gate regardless of rubric pass rate, and a gate result covers all three NFR anchors.
 - **Offline tests, gated live runs.** Unit tests for scoring, deterministic checks, and harness logic run offline and fast with mocked or recorded provider responses and make no live API calls. Live model calls happen only in the evaluation gate command, and a run short-circuits before any call when configuration, manifest, or fixture validation fails.
 - **No tuning to green.** Never lower a threshold, reword or shrink a golden case, or skip, mute, or disable a check to make a run pass. Report the failing cases with their case identifiers, expected versus observed outcome, and the gate result.
-- **Evidence and governance.** Each run persists evaluation cases and results and per-feature cost from Model Gateway usage records the schema defines, and reports the metric, sample size, pass rate, per-feature cost, and failing cases for each NFR anchor, compared against the thresholds in `docs/Envoy/nfr.md` and the disclosure duties in `docs/Envoy/analytics.md`. Use synthetic or anonymized data only outside production, and carry no message bodies or personal data in reports or logs beyond the identifiers the schema permits.
+- **Evidence and governance.** Each run persists evaluation cases, results, and per-feature cost derived from Model Gateway usage records, and reports the metric, sample size, pass rate, per-feature cost, and failing cases for each NFR anchor, compared against the thresholds in `docs/Envoy/nfr.md` and the disclosure duties in `docs/Envoy/analytics.md`. Use synthetic or anonymized data only outside production, and carry no message bodies or personal data in reports or logs beyond the identifiers the schema permits.
 
 ## Checks
 
 Run from the repository root; each command targets the `evaluations` workspace package.
 
-| Command | Purpose |
-|---|---|
-| `npm install` | Install workspace dependencies after a manifest change. |
-| `npm run lint -w evaluations` | Lint and type-check this area. |
-| `npm test -w evaluations` | Offline Vitest unit tests for the harness, scoring, and deterministic checks; no live model calls. |
-| `npm run eval -w evaluations` | Release and change gate: NFR-020, NFR-021, and NFR-022 evaluation sets plus deterministic policy, approval, header/disclosure, and cost checks. |
+| Command | Make target | Purpose |
+|---|---|---|
+| `npm install` | `make install` | Install workspace dependencies after a manifest change. |
+| `npm run build -w evaluations` | `make build` | Compile the area with `tsc` into `dist/`. |
+| `npm run lint -w evaluations` | `make lint` | Type-check this area with `tsc --noEmit`. |
+| `npm test -w evaluations` | `make test` | Offline Vitest unit tests for config, manifest, scoring, deterministic checks, and the gate; no live model calls. |
+| `npm run eval -w evaluations` | `make eval` | Evaluation gate: validates pinned config and manifest, runs deterministic checks, writes `results/gate-report.json`. |
 
 ## Definition of Done
 

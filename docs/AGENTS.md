@@ -1,7 +1,7 @@
 # docs — specification
 
 This file governs specification work only. Coding, build, test, and deployment rules belong to the
-nearest area `AGENTS.md`.
+root `AGENTS.md`; a spec task loads the chain from this file up to and including root.
 
 ## Scope
 

@@ -1,8 +1,8 @@
 # apps/mobile
 
-This file is authoritative for work in this directory and its subdirectories. Root
-`AGENTS.md` is the coordinator's manual: read it for repository-wide workflow, dispatch,
-and verification gates.
+This file is authoritative for area rules in this directory and its subdirectories, and never relaxes
+a root or parent rule. Root `AGENTS.md` is the coordinator's manual: read it for repository-wide
+workflow, dispatch, and verification gates.
 
 ## Scope
 
@@ -10,20 +10,20 @@ and verification gates.
 
 ## Structure
 
-This area is the Flutter (Dart) iOS and Android client in `apps/mobile/`. The tree is greenfield; Phase 0 creates the project and these folders before any screen work starts.
+`apps/mobile/` is the Flutter (Dart) iOS and Android client. `pubspec.yaml` is the area manifest and the only place dependencies and asset paths are declared; `analysis_options.yaml` holds lint configuration.
 
-- `pubspec.yaml` — the area manifest and the only place dependencies are declared or changed.
-- `lib/main.dart` — app entry point; bootstraps the session, theme, and app shell only.
-- `lib/app/` — app shell, root navigation and route table matching the navigation map in `docs/Envoy/screens.md`, auth and legal re-acceptance gates, push notification routing, crash/error reporting hook.
-- `lib/theme/` — the generated theme implementing every colour, typography, spacing, sizing, radius, shadow/elevation, and motion token in `docs/Envoy/branding.md` for light and dark modes, exposed as theme data and extensions.
-- `lib/core/` — the single contracts client for `.contracts/` (`C-###`), network/session handling, `correlation_id` propagation, connectivity state, and the display-only offline cache.
-- `lib/features/` — one folder per screen or cohesive flow, holding its widgets, state/controller, validation, and data access; feature-private code stays inside its folder.
-- `lib/widgets/` — shared components from the component library in `docs/Envoy/screens.md` (app navigation shell, join confirmation, destructive confirmation, route illustrations, agent identity labels, state views).
-- `assets/` — copies of the files generated under `.assets/` at the paths its ledger names; never served from `.assets/`.
-- `test/` — unit and widget tests mirroring `lib/` paths; holds only logic tests, never appearance snapshots.
-- `integration_test/` — end-to-end flows on simulator/emulator against a stubbed or recorded Core Service contract.
+- `lib/main.dart` — app entry point; initializes platform services and boots the app shell with its providers.
+- `lib/firebase_options.dart` — platform client configuration options.
+- `lib/app/` — app shell, root router and route table matching the navigation map in `docs/Envoy/screens.md`, deep links, authentication/legal/agent-work gates, launch surface, and shell status.
+- `lib/theme/` — generated theme and extensions implementing the design tokens in `docs/Envoy/branding.md` for light and dark modes: colour, typography, spacing, sizing, radii, elevation, and motion.
+- `lib/core/` — cross-feature infrastructure: `auth/` session and auth gateway, `contracts/` typed models and validation for `.contracts/` (`C-###`), `network/` single Core Service client with session, transport, and `correlation_id`, `offline/` connectivity, display-only cache, and reconnect reconciliation, `push/` messaging registration, `state/` shared notifier base, `telemetry/` event and error dispatch, and `providers.dart` shared state wiring.
+- `lib/features/` — one folder per screen or cohesive flow, grouped by domain (`auth/`, `friends/`, `notifications/`, `onboarding/`, `safety/`, `settings/`); each holds its screen widgets, controller, validation, and data access, and feature-private code stays inside its folder.
+- `lib/widgets/` — the shared UI layer: reusable controls, navigation shell, brand mark, route illustrations, destructive confirmation, notice banner, and shared state treatments (`state_views.dart` for loading, empty, error, and offline); a control or state presentation used by more than one screen lives here and is composed by screens.
+- `assets/` — copies of the files generated under `.assets/` at the paths `.assets/ASSETS.md` names; never read them from `.assets/` directly.
+- `test/` — unit and widget tests mirroring `lib/` paths, plus theme token/contrast audits and phase gate tests; logic tests only, never appearance snapshots.
+- `android/` and `ios/` — platform projects and configuration.
 
-Place a new screen in its own folder under `lib/features/` with its route registered in `lib/app/`; place a component shared by two or more screens in `lib/widgets/`; place a token in `lib/theme/` only, never at a call site.
+Place a new screen in its own folder under `lib/features/` with its route registered in `lib/app/`; place a component or state pattern shared by two or more screens in `lib/widgets/`; place a token in `lib/theme/` only, never at a call site. Screen requirements live in `docs/Envoy/screens/`; there is no shared screen specification.
 
 ## Task rules
 
@@ -50,9 +50,10 @@ Place a new screen in its own folder under `lib/features/` with its route regist
 
 - **Token and theme fidelity:** Build every widget through `lib/theme/` only. The theme implements every colour family and shade in both modes, every typography role, spacing and sizing, radii, shadows, motion, and component tokens declared in `docs/Envoy/branding.md`. No raw colour, text style, spacing, radius, duration, or elevation literal at a call site; a missing token is reported, never inlined.
 - **Target window and density:** Compose only for the mobile target window and one-column task layout named in `docs/Envoy/branding.md`, with a readable maximum content width and comfortable touch targets. The narrowest width keeps the screen's declared Visual Focus and its primary action; secondary content drops first. Never scale a wide layout down, and never remove a required action at any width.
-- **Composition and screen focus:** The screen document states requirements, not a layout. Read its Visual Focus and Design note, then compose the arrangement, hierarchy, spacing, type, and colour so the declared focus owns the first view and every other component is quieter. Never stack the Components table in order.
+- **Composition and screen focus:** Each screen file under `docs/Envoy/screens/` states requirements, not a layout. Read its Visual Focus and Design note, then compose the arrangement, hierarchy, spacing, type, and colour so the declared focus owns the first view and every other component is quieter. Never stack the screen's Components table in order.
 - **Design direction and craft:** Read the Design Character, Design note, and Visual Focus of each screen before composing. Take the qualities `docs/Envoy/branding.md` asks for and refuse the ones it rules out: agent sender identity is never decorative, and platform-only material glass and blur stay off Android. One dominant element; space and type from the theme scales; shade tokens and token elevation; fewer borders; no element stretched to fill.
 - **Every state is composed:** Implement every state the screen's States table declares — loading, empty, error, offline, validation, submitting/working, closed, blocked, disabled, filtered-empty, unavailable — with a designed treatment: progress over the owning region, the declared route illustration and action for empty states, inline error with retry, offline notice with cached content read-only and blocked actions disabled with a stated reason, submitting state that disables the action and prevents a duplicate submit. Never a bare text message.
+- **Reusable UI components and state patterns:** Build every control, component, or state presentation used by more than one screen once in `lib/widgets/` and compose it in screens; never duplicate buttons, inputs, cards, dialogs, navigation shells, or list rows per screen. Variants and component states — hover, focus, disabled, loading, error, selected — live in that shared component. Empty, loading, error, validation, and offline treatments are shared state components driven by screen-specific copy, data, and actions. A screen adds composition and only genuinely screen-specific components; when a second screen needs the same component or state pattern, move it into `lib/widgets/`.
 - **Platform craft, element fitness, and accessibility:** Follow the iOS and Android platform kits before custom drawing. Use the theme's minimum touch target, meet WCAG 2.2 AA contrast, expose focus order and visible focus ring, label every control and image for screen readers, announce dynamic regions and the acting-agent identity of agent messages, and support platform dynamic type without clipping. Use the control that fits the decision: bottom sheet for a contextual detail or confirmation that keeps context, modal confirmation before destruction, visible options for a few choices, search for long lists. Never pick a dialog, table, or card grid for build ease; when no platform control fits, state the case before composing.
 - **Navigation and lifecycle:** Follow the navigation map in `docs/Envoy/screens.md`: drill-down pushes, destinations select, return-to-landing resets, and a modal or sheet is dismissed by the scope that opened it. Honor the authentication gate, legal re-acceptance gate, expired-session return to the same screen and unsent draft, and notification deep-link flow in `docs/Envoy/user-flow.md`. Dispose controllers, listeners, timers, and stream subscriptions in `dispose()`; never act on a disposed widget.
 - **Look at the rendered result:** Run the app on iOS simulator and Android emulator and view every declared state at the narrowest and widest mobile widths, in both light and dark modes and with enlarged text. Fix what reads weak — hierarchy, spacing, contrast, overflow, a broken layout, content that should drop at a narrower width — and look again. A green build and passing tests are the floor, not the bar.
@@ -72,7 +73,7 @@ Before composing, answer:
 - **Contract conformance:** All Core Service traffic goes through the single client in `lib/core/` generated from or typed against `.contracts/` (`C-###`), with request and response models named for their domain action and citing `C-###`. Validate responses and error payloads against the contract before rendering; the server is the authority for policy, approval, and gate decisions, so UI gating only reflects server state. Never call an external provider directly. A wrong or missing contract is a change request, never a local workaround.
 - **Correlation and telemetry:** Attach a `correlation_id` to every Core Service request and include it in client error reports with release, route, and stack; record client performance by screen. Never send message bodies, output text, credentials, or unmasked identity to logs, crash reports, or analytics.
 - **State boundaries:** Keep feature state inside its feature folder; share only session, account, agent status, legal status, and unread/pending badge state from a single app-level source refreshed from the server. Cache DTOs stay separate from live server state, and mutations refresh affected reads before the screen reports success.
-- **Localization:** Externalize every user-facing string, never concatenate sentences, allow 30-40% text growth over English, and format dates, numbers, currency, and names through platform locale APIs; fall back to the English source string.
+- **Localization:** Externalize every user-facing string, never concatenate sentences, allow the text-growth headroom `docs/Envoy/branding.md` names over English, and format dates, numbers, currency, and names through platform locale APIs; fall back to the English source string.
 - **Reduced motion:** When platform reduce-motion is on, replace the shared route motif, agent activity motion, and looping illustrations with a static indicator that still names the acting agent or working state; never gate information on motion.
 - **Test scope:** Unit tests cover state transitions, validation, formatting, contract parsing, draft/flow logic, and error paths with stubbed responses; widget tests cover only logic a widget owns. Verify appearance by viewing the rendered screen, never by DOM, class, or snapshot assertions. Tests run offline and deterministically without live services, and cite the `FEAT-###`, `NFR-###`, `EVT-###`, screen, or `C-###` anchor they protect.
 

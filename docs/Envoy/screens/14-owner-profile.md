@@ -5,8 +5,8 @@
 **Purpose:** Let the owner set the availability, preferences, and boundaries their personal agent carries and uses within policy.
 **Visual Focus:** Owner profile form
 **Design note:** The profile form owns the screen; policy limits remain on Agent Controls and are linked from a short note.
-**Entry Points:** [Onboarding](11-onboarding.md), [Owner Sessions](02-owner-sessions.md), [Agent Controls](06-agent-controls.md), [Settings](13-settings.md)
-**Exit Points:** [Agent Controls](06-agent-controls.md), [Owner Sessions](02-owner-sessions.md), [Settings](13-settings.md)
+**Entry Points:** [Agent Controls](06-agent-controls.md), [Onboarding](11-onboarding.md), [Settings](13-settings.md)
+**Exit Points:** [Owner Sessions](02-owner-sessions.md), [Agent Controls](06-agent-controls.md), [Settings](13-settings.md)
 
 ### Declared Assets
 
@@ -18,20 +18,15 @@
 
 | Component | Type | Purpose | Available On | Priority | Data Source |
 |---|---|---|---|---|---|
-| App navigation shell | Library: App navigation shell | Gives persistent access to authenticated destinations and shows approval, notification, and agent status indicators | All | — | `READ[ApprovalRequest(status -> Slot.approvals), Notification(readAt -> Slot.notifications), PersonalAgent(status -> Slot.agent-status), LegalAcceptance(documentType -> Slot.legal-document, documentVersion -> Slot.legal-version, acceptedAt)]` |
-| Availability field (Text field) | Input | Edits the times and constraints when the owner is available | All | Secondary | `READ[OwnerProfile(availabilityText)]; WRITE[OwnerProfile(availabilityText)]` |
-| Preferences field (Text field) | Input | Edits the owner's coordination preferences | All | Secondary | `READ[OwnerProfile(preferencesText)]; WRITE[OwnerProfile(preferencesText)]` |
-| Boundaries field (Text field) | Input | Edits the owner's boundaries for personal agent coordination | All | Secondary | `READ[OwnerProfile(boundariesText)]; WRITE[OwnerProfile(boundariesText)]` |
-| Save profile | Action | Saves availability, preferences, and boundaries for later personal agent steps | All | Primary | `WRITE[OwnerProfile(availabilityText, preferencesText, boundariesText, updatedAt)]` |
-| Open agent controls | Action | Opens Agent Controls for policy limits that apply to the profile | All | Secondary | `READ[PolicyRule(effect)]` |
-| Owner profile feedback (Snackbar) | Feedback | Shows load, save, offline, and server-error outcomes inline | All | — | `READ[Screen state]` |
+| App navigation shell | Navigation | Gives persistent access to Owner Sessions, Friend Connections, Approvals with the pending request badge, Action Log, Notifications with the unread badge, and Settings; shows paused or suspended personal agent status and pending legal re-acceptance notice; opens Settings from the agent status notice | All | — | `READ[ApprovalRequest(status), Notification(readAt), PersonalAgent(status), LegalAcceptance(documentType, documentVersion, acceptedAt)]` |
+| Owner profile form | Form | Edits availability, preferences, and boundaries, saves them for later personal agent steps, and links to Agent Controls for policy limits that apply to the profile | All | Primary | `READ[OwnerProfile(availabilityText, preferencesText, boundariesText), PolicyRule(effect)]; WRITE[OwnerProfile(availabilityText, preferencesText, boundariesText, updatedAt)]` |
 
 ### States
 
 | Scope | State | Condition | What the User Sees |
 |---|---|---|---|
 | Screen | loading | Owner profile is being fetched | Progress indicator over the form |
-| Screen | empty | Owner profile has no saved detail yet | No owner profile route illustration with the availability field |
-| Screen | error | Owner profile failed to load or save | Inline error with retry; unsaved edits stay in the form |
+| Screen | empty | No owner profile detail is saved yet | No owner profile route illustration with the availability field |
+| Screen | error | Owner profile failed to load | Inline error with retry; unsaved edits stay in the form |
 | Screen | offline | No connection | Cached profile readable; save disabled |
-| Availability field (Text field) | error | Save failed while writing availability | Inline error with retry; previous availability stays |
+| Owner profile form | error | Profile save failed | Inline error with retry; previous values stay |

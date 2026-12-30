@@ -23,10 +23,10 @@ The specification is modified only in these situations:
 **Mandatory subagent isolation:** Spec modifications must **never** run inside an active coding or
 debugging session. Mixing compiler logs, code diffs, and stack traces into specification writing
 contaminates the product requirements. The coordinator dispatches a dedicated, isolated subagent
-targeting `docs` with a clean context window. That subagent loads `docs/AGENTS.md`, aligns with the
-user, updates the specification under `docs/Envoy/`, and commits the changes. The implementation
-session resumes only after the specification is committed, reading the updated documents as its
-single source of truth.
+targeting `docs` with a clean context window. That subagent loads the `AGENTS.md` chain from
+`docs/AGENTS.md` up to and including the root `AGENTS.md`, aligns with the user, updates the
+specification under `docs/Envoy/`, and commits the changes. The implementation session resumes only
+after the specification is committed, reading the updated documents as its single source of truth.
 
 ## Specification Map
 
@@ -43,11 +43,11 @@ single source of truth.
 | users | docs/Envoy/user-personas.md | owner personas, stakeholder personas, anti-personas |
 | design | docs/Envoy/branding.md | brand identity, design character, design system tokens, accessibility, asset style guide |
 | assets | docs/Envoy/branding.md | brand mark and logo system, iconography, illustration, and motion direction |
-| assets | docs/Envoy/screens.md | shared screen assets and component library |
+| assets | docs/Envoy/screens.md | shared screen assets |
 | behavior | docs/Envoy/features.md | prioritized capabilities and rules |
 | behavior | docs/Envoy/features/ | per-feature rules and acceptance criteria (FEAT-001 to FEAT-014) |
 | flow | docs/Envoy/user-flow.md | canonical user journeys, states, overlays, and screen names |
-| screens | docs/Envoy/screens.md | screen inventory, routes, navigation map, shared components |
+| screens | docs/Envoy/screens.md | screen inventory, routes, navigation map, shared assets |
 | screens | docs/Envoy/screens/ | per-screen components and states (screens 01 to 17) |
 | roadmap | docs/Envoy/roadmap.md | delivery phases, outcomes, build order |
 | architecture | docs/Envoy/architecture.md | components, data stores, integrations, deployment topology, cross-cutting concerns |
@@ -70,7 +70,7 @@ single source of truth.
 | Why a choice | `.decisions/` | `ls .decisions/`, `git log -- .decisions/` |
 | Interfaces | `.contracts/` | the `C-###` file and its index row |
 | Asset paths | `.assets/ASSETS.md` | the family section and its slot table |
-| Area rules | nearest `AGENTS.md` | `git ls-files '*AGENTS.md'` |
+| Area rules | `AGENTS.md` chain from `Own` to root | `git ls-files '*AGENTS.md'` |
 | Done | this file | Definition of Done and Verification |
 
 State that changes per task or phase lives in GitHub. Decisions that outlive a task live in this
@@ -95,7 +95,8 @@ repository. Never copy live state into a file.
 | Compute hosting | Current binding GCP Cloud Run free tier (Core Service) + free e2-micro VM (worker) | ADR-003 |
 | Secrets | Google Secret Manager free tier in production; environment configuration from `.env` locally and CI variables | ADR-003 |
 
-Changing a stack choice is a decision: record it in `.decisions/` and update this table.
+Changing a stack choice or service provider is a decision: record it in `.decisions/` and update this
+table.
 
 ## Repository structure
 
@@ -116,9 +117,11 @@ Makefile           Shortcut targets for the commands below
 ## Area rules
 
 To solve each task, the agent MUST load its nearest chain of `AGENTS.md` files — starting at the
-nearest `AGENTS.md` at or above the issue's `Own` paths, then each parent `AGENTS.md` up to and
-including the root `AGENTS.md`. Load the chain nearest-first and do not skip any file in it. List
-them with `git ls-files '*AGENTS.md'` or `find . -name AGENTS.md`.
+nearest `AGENTS.md` at or above each of the issue's `Own` paths, then each parent `AGENTS.md` up to
+and including the root `AGENTS.md`. Load the chain nearest-first and do not skip any file in it. When
+an issue owns paths in several directories, load the union of their chains with shared ancestors and
+root loaded once. A closer file specializes its directory and never relaxes a rule in a parent or
+root `AGENTS.md`. List them with `git ls-files '*AGENTS.md'` or `find . -name AGENTS.md`.
 
 ## Work classes
 
@@ -149,7 +152,7 @@ Every task is exactly one class:
    - The theme and design tokens generated from `branding.md`: every colour family and shade in both modes, the type scale per device class, spacing and sizing, radii, shadows, and component tokens; a token audit proves no screen inlines a value;
    - Base telemetry client and event dispatcher for the `EVT-###` taxonomy in `analytics.md`;
    - Operational and data baseline: health check endpoint (`/healthz` or equivalent), structured logging, and PostgreSQL connection and Drizzle migration harness;
-   - Foundational assets: generate on disk any pending core brand assets (brand mark, icon set) defined in `.assets/ASSETS.md`;
+   - Foundational assets: acquire or produce on disk any pending core brand assets (brand mark, icon set) defined in `.assets/ASSETS.md` by each family's recorded origin;
    Roadmap feature phases (Phase 1..N) are strictly blocked by Phase 0.
 4. **Confirm frozen contracts.** Verify that every `.contracts/` file a task cites is `frozen` before
    feature tasks dispatch. Any interface modification requires an approved `change-request` issue.
@@ -198,8 +201,10 @@ can stop it at any point.
   Never restate the issue description, acceptance criteria, or boundaries in the dispatch prompt. The
   subagent runs `gh issue view <number>` to read the task contract (`Class`, `Own`, `Depends on`,
   `Contract`, `Specification`, `Criteria`).
-- **Task execution.** A worker focuses on its assigned issue, reads the nearest `AGENTS.md` at or above its
-  `Own` paths and the documents it names, stays within its owned paths, and reports back upon completion.
+- **Task execution.** A worker focuses on its assigned issue, loads its full `AGENTS.md` chain
+  nearest-first from the nearest file at or above its `Own` paths up to and including root without
+  skipping a file, reads the documents that chain names, stays within its owned paths, and reports back
+  upon completion.
 - **Tasks are leaves.** Only a phase issue has sub-issues. Never nest a task under a task.
 - **A phase issue is never dispatched.** It groups its tasks and parents the gate.
 - **The coordinating session works too.** When the user keeps the work here, do it under the same
@@ -242,7 +247,7 @@ Follow this triage protocol:
 Every task is an issue from `.github/ISSUE_TEMPLATE/task.md`, parented to its phase issue, with:
 
 - `Class` — implement, fix, refactor, verify, spec, asset, or chore.
-- `Own` — the paths the task may write; everything outside `Own` is read-only. The nearest `AGENTS.md` at or above `Own` governs the work.
+- `Own` — the paths the task may write; everything outside `Own` is read-only. The `AGENTS.md` chain from `Own` up to and including root governs the work.
 - `Depends on` — the issue numbers that must close first, or `none`. The issue's blocked-by links
   mirror this line; when they disagree, the issue body is the record and the coordinator fixes the
   links.
@@ -272,11 +277,13 @@ updates both sides. Never deviate silently.
 
 ## Assets
 
-`.assets/ASSETS.md` is the ledger: one section per asset family. The section carries the prompt block —
-source, prompt, and variants — followed by the family's slot table (`Slot | File | Status`).
-`.assets/AGENTS.md` is the asset area's manual and names the prompt skill. The user is the sole
-authority on what exists and where; agents read the ledger and never invent a missing asset. Asset work
-writes only the asset paths its issue owns.
+`.assets/ASSETS.md` is the ledger: one section per asset family. The section records its specification
+source, its origin (`existing`, `online`, `image-model`, or `local-deterministic`), license and
+attribution when external, the prompt and variants when generated or drawn, and its slot table
+(`Slot | File | Status`). `.assets/AGENTS.md` is the asset area's manual, names the prompt skill, and
+defines how each origin is produced. The user chooses each family's origin and is the sole authority on
+what exists and where; agents read the ledger, never invent a missing asset, and never switch an
+origin. Asset work writes only the asset paths its issue owns.
 
 ## Definition of Done
 
@@ -290,8 +297,7 @@ A task is done when:
   at each declared target, including the narrowest; the screen's declared focus owns the first view,
   and the narrowest target carries only its declared content;
 - no placeholder, stub, or `TODO` remains;
-- the build and boot still work;
-- user-facing copy reads as human-written.
+- the build and boot still work.
 
 A phase is done when its gate task passes and the phase issue closes.
 
@@ -300,8 +306,8 @@ A phase is done when its gate task passes and the phase issue closes.
 A phase is verified after all its tasks are done.
 
 Inputs: the phase's tasks, `.contracts/`, the acceptance criteria those issues name, the parent phase's
-Specification Slice, the quality bar in `docs/Envoy/nfr.md`, the nearest `AGENTS.md` for each area the
-phase touched, and the commands in this file.
+Specification Slice, the quality bar in `docs/Envoy/nfr.md`, the `AGENTS.md` chain for each area the
+phase touched up to and including root, and the commands in this file.
 
 1. Build the deliverable the way it ships and boot it. A green suite is not proof it runs; the build
    and the boot are. On failure, report the log.
@@ -325,11 +331,7 @@ criteria, not taste.
 
 ## Git and GitHub
 
-- `main` is protected. Work on a short-lived branch and open a PR.
-- Branch naming: `<class>/<issue-number>-<slug>` where `<class>` matches the task class (`implement`, `fix`, `refactor`, `verify`, `spec`, `asset`, `chore`), `<issue-number>` is the GitHub issue number without `#`, and `<slug>` is a short kebab-case description or spec anchor (e.g. `implement/12-feat-001-auth`, `fix/45-session-ttl`, `verify/60-phase-0-gate`).
-- Conventional Commits. Commits link the spec and the issue: cite the anchor the map defines (for
-  example `FEAT-###`), and `Fixes #<n>`.
-- Commit only the paths the issue owns. Never `git add -A`.
+- `main` is protected. Work on a short-lived branch, open a PR, and never push to the default branch.
 - A PR carries the issue number, the `C-###` it conforms to, and the checks run.
 - A phase issue closes only after its gate task passes.
 - Sub-issues and dependencies need GitHub CLI 2.94.0 or newer: `--parent`, `--add-sub-issue`, and `--blocked-by`.

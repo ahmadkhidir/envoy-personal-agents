@@ -1,39 +1,42 @@
 # services/core
 
-This file is authoritative for work in this directory and its subdirectories. Root
-`AGENTS.md` is the coordinator's manual: read it for repository-wide workflow, dispatch,
-and verification gates.
+This file is authoritative for area rules in this directory and its subdirectories, and never relaxes
+a root or parent rule. Root `AGENTS.md` is the coordinator's manual: read it for repository-wide
+workflow, dispatch, and verification gates.
 
 ## Scope
 
-This file covers `services/core/` and its subdirectories: the Core Service HTTP API, its in-process modules (Policy and Approval Engine, Retrieval and Session Search, Model Gateway, Tool and Integration Layer, Notification Delivery), and its queued pg-boss workers (Agent Orchestrator, connected-action steps, notification dispatch, evaluation runs). The issue's `Own` paths are binding; everything outside `Own` is read-only.
+This file covers `services/core/` and its subdirectories: the Hono HTTP API in `src/`, the in-process domain modules under `src/`, and the pg-boss worker entrypoint. The issue's `Own` paths are binding; everything outside `Own` is read-only.
 
 ## Structure
 
-The area is greenfield; Phase 0 creates the directory layout, the `services/core` workspace manifest, and the commands below. Keep this planned layout.
+Existing layout:
 
-- `src/server.ts` — Hono HTTP entrypoint: app assembly, middleware chain, route registration, error-to-contract mapping.
-- `src/worker.ts` — pg-boss worker entrypoint: queue registration, step handlers, graceful shutdown.
-- `src/config/` — environment and runtime configuration module; parses and validates required settings at boot and fails fast when a required value is absent. Never read `process.env` outside this module.
-- `src/accounts/` — registration, sign-in sessions, legal acceptance, account lifecycle, owner self-service.
-- `src/friends/` — mutual-friendship consent, friend groups, blocks.
-- `src/policy/` — owner controls and Policy and Approval Engine evaluation (deny, allow, approval-required).
-- `src/approvals/` — approval requests and recorded owner decisions.
-- `src/retrieval/` — Retrieval and Session Search: session-scoped context and current-session search.
-- `src/model-gateway/` — Model Gateway: pinned model calls, context and retry limits, versioned prompts and schemas, usage recording.
-- `src/integrations/` — Tool and Integration Layer: provider authorization-code exchange, connected email/calendar/purchase actions, payment-method references.
-- `src/notifications/` — Notification Delivery: in-app notification writes, push dispatch, device registrations.
-- `src/orchestrator/` — Agent Orchestrator: owner-session turns, friend-thread joining and negotiation steps, takeover pauses.
-- `src/safety/` — safety reports, blocks, consent withdrawal handling.
-- `src/action-log/` — append-only action log entries and audit records.
-- `src/memory/` — confirmed memory view, correction, deletion.
-- `src/privacy/` — privacy requests, export/erasure handling, device registration revocation.
-- `src/analytics/` — typed event emission for the analytics taxonomy and `correlation_id` propagation.
-- `src/contracts/` — derived request/response types and validators generated or compiled from the frozen `.contracts/` definitions. Never edit `.contracts/`; keep derived output here.
-- `src/db/` — Drizzle schema definitions and query modules; `src/db/migrations/` holds drizzle-kit SQL migrations. Every schema change ships with a migration.
-- Colocated `*.test.ts` files or `test/` — Vitest suites for the module they cover.
+- `src/server.ts` — Hono HTTP entrypoint: config validation, runtime assembly, provider wiring, graceful shutdown.
+- `src/worker.ts` — pg-boss worker entrypoint: database and queue startup, queue registration, graceful shutdown.
+- `src/app.ts` — `createApp` and `createCoreServices`: middleware chain, health route, router mounting, shared domain-service construction.
+- `src/config/` — Zod-validated environment and provider configuration; the only module that reads `process.env`; fails closed at boot.
+- `src/http/` — Hono request context, `HttpError` mapping, health check, structured redacting logger, correlation and request-logging middleware.
+- `src/contracts/` — shared transport contract schemas and types derived from frozen `.contracts/` (Error envelope, health response); never edit `.contracts/`.
+- `src/db/` — Drizzle PostgreSQL schema (`schema.ts`), pool/client helpers, migration runner and CLI, legal document seed loader.
+- `src/queue/` — pg-boss client construction and queue registration over the Core Service pool.
+- `src/delivery/` — provider-neutral Email Delivery and Push Notification interfaces with Resend and FCM adapters, HTTP helpers, and delivery errors.
+- `src/accounts/` — owner account module split into submodules: `auth/` (identity verification, sessions, sign-out, auth artifacts, auth analytics), `legal/` (legal acceptance), `onboarding/`, `provisioning/` (personal-agent provisioning), `self-service/` (account settings, email change, owner profile).
+- `src/friends/` — friendships, consent, friend groups, and blocks.
+- `src/notifications/` — in-app notifications, device registrations, and push dispatch.
+- `src/privacy/` — privacy requests, export builder, and retention handling.
+- `src/safety/` — safety reports and blocks.
+- `src/audit/` — append-only action log and tamper-evident audit record stores.
+- `src/analytics/` — typed event taxonomy, content-exclusion validation, and dispatcher; colocated tests and `vitest.config.mjs`.
+- `drizzle/` — drizzle-kit SQL migrations, metadata snapshots, and legal document seed sources under `drizzle/legal/`; configured by `drizzle.config.ts`.
+- `test/` — Vitest suites grouped by area (`accounts/`, `app/`, `audit/`, `delivery/`, `friends/`, `notifications/`, `privacy/`, `safety/`, plus root boot, config, database, health, logging, correlation, and gate tests); configured by `vitest.config.ts`.
 
-The specification map in root `AGENTS.md` names the documents to read for behavior, data, interfaces, NFRs, analytics, and screens; this file governs how code consumes them.
+Placement conventions:
+
+- Add a new domain as `src/<domain>/` containing `<domain>-router.ts`, `<domain>-service.ts`, `contracts.ts` (Zod request/response validators), `projections.ts`, `types.ts`, `analytics.ts` when the module emits events, and an `index.ts` barrel. Register the service in `createCoreServices` and mount the router in `mountPhase1Routers` inside `src/app.ts`.
+- Shared infrastructure belongs only in the existing cross-cutting folders (`src/http/`, `src/contracts/`, `src/config/`, `src/db/`, `src/delivery/`, `src/queue/`, `src/audit/`, `src/analytics/`); do not duplicate it inside a domain module.
+- Put a module's database tables in `src/db/schema.ts` and generate migrations into `drizzle/`; never create a second schema file or edit migration snapshots by hand.
+- Put behavior tests in `test/<domain>/<behavior>.test.ts`; analytics tests stay colocated as `src/analytics/*.test.mts`. Use `.js` extensions on relative ESM imports.
 
 ## Task rules
 
@@ -58,25 +61,32 @@ The specification map in root `AGENTS.md` names the documents to read for behavi
 
 ## Discipline
 
-- **Contract conformance:** Implement the frozen `.contracts/` `C-###` definitions exactly — request and response shapes, headers, status codes, and error payloads. Export each schema and type under a domain-meaningful name (for example `CreateFriendshipInvitationRequest`) with the `C-###` anchor in its docstring; never name a code symbol after a `C-###` ID. Derive validators from `src/contracts/` only; never hand-copy or edit `.contracts/`. A missing or conflicting contract is a change request, not a local deviation.
-- **Boundary and owner enforcement:** Validate every HTTP body, query, path parameter, and external provider payload at the entry point before domain logic runs; reject unknown fields and unvalidated enum values. Resolve the authenticated owner from the session, scope every read, write, and secret fetch to that owner's `accountId`, and return not-found for another owner's record IDs. Enforce authorization, policy, approval, spend-limit, and admin/support MFA gates server-side in the Policy and Approval Engine and route middleware; a client-supplied permission flag or approval flag is never trusted.
-- **Policy and approval gates:** The Policy and Approval Engine is deny-by-default: a missing permission rule for an action category and relationship denies the action, and the narrower scope wins a rule conflict. High-risk actions, purchases above the owner's spend limit, and contracts return approval-required; a personal agent can never widen its own policy, approval, spend, or data-sharing permission. Record the owner's approval for the exact presented action in the database before any connected action executes; one approval covers only that action, and a pending request never resolves to approval by timeout. Re-check policy and approval at execution time, not only at proposal time.
-- **Session isolation and retrieval scope:** Retrieval and Session Search returns only the current `OwnerSession` messages plus the owner's confirmed memory, profile, policy, and response design; no message from another `OwnerSession` or any other owner crosses the boundary. Friend-thread context includes only messages created after a participant's `confirmedAt`, excludes deleted or left participants' content, and never widens access to unconfirmed details. Save memory only after explicit owner confirmation; an unconfirmed proposed detail is never persisted or carried into later sessions.
-- **Secret and privacy hygiene:** Never place provider tokens, payment-method references, push tokens, signing secrets, passwords, credential values, or unmasked personal data in logs, monitoring payloads, analytics events, error responses, or mobile-facing responses. Read Secrets Store values only inside the owning owner's action execution path, never cache them beyond that action, and delete or revoke them on disconnect, sign-out, or account deletion. Reference records by stable IDs; log message content, memory text, report text, email, and name never enters a log line or analytics payload.
-- **Transactional and queued state safety:** Wrap multi-record writes (approval decision plus action state, invitation plus notification, account provisioning plus personal agent) in one database transaction and guard state transitions with a conditional update or row lock so concurrent requests cannot double-apply. Every queued pg-boss job carries a stable idempotency key or step ID; a duplicate delivery produces exactly one domain effect. Bound retries with backoff for retryable steps, persist step outcome before acknowledging the job, and never automatically retry a purchase whose outcome is unknown — mark it unknown and surface the manual path. Handle rejections explicitly; no unhandled rejection leaves a job or request half-written.
-- **Model Gateway discipline:** Pin the provider, model, version, temperature, top_p, and seed in configuration consumed by the Model Gateway; no route, worker, or module calls the provider directly or substitutes an unpinned model for production traffic. Keep system instructions, prompts, and structured output schemas as versioned code artifacts, not handler strings. Handle provider timeouts, rate limits, refusals, and malformed output deterministically before returning to callers, and return the feature fallback from the feature document the spec map names. Record a `ModelUsageRecord` per model step and emit the model-step analytics event with its `correlation_id`; unit tests mock or record provider responses and make zero live network calls. Evaluation Harness code and golden cases stay separate from generation paths and read-only to them.
-- **Notification and analytics guarantees:** Commit the in-app `Notification` record for a triggering event before any push attempt; deduplicate by source event so a repeated event yields one notification; a failed or denied push leaves the in-app record intact. A notification references stable source record IDs and never carries message bodies, and a revoked `DeviceRegistration` receives no further push. Emit analytics events with schema-valid payloads matching the analytics taxonomy and its content-exclusion rule, never blocking or rolling back a domain write when event emission fails. Action log entries are append-only, and audit records are tamper-evident and emitted for agent actions, approvals, purchases, exports, and admin/support access; carry `correlation_id` through requests, queued steps, provider calls, and structured logs.
+- **Contract conformance and error envelope:** Implement the frozen `.contracts/` `C-###` definitions exactly — request and response shapes, headers, status codes, and error payloads. Export each schema and type under a domain-meaningful name with its `C-###` anchor in the docstring; never name a code symbol after a `C-###` ID. Keep shared transport validators in `src/contracts/` and validate every response and error through them; never hand-copy or edit `.contracts/`.
+- **Configuration and adapter boundaries:** Read `process.env` only in `src/config/`. Validate configuration with Zod at boot and fail closed with variable names only — never configured values or credentials. Validate provider config at adapter construction too. Route all external provider calls through `src/delivery/` interfaces; domain modules and routes import those interfaces, never provider SDKs directly.
+- **Boundary validation and owner scope:** Validate every HTTP body, query, path parameter, and external provider payload at the route or adapter entry point with strict Zod schemas before domain logic runs; reject unknown fields and unvalidated enum values. Resolve the authenticated owner from the session, scope every read, write, and secret fetch to that owner's `accountId`, and return not-found for another owner's record IDs. Enforce authorization, policy, approval, spend-limit, and admin/support MFA gates server-side in route middleware and the Policy and Approval Engine; never trust a client-supplied permission or approval flag.
+- **Policy and approval enforcement:** Apply the Policy and Approval Engine decision rules from the feature and schema documents the specification map names: deny-by-default when no rule permits an action, narrower-scope precedence on conflict, approval-required for gated actions, and execution-time re-evaluation before a connected action runs. Persist the owner's approval for the exact presented action before execution; one approval authorizes only that presented action, and a pending request never resolves to approved by timeout. A personal agent can never widen its own policy, approval, spend, or data-sharing permissions.
+- **Session isolation and memory confirmation:** Retrieval and Session Search reads only the current `OwnerSession` plus the owner's confirmed memory, profile, policy, and response design; no message from another `OwnerSession` or another owner crosses that boundary. Friend-thread context includes only content created after a participant's confirmed participation and excludes removed participants. Persist memory only after explicit owner confirmation; an unconfirmed proposed detail is never stored or carried into later sessions.
+- **Secret and privacy hygiene:** Never write provider tokens, payment-method references, push tokens, signing secrets, passwords, credential values, or unmasked personal data to logs, monitoring payloads, analytics events, error responses, or client responses. Use the `Logger` redaction path; reference records by stable IDs, and never log message content, memory text, report text, email, or name. Read Secrets Store values only inside the owning owner's action execution path, never cache them beyond that action, and revoke them on disconnect, sign-out, or account deletion. Keep short-lived auth artifacts (MFA challenges, email-change codes, session token material, failed-attempt throttles) in private stores outside product tables and product exports.
+- **Transactional and queued state safety:** Wrap multi-record writes in one Drizzle transaction and guard state transitions with a conditional update or row lock so concurrent requests cannot double-apply. Every pg-boss job carries a stable idempotency key or step ID so duplicate delivery produces exactly one domain effect. Bound retries with backoff for retryable steps, persist the step outcome before acknowledging the job, and never automatically retry a purchase whose outcome is unknown — record it as unknown and expose the manual path. Handle rejections explicitly; no unhandled rejection leaves a row, request, or job half-written. Shut down both entrypoints through their drain-and-close handles.
+- **Database migrations:** Change the Drizzle schema only in `src/db/schema.ts`, generate migrations with `db:generate` into `drizzle/`, validate them with `db:check`, and apply them through the migration runner. Every schema change ships with its migration and snapshot in the same task.
+- **Model gateway discipline:** No route, worker, or domain module calls a model provider directly; all model access goes through the Model Gateway consuming pinned provider, model, version, temperature, top_p, and seed configuration. Keep prompts, system instructions, and structured-output schemas as versioned code artifacts. Handle provider timeouts, rate limits, refusals, and malformed output deterministically before returning to callers, returning the feature fallback the specification names. Record a `ModelUsageRecord` per model step and emit its event with `correlation_id`. Unit tests mock or record provider responses with zero live network calls; evaluation code and golden cases stay separate from generation paths and read-only to them.
+- **Notification and analytics guarantees:** Commit the in-app `Notification` record before any push attempt, deduplicate by source event so a repeated event yields one notification, and keep the in-app record when push fails or is denied. Notifications reference stable source IDs, never message bodies, and a revoked `DeviceRegistration` receives no further push. Emit analytics only through `src/analytics/` with schema-valid payloads and `correlation_id`; analytics validation failures are rejected before dispatch and sink failures return `delivered: false`, never blocking or rolling back a domain write. Audit via `src/audit/` is append-only and tamper-evident, and `correlation_id` propagates through requests, queued steps, provider calls, and structured logs.
 
 ## Checks
 
-Run from the repository root (Phase 0 wires and verifies these workspace scripts):
+Copy `.env.example` to `.env`; `npm test -w services/core` requires PostgreSQL 16 running (`npm run db:up`). Run from the repository root:
 
 ```bash
 npm install
+npm run db:up
+npm run db:migrate -w services/core
 npm run build -w services/core
 npm run lint -w services/core
 npm test -w services/core
+npm run db:generate -w services/core
+npm run db:check -w services/core
 npm run dev -w services/core
+npm run worker -w services/core
 ```
 
 ## Definition of Done

@@ -65,6 +65,189 @@ abstract final class EnvoyTheme {
         color: colors.lagoon100,
         size: sizing.iconMd,
       ),
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: colors.lagoon700,
+        selectionColor: colors.lagoon300,
+        selectionHandleColor: colors.lagoon700,
+      ),
+      appBarTheme: AppBarThemeData(
+        backgroundColor: colors.surface,
+        surfaceTintColor: colors.surface,
+        foregroundColor: colors.textPrimary,
+        titleTextStyle: typography.heading.copyWith(color: colors.textPrimary),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: colors.lagoon700,
+          foregroundColor: colors.lagoon100,
+          disabledBackgroundColor: colors.neutral300,
+          disabledForegroundColor: colors.neutral500,
+          minimumSize: Size(sizing.controlTouchMin, sizing.controlPrimary),
+          padding: EdgeInsets.symmetric(horizontal: spacing.space5),
+          textStyle: typography.label,
+          shape: RoundedRectangleBorder(borderRadius: radii.md),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: ButtonStyle(
+          foregroundColor: WidgetStateProperty.resolveWith<Color?>(
+            (Set<WidgetState> states) => states.contains(WidgetState.disabled)
+                ? colors.neutral500
+                : colors.lagoon700,
+          ),
+          overlayColor: WidgetStateProperty.resolveWith<Color?>((
+            Set<WidgetState> states,
+          ) {
+            if (states.contains(WidgetState.pressed)) {
+              return colors.lagoon300;
+            }
+            if (states.contains(WidgetState.focused)) {
+              return colors.lagoon300;
+            }
+            return null;
+          }),
+          side: WidgetStateProperty.resolveWith<BorderSide?>(
+            (Set<WidgetState> states) => BorderSide(
+              color: states.contains(WidgetState.disabled)
+                  ? colors.neutral300
+                  : colors.lagoon700,
+            ),
+          ),
+          minimumSize: WidgetStatePropertyAll<Size>(
+            Size(sizing.controlTouchMin, sizing.controlPrimary),
+          ),
+          padding: WidgetStatePropertyAll<EdgeInsetsGeometry>(
+            EdgeInsets.symmetric(horizontal: spacing.space5),
+          ),
+          textStyle: WidgetStatePropertyAll<TextStyle>(typography.label),
+          shape: WidgetStatePropertyAll<OutlinedBorder>(
+            RoundedRectangleBorder(borderRadius: radii.md),
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: colors.lagoon700,
+          disabledForegroundColor: colors.neutral500,
+          minimumSize: Size(sizing.controlTouchMin, sizing.controlTouchMin),
+          padding: EdgeInsets.symmetric(horizontal: spacing.space3),
+          textStyle: typography.label,
+          shape: RoundedRectangleBorder(borderRadius: radii.md),
+        ),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(
+          foregroundColor: colors.neutral700,
+          disabledForegroundColor: colors.neutral500,
+          iconSize: sizing.iconMd,
+          minimumSize: Size(sizing.controlTouchMin, sizing.controlTouchMin),
+          padding: EdgeInsets.all(spacing.space2),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationThemeData(
+        labelStyle: typography.label.copyWith(color: colors.textSecondary),
+        floatingLabelStyle: typography.label.copyWith(color: colors.lagoon700),
+        hintStyle: typography.body.copyWith(color: colors.neutral500),
+        helperStyle: typography.caption.copyWith(color: colors.textSecondary),
+        errorStyle: typography.caption.copyWith(color: colors.danger700),
+        counterStyle: typography.caption.copyWith(color: colors.textSecondary),
+        helperMaxLines: 2,
+        errorMaxLines: 3,
+        filled: true,
+        fillColor: colors.surface,
+        contentPadding: EdgeInsets.symmetric(
+          horizontal: spacing.space4,
+          vertical: spacing.space3,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: radii.sm,
+          borderSide: BorderSide(color: colors.border),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: radii.sm,
+          borderSide: BorderSide(color: colors.border),
+        ),
+        disabledBorder: OutlineInputBorder(
+          borderRadius: radii.sm,
+          borderSide: BorderSide(color: colors.neutral300),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: radii.sm,
+          borderSide: BorderSide(
+            color: colors.lagoon500,
+            width: sizing.focusRingWidth,
+          ),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: radii.sm,
+          borderSide: BorderSide(color: colors.danger700),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: radii.sm,
+          borderSide: BorderSide(
+            color: colors.danger700,
+            width: sizing.focusRingWidth,
+          ),
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: colors.neutral900,
+        contentTextStyle: typography.body.copyWith(color: colors.neutral100),
+        behavior: SnackBarBehavior.floating,
+        insetPadding: EdgeInsets.all(spacing.space4),
+        shape: RoundedRectangleBorder(borderRadius: radii.md),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: colors.surface,
+        surfaceTintColor: colors.surface,
+        shape: RoundedRectangleBorder(borderRadius: radii.lg),
+        insetPadding: EdgeInsets.all(spacing.space4),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: colors.surface,
+        modalBackgroundColor: colors.surface,
+        surfaceTintColor: colors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(radii.radiusLg),
+          ),
+        ),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: SegmentedButton.styleFrom(
+          foregroundColor: colors.textPrimary,
+          backgroundColor: colors.surface,
+          selectedForegroundColor: colors.lagoon900,
+          selectedBackgroundColor: colors.lagoon100,
+          disabledForegroundColor: colors.neutral500,
+          disabledBackgroundColor: colors.surface,
+          side: BorderSide(color: colors.border),
+          minimumSize: Size(sizing.controlTouchMin, sizing.controlTouchMin),
+          padding: EdgeInsets.symmetric(
+            horizontal: spacing.space3,
+            vertical: spacing.space2,
+          ),
+          textStyle: typography.label,
+          shape: RoundedRectangleBorder(borderRadius: radii.md),
+        ),
+      ),
+      checkboxTheme: CheckboxThemeData(
+        fillColor: WidgetStateProperty.resolveWith<Color?>(
+          (Set<WidgetState> states) =>
+              states.contains(WidgetState.selected) ? colors.lagoon700 : null,
+        ),
+        checkColor: WidgetStatePropertyAll<Color>(colors.lagoon100),
+        side: BorderSide(color: colors.border, width: sizing.focusRingWidth),
+      ),
+      dividerTheme: DividerThemeData(
+        color: colors.border,
+        thickness: sizing.focusRingWidth / 2,
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: colors.lagoon700,
+        linearTrackColor: colors.lagoon100,
+        circularTrackColor: colors.lagoon100,
+      ),
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: <TargetPlatform, PageTransitionsBuilder>{
           TargetPlatform.android: EnvoyPageTransitionsBuilder(),

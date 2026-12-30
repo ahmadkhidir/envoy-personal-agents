@@ -52,10 +52,10 @@ Event names follow `object_action` in snake_case, in past tense for a completed 
 
 | Funnel | Steps (event IDs) | Success event | Flow |
 |---|---|---|---|
-| Invitation to mutual consent | `EVT-002` -> `EVT-003` | `EVT-003` | [user-flow](user-flow.md) Flow 1 |
-| Proposal to joining | `EVT-006` -> `EVT-007` | `EVT-007` | [user-flow](user-flow.md) Flow 2, Flow 3 |
-| Negotiation to confirmed | `EVT-008` -> `EVT-009` | `EVT-009` | [user-flow](user-flow.md) Flow 3 |
-| Approval to connected action | `EVT-012` -> `EVT-013` | `EVT-013` with status executed | [user-flow](user-flow.md) Flow 4 |
+| Invitation to mutual consent | `EVT-002` -> `EVT-003` | `EVT-003` | [01-prepare-personal-agent](user-flow/01-prepare-personal-agent.md) |
+| Proposal to joining | `EVT-006` -> `EVT-007` | `EVT-007` | [02-direct-personal-agent](user-flow/02-direct-personal-agent.md), [03-coordinate-confirmed-friend-thread](user-flow/03-coordinate-confirmed-friend-thread.md) |
+| Negotiation to confirmed | `EVT-008` -> `EVT-009` | `EVT-009` | [03-coordinate-confirmed-friend-thread](user-flow/03-coordinate-confirmed-friend-thread.md) |
+| Approval to connected action | `EVT-012` -> `EVT-013` | `EVT-013` with status executed | [04-approve-and-inspect-connected-action](user-flow/04-approve-and-inspect-connected-action.md) |
 
 Conversion and drop-off are counted with these windows:
 

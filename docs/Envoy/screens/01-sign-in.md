@@ -18,34 +18,27 @@
 
 | Component | Type | Purpose | Available On | Priority | Data Source |
 |---|---|---|---|---|---|
-| Sign-in form (Card) | Container | Collects existing owner sign-in details and shows the First personal agent route illustration | All | Secondary | `WRITE[Account(email)]` |
-| Continue | Action | Authenticates the owner through the Authentication Service, exchanges the identity assertion with the Core Service, and opens their provisioned personal agent | All | Primary | `WRITE[Account(email)]` |
-| Create account link (Link) | Navigation | Opens Sign Up for a visitor with no account | All | Secondary | `Static` |
-| Forgot access action (Link) | Navigation | Opens Recover Access for an owner who cannot sign in | All | Tertiary | `Static` |
-| MFA challenge (Card) | Input | Collects the second-factor email code when the Core Service requires it | All | Secondary | `READ[Screen state]` |
-| Verify MFA | Action | Submits the second-factor code to the Core Service to finish authentication | All | Secondary | `READ[Screen state]` |
-| Legal re-acceptance notice (Card) | Display | Shows when an accepted legal document version is no longer current and must be read and accepted before continuing | All | Secondary | `READ[LegalAcceptance(documentType, documentVersion, acceptedAt), LegalDocument(documentType, version, title)]` |
-| View updated legal document | Action | Opens the updated legal document for reading before acceptance | All | Secondary | `READ[LegalDocument(documentType, version, title)]` |
-| Legal document (Modal) | Overlay | Shows the updated legal document title and full text and closes back to Sign In | All | Secondary | `READ[LegalDocument(title, bodyText)]` |
-| Accept updated legal document | Action | Records acceptance of the current legal document version and continues sign-in | All | Secondary | `WRITE[LegalAcceptance(accountId, documentType, documentVersion, acceptedAt)]` |
-| Reactivation notice (Card) | Display | Explains a deactivated account and offers reactivation after sign-in | All | Secondary | `READ[Account(status)]` |
-| Reactivate account | Action | Restores the deactivated account to active and opens Owner Sessions | All | Secondary | `WRITE[Account(status, updatedAt)]` |
-| Provisioning status | Display | Shows whether authentication and provisioning completed | All | — | `READ[PersonalAgent(status)]` |
-| Sign-in feedback (Snackbar) | Feedback | Shows authentication, MFA, recovery, legal, reactivation, provisioning, offline, and server-error outcomes inline | All | — | `READ[Screen state]` |
+| Sign-in form | Form | Collects existing owner sign-in details, shows the First personal agent route illustration, authenticates through the Authentication Service, handles the second-factor email code challenge when required, and shows inline retry and offline outcomes | All | Primary | `READ[Account(email, mfaEnabled, status)]; WRITE[Account(email)]; READ[Screen state]` |
+| Account access navigation | Navigation | Opens Sign Up for a visitor with no account and Recover Access for an owner who cannot sign in | All | Secondary | `Static` |
+| Legal re-acceptance | Content | Shows when an accepted legal document version is no longer current, offers reading the updated document and accepting the current version, and pauses sign-in until acceptance | All | Secondary | `READ[LegalAcceptance(documentType, documentVersion, acceptedAt), LegalDocument(documentType, version, title)]; WRITE[LegalAcceptance(accountId, documentType, documentVersion, acceptedAt)]` |
+| Legal document | Overlay | Shows the updated legal document title and full text when opened from Legal re-acceptance; blocks until closed or dismissed and closes back to Sign In | All | Secondary | `READ[LegalDocument(title, bodyText)]` |
+| Reactivation notice | Content | Explains a deactivated account after identity verification and offers reactivation, opening Owner Sessions when it succeeds | All | Secondary | `READ[Account(status)]; WRITE[Account(status, updatedAt)]` |
+| Provisioning status | Content | Shows whether authentication and personal agent provisioning completed | All | — | `READ[PersonalAgent(status)]` |
 
 ### States
 
 | Scope | State | Condition | What the User Sees |
 |---|---|---|---|
-| Screen | loading | Authentication, MFA, or provisioning is in progress | Disabled form with a progress indicator |
-| Screen | empty | No authenticated owner yet | First personal agent route illustration with the sign-in form |
-| Screen | error | Authentication, MFA, recovery, or provisioning failed | Inline error with retry; no duplicate personal agent is created |
+| Screen | loading | Sign-in request is in progress | Disabled form with a progress indicator |
+| Screen | error | Sign-in request failed | Inline error with retry and no duplicate personal agent is created |
 | Screen | offline | No connection | Sign-in and recovery actions disabled with an offline message |
 | Screen | reauth | A deep link or expired session requires sign-in | Sign-in form with a notice naming the destination that opens after authentication |
-| MFA challenge (Card) | error | The second-factor code is rejected | Inline error with retry inside the challenge |
-| Legal re-acceptance notice (Card) | pending | An accepted legal document version is no longer current | Notice naming the document, the View updated legal document action, and the Accept updated legal document action; sign-in does not continue until accepted |
-| Legal document (Modal) | error | The updated legal document text failed to load | Inline error with retry inside the modal; acceptance stays paused |
-| Accept updated legal document | error | Legal acceptance failed to save | Inline error with retry; sign-in stays paused |
-| Reactivation notice (Card) | deactivated | Identity assertion matches a deactivated account | Notice explaining the account is deactivated and the Reactivate account action |
-| Reactivate account | error | Reactivation failed | Inline error with retry; the account stays deactivated |
-| Sign-in feedback (Snackbar) | error | Recovery email cannot be sent | Inline error naming the recovery failure and retry |
+| Sign-in form | mfaError | The second-factor code is rejected | Inline error with retry inside the challenge |
+| Legal re-acceptance | empty | No accepted legal document version is out of date | Notice is not shown and sign-in continues normally |
+| Legal re-acceptance | pending | An accepted legal document version is no longer current | Notice naming the document with actions to view and accept it; sign-in does not continue until accepted |
+| Legal re-acceptance | error | Legal acceptance failed to save | Inline error with retry; sign-in stays paused |
+| Legal document | loading | The updated legal document text is being fetched | Progress indicator inside the overlay; acceptance stays paused |
+| Legal document | error | The updated legal document text failed to load | Inline error with retry inside the overlay; acceptance stays paused |
+| Legal document | offline | No connection when loading the updated legal document | Cached title appears when available and retry waits for reconnection; acceptance stays paused |
+| Reactivation notice | deactivated | Identity assertion matches a deactivated account | Notice explaining the account is deactivated with a reactivation action |
+| Reactivation notice | error | Reactivation failed | Inline error with retry; the account stays deactivated |

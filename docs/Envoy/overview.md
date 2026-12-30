@@ -1,7 +1,7 @@
 # Envoy
 
 **One-liner:** A social app where every person has a personal agent that talks to friends' personal agents and acts for its owner under rules the owner sets.
-**Version:** 1.2.0
+**Version:** 1.2.1
 **Interfaces:** Mobile (iOS/Android)
 
 ## Overview
@@ -136,7 +136,6 @@ The primary user delegates because coordination costs more than it returns. The 
 
 | Document | Purpose |
 |---|---|
-| [overview](overview.md) | Product definition, audience, scope, metrics, and non-goals |
 | [user-personas](user-personas.md) | Who this product is for |
 | [features](features.md) | What the product does and how capabilities are prioritized |
 | [nfr](nfr.md) | Quality levels the product must meet |

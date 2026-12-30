@@ -5,7 +5,7 @@
 **Purpose:** Let the owner invite mutual friends, respond to and manage personal agent contact invitations, organize consenting friends into friend groups, review or open friend threads, and stop unwanted contact.
 **Visual Focus:** Friendship and consent list
 **Design note:** Consent state owns each row; safety actions stay inside the row overflow sheet.
-**Entry Points:** [Owner Sessions](02-owner-sessions.md), [Owner Session](03-owner-session.md), [Friend Thread](05-friend-thread.md), [Onboarding](11-onboarding.md), [Notifications](12-notifications.md), [Safety & Help](16-safety-help.md)
+**Entry Points:** [Owner Sessions](02-owner-sessions.md), [Owner Session](03-owner-session.md), [Friend Thread](05-friend-thread.md), [Agent Controls](06-agent-controls.md), [Onboarding](11-onboarding.md), [Notifications](12-notifications.md), [Settings](13-settings.md), [Safety & Help](16-safety-help.md)
 **Exit Points:** [Owner Sessions](02-owner-sessions.md), [Friend Thread](05-friend-thread.md), [Safety & Help](16-safety-help.md)
 
 ### Declared Assets
@@ -18,34 +18,15 @@
 
 | Component | Type | Purpose | Available On | Priority | Data Source |
 |---|---|---|---|---|---|
-| App navigation shell | Library: App navigation shell | Gives persistent access to authenticated destinations and shows approval, notification, and agent status indicators | All | — | `READ[ApprovalRequest(status -> Slot.approvals), Notification(readAt -> Slot.notifications), PersonalAgent(status -> Slot.agent-status), LegalAcceptance(documentType -> Slot.legal-document, documentVersion -> Slot.legal-version, acceptedAt)]` |
-| Friendship tabs (Tabs) | Input | Switches between received invitations, sent invitations, and all friendships | All | Secondary | `READ[Friendship(status)]` |
-| Friendship list (List) | Data | Shows mutual friendships and invitations labeled with the other owner's display name, direction, per-owner consent, and block states; empty state shows the No friend connections route illustration | All | — | `READ[Friendship(accountAId, accountBId, accountAConsentStatus, accountBConsentStatus, blockedByAccountId, status)]; READ[Account(displayName)]` |
-| Consent response (Radio group) | Input | Lets the owner accept, decline, or withdraw for the selected invitation | All | Secondary | `WRITE[Friendship(accountAConsentStatus, accountBConsentStatus, status)]` |
-| Respond to invitation | Action | Records only the acting owner's consent decision for the selected friendship | All | Primary | `WRITE[Friendship(accountAConsentStatus, accountBConsentStatus, status)]` |
-| Invite email (Text field) | Input | Collects the exact email address of the mutual friend being invited; the server resolves it to the holding account | All | Secondary | `WRITE[Friendship(accountAConsentStatus)]` |
-| Invite friend | Action | Sends the entered email for resolution to the holding account and invites that mutual friend to consent to personal agent contact | All | Secondary | `WRITE[Friendship(accountAId, accountBId, accountAConsentStatus)]` |
-| Consent pending notice | Display | Shows invitations still awaiting the other owner's consent | All | — | `READ[Friendship(status)]` |
-| Cancel invite | Action | Cancels a sent invitation that is still pending | All | Secondary | `WRITE[Friendship(accountAConsentStatus, accountBConsentStatus, status)]` |
-| Resend invite | Action | Resends a pending invitation to the invited owner | All | Secondary | `READ[Friendship(status)]` |
-| Remove friend | Action | Opens Destructive confirmation to remove the selected active friend | All | Tertiary | `READ[Friendship(status)]` |
-| Remove friend confirmation (Modal) | Library: Destructive confirmation | Confirms removing the selected friend and stops future personal agent contact for that pair | All | Tertiary | `READ[Account(displayName -> Slot.title)]; WRITE[Friendship]` |
-| Unblock account | Action | Clears the selected block; both owners must consent again before contact is eligible | All | Secondary | `WRITE[Friendship(blockedByAccountId, status)]` |
-| Open safety and help | Action | Opens Safety & Help to review blocked owners and report history | All | Secondary | `READ[SafetyReport(status)]` |
-| Report or block friend | Action | Opens Report and Block for the selected friendship | All | Tertiary | `READ[Friendship(status)]` |
-| Friend threads list (List) | Data | Shows every friend thread where the acting owner's personal agent is invited or joined, with purpose, joining state, and negotiation state | All | — | `READ[ThreadParticipant(joiningStatus)]; READ[FriendThread(purpose, status, negotiationStatus)]` |
-| Review joining | Action | Opens Join Confirmation for the selected invited friend thread | All | Secondary | `READ[ThreadParticipant]` |
-| Open friend thread | Action | Opens the selected joined Friend Thread | All | Secondary | `READ[FriendThread]` |
-| Join confirmation (Bottom sheet) | Library: Join confirmation | Opens from Review joining; blocks until the acting owner confirms or declines only their own personal agent joining | All | Secondary | `READ[FriendThread(purpose -> Slot.purpose), ThreadParticipant(personalAgentId -> Slot.participants)]` |
-| Friend group list (List) | Display | Shows owner-created friend groups and their consenting mutual-friend members | All | — | `READ[FriendGroup(name)]; READ[FriendGroupMember(memberAccountId)]` |
-| Create friend group (Card) | Input | Creates a named friend group from consenting mutual friendships | All | Secondary | `WRITE[FriendGroup(ownerAccountId, name)]` |
-| Friend group members (Checkbox group) | Input | Adds or removes consenting mutual friends in the selected friend group | All | Secondary | `READ[Friendship(status)]; WRITE[FriendGroupMember(friendGroupId, memberAccountId)]` |
-| Save friend group | Action | Saves the displayed friend group and selected members for Agent Controls policy scope | All | Secondary | `WRITE[FriendGroup(name)]; WRITE[FriendGroupMember(friendGroupId, memberAccountId)]` |
-| Delete friend group | Action | Opens Destructive confirmation to delete the selected friend group, its memberships, and the policy rules scoped to it | All | Tertiary | `READ[FriendGroup(name)]; READ[PolicyRule(actionCategory, scopeType, scopeFriendGroupId, effect)]` |
-| Delete friend group confirmation (Modal) | Library: Destructive confirmation | Confirms deleting the selected friend group, its memberships, and every policy rule scoped to that group, naming each scoped rule; actions those rules covered fall back to the next matching rule or deny | All | Tertiary | `READ[FriendGroup(name -> Slot.title), PolicyRule(actionCategory, scopeType, scopeFriendGroupId, effect)]; WRITE[FriendGroup]; WRITE[FriendGroupMember]; WRITE[PolicyRule]` |
-| Block or withdraw consent (Bottom sheet) | Overlay | Opens from a friendship row; blocks until the owner blocks, withdraws consent, or cancels | All | Tertiary | `WRITE[Friendship(accountAConsentStatus, accountBConsentStatus, blockedByAccountId, status)]` |
-| Report and block (Bottom sheet) | Overlay | Opens from a friendship row; blocks until the owner submits a report, blocks, or cancels | All | Tertiary | `WRITE[SafetyReport(reporterAccountId, reportedAccountId, reportedFriendshipId, reasonCode, descriptionText, status)]; WRITE[Friendship(blockedByAccountId, status)]` |
-| Friend connections feedback (Snackbar) | Feedback | Shows consent, invitation, group, report, and server-error outcomes inline | All | — | `READ[Screen state]` |
+| App navigation shell | Navigation | Gives persistent access to Owner Sessions, Friend Connections, Approvals with the pending request badge, Action Log, Notifications with the unread badge, and Settings; shows paused or suspended personal agent status and pending legal re-acceptance notice; opens Settings from the agent status notice | All | — | `READ[ApprovalRequest(status), Notification(readAt), PersonalAgent(status), LegalAcceptance(documentType, documentVersion, acceptedAt)]` |
+| Friendship list | Collection | Shows mutual friendships and invitations by received, sent, and all views with the other owner's display name, direction, per-owner consent, and block states; collects an invite email for server resolution to the holding account, records only the acting owner's consent accept, decline, or withdraw, cancels or resends pending invitations, opens Remove friend confirmation, unblocks an account, opens Safety & Help, opens Report and block or Block or withdraw consent; empty state shows the No friend connections route illustration | All | Primary | `READ[Friendship(accountAId, accountBId, accountAConsentStatus, accountBConsentStatus, blockedByAccountId, status), Account(displayName, email), SafetyReport(status)]; WRITE[Friendship(accountAId, accountBId, accountAConsentStatus, accountBConsentStatus, blockedByAccountId, status)]` |
+| Friend threads list | Collection | Shows every friend thread where the acting owner's personal agent is invited or joined with purpose, joining state, and negotiation state, opens Join confirmation for an invited thread, and opens a joined Friend Thread | All | Secondary | `READ[ThreadParticipant(joiningStatus)]; READ[FriendThread(purpose, status, negotiationStatus)]` |
+| Friend groups | Collection | Shows owner-created friend groups and their consenting mutual-friend members, creates or updates a named group and its members for Agent Controls policy scope, and opens Delete friend group confirmation for the selected group | All | Secondary | `READ[FriendGroup(name), FriendGroupMember(memberAccountId), Friendship(status)]; WRITE[FriendGroup(ownerAccountId, name)]; WRITE[FriendGroupMember(friendGroupId, memberAccountId)]` |
+| Remove friend confirmation | Overlay | Opens from Friendship list; blocks until confirmed or cancelled; shows the selected friend, removes the friendship, and stops future personal agent contact for that pair | All | Tertiary | `READ[Account(displayName)]; WRITE[Friendship]` |
+| Join confirmation | Overlay | Opens from Review joining in Friend threads list; blocks until the acting owner confirms or declines only their own personal agent joining and shows the proposed thread participants and purpose | All | Secondary | `READ[FriendThread(purpose)]; READ[ThreadParticipant(personalAgentId)]` |
+| Delete friend group confirmation | Overlay | Opens from Friend groups; blocks until confirmed or cancelled; shows the selected group and each scoped policy rule, and confirms deleting the group, its memberships, and every rule scoped to it, after which covered actions fall back to the next matching rule or deny | All | Tertiary | `READ[FriendGroup(name), PolicyRule(actionCategory, scopeType, scopeFriendGroupId, effect)]; WRITE[FriendGroup]; WRITE[FriendGroupMember]; WRITE[PolicyRule]` |
+| Block or withdraw consent | Overlay | Opens from a friendship row; blocks until the owner blocks, withdraws consent, or cancels; shows the selected friendship and confirms blocking the owner or withdrawing personal agent contact consent | All | Tertiary | `WRITE[Friendship(accountAConsentStatus, accountBConsentStatus, blockedByAccountId, status)]` |
+| Report and block | Overlay | Opens from a friendship row; blocks until the owner submits a report, blocks, or cancels; shows the selected friendship with report reason and description entry and confirms reporting and blocking | All | Tertiary | `WRITE[SafetyReport(reporterAccountId, reportedAccountId, reportedFriendshipId, reasonCode, descriptionText, status)]; WRITE[Friendship(blockedByAccountId, status)]` |
 
 ### States
 
@@ -53,15 +34,22 @@
 |---|---|---|---|
 | Screen | loading | Friendships are being fetched | Progress indicator over the list region |
 | Screen | empty | The owner has no mutual friend yet | No friend connections route illustration with the invite action |
-| Screen | error | Friendships failed to load, a consent change failed, or the entered email matches no account | Inline error with retry; no consent state changes, and no friendship is created when the entered email matches no account |
+| Screen | error | Friendships failed to load | Inline error with retry |
 | Screen | offline | No connection | Cached friendships readable; invite and consent actions disabled |
-| Block or withdraw consent (Bottom sheet) | error | Block or withdrawal submission failed | Inline error with retry inside the sheet |
-| Report and block (Bottom sheet) | error | Report or block failed to save | Inline error with retry inside the sheet |
-| Remove friend confirmation (Modal) | error | Friend removal failed | Inline error with retry; the friendship stays active |
-| Remove friend confirmation (Modal) | offline | No connection when confirming removal | Confirm action disabled until reconnected |
-| Friend group list (List) | empty | No friend group exists yet | Prompt to create a first friend group from consenting mutual friendships |
-| Friend threads list (List) | empty | No invited or joined friend thread exists yet | Prompt to state a goal in Owner Session to propose a first friend thread |
-| Join confirmation (Bottom sheet) | error | Joining confirmation failed to save | Inline error with retry; the personal agent has not joined |
-| Join confirmation (Bottom sheet) | offline | No connection when confirming joining | Confirm action disabled until reconnected |
-| Delete friend group confirmation (Modal) | error | Friend group deletion failed | Inline error with retry; the friend group, its memberships, and its scoped policy rules stay unchanged |
-| Delete friend group confirmation (Modal) | offline | No connection when confirming friend group deletion | Confirm action disabled until reconnected |
+| Friendship list | invite error | Entered email matches no account or invite failed | Inline error with retry; no friendship is created when the entered email matches no account |
+| Friendship list | consent error | Consent change failed | Inline error with retry; no consent state changes |
+| Friend threads list | empty | No invited or joined friend thread exists yet | Prompt to state a goal in Owner Session to propose a first friend thread |
+| Friend groups | empty | No friend group exists yet | Prompt to create a first friend group from consenting mutual friendships |
+| Remove friend confirmation | error | Friend removal failed | Inline error with retry; the friendship stays active |
+| Remove friend confirmation | offline | No connection when confirming removal | Confirm action disabled until reconnected |
+| Join confirmation | loading | Joining confirmation is being prepared | Progress indicator inside the overlay; confirm and decline stay disabled |
+| Join confirmation | error | Joining confirmation failed to save | Inline error with retry; the personal agent has not joined |
+| Join confirmation | offline | No connection when confirming joining | Confirm action disabled until reconnected |
+| Delete friend group confirmation | error | Friend group deletion failed | Inline error with retry; the friend group, its memberships, and its scoped policy rules stay unchanged |
+| Delete friend group confirmation | offline | No connection when confirming friend group deletion | Confirm action disabled until reconnected |
+| Block or withdraw consent | loading | Block or withdrawal submission is in progress | Progress indicator inside the overlay; actions disabled until resolved |
+| Block or withdraw consent | error | Block or withdrawal submission failed | Inline error with retry inside the overlay |
+| Block or withdraw consent | offline | No connection when blocking or withdrawing consent | Actions disabled until reconnected |
+| Report and block | loading | Report or block submission is in progress | Progress indicator inside the overlay; actions disabled until resolved |
+| Report and block | error | Report or block failed to save | Inline error with retry inside the overlay |
+| Report and block | offline | No connection when submitting a report or block | Actions disabled until reconnected |
