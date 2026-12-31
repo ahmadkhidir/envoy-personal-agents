@@ -63,10 +63,12 @@ curl -H 'X-Correlation-Id: 11111111-1111-1111-1111-111111111111' http://localhos
 For the mobile app:
 
 ```bash
-cd apps/mobile
-flutter pub get
-flutter run
+make install-mobile
+make dev-mobile
 ```
+
+`make dev-mobile` runs `flutter run --dart-define-from-file=../../.env` in `apps/mobile/` so the
+mobile build sees the values in `.env`.
 
 ## Environment setup
 
@@ -91,7 +93,7 @@ read:
 | `FCM_PROJECT_ID` | Optional FCM project ID; falls back to `FIREBASE_PROJECT_ID` |
 | `FCM_CLIENT_EMAIL` | Optional FCM service-account email; falls back to `FIREBASE_CLIENT_EMAIL` |
 | `FCM_PRIVATE_KEY` | Optional FCM service-account private key; falls back to `FIREBASE_PRIVATE_KEY` |
-| `CORE_SERVICE_BASE_URI` | Mobile build-time `--dart-define` for the Core Service base URI (not read from `.env`; default `https://api.envoy.example`) |
+| `CORE_SERVICE_BASE_URI` | Mobile Core Service base URI; `make dev-mobile` passes `.env` via `--dart-define-from-file`, and the URI must be an `https://` origin (default `https://api.envoy.example`) |
 
 The template's database credentials are synthetic local development values that match
 [`docker-compose.yml`](docker-compose.yml). Provider credentials (Resend/Firebase) are placeholders
@@ -127,13 +129,13 @@ equivalent Makefile shortcuts.
 | Run evaluations | `npm run eval -w evaluations` |
 | Dev server | `npm run dev -w services/core` |
 | Dev worker | `npm run worker -w services/core` |
-| Dev mobile | `flutter run` (in `apps/mobile/`) |
+| Dev mobile | `make dev-mobile` (runs `flutter run --dart-define-from-file=../../.env` in `apps/mobile/`) |
 
 The Core Service test suite needs PostgreSQL running (`npm run db:up`); it creates and drops its
 own temporary databases. `npm test` runs both npm workspace suites, `npm run build` and
 `npm run lint` run both workspaces, and `npm run eval` runs the Evaluation Harness gate, which
 currently holds the Phase 0 harness scaffold until feature datasets and deterministic checks are
-added. `flutter run` and the simulator build need a connected device, Android emulator, or iOS
+added. `make dev-mobile` and the simulator build need a connected device, Android emulator, or iOS
 simulator.
 
 ## Continuous integration

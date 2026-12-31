@@ -85,7 +85,7 @@ Run from `apps/mobile/` with the Flutter SDK:
 - `flutter pub get`
 - `flutter analyze`
 - `flutter test`
-- `flutter run`
+- `flutter run --dart-define-from-file=../../.env`
 - `flutter build apk --debug`
 - `flutter build ios --simulator`
 
