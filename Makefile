@@ -47,5 +47,5 @@ eval: ## Run the evaluation suite
 dev: ## Start the Core Service development server
 	npm run dev -w services/core
 
-dev-mobile: ## Run the Flutter app on a connected device or simulator
-	cd apps/mobile && flutter run
+dev-mobile: ## Run the Flutter app on a connected device or simulator with .env defines
+	cd apps/mobile && flutter run --dart-define-from-file=../../.env

@@ -373,7 +373,7 @@ same port in `DATABASE_URL`.
 | Run evaluations | `npm run eval -w evaluations` | npm workspace |
 | Dev server | `npm run dev -w services/core` | npm workspace |
 | Dev worker | `npm run worker -w services/core` | npm workspace |
-| Dev mobile | `flutter run` (in `apps/mobile/`, connected device or simulator/emulator) | Flutter SDK |
+| Dev mobile | `make dev-mobile` (repo root; passes `.env` to `flutter run --dart-define-from-file`, connected device or simulator/emulator) | Makefile / Flutter SDK |
 
 ## Boundaries
 
