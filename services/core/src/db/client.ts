@@ -19,6 +19,7 @@ export interface DatabasePoolOptions {
   readonly max?: number;
   readonly idleTimeoutMillis?: number;
   readonly connectionTimeoutMillis?: number;
+  readonly keepAlive?: boolean;
   readonly applicationName?: string;
 }
 
@@ -74,8 +75,13 @@ export function createDatabasePool(
     connectionString: config.databaseUrl,
     application_name: options.applicationName ?? "envoy-core",
     max: options.max ?? 10,
-    idleTimeoutMillis: options.idleTimeoutMillis ?? 10_000,
-    connectionTimeoutMillis: options.connectionTimeoutMillis ?? 5_000,
+    // Remote PostgreSQL connection setup can exceed a few seconds after the
+    // pool closes an idle connection; keep connections warm and allow the
+    // connect latency so the first request after idle does not fail (NFR-001,
+    // NFR-008).
+    idleTimeoutMillis: options.idleTimeoutMillis ?? 60_000,
+    connectionTimeoutMillis: options.connectionTimeoutMillis ?? 15_000,
+    keepAlive: options.keepAlive ?? true,
   };
 
   return new Pool(poolConfig);

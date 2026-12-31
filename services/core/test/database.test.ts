@@ -8,6 +8,7 @@ import { loadConfig } from "../src/config/index.js";
 import {
   checkDatabaseConnection,
   createDatabase,
+  createDatabasePool,
   describeDatabaseTarget,
 } from "../src/db/client.js";
 import { runMigrations } from "../src/db/migrate.js";
@@ -73,6 +74,21 @@ describe("PostgreSQL connection module (NFR-014, NFR-015)", () => {
     },
     15_000,
   );
+});
+
+describe("PostgreSQL pool latency tolerance (NFR-001, NFR-008)", () => {
+  it("keeps connections warm and waits for remote PostgreSQL connection setup", async () => {
+    const pool = createDatabasePool(
+      configFor("postgresql://envoy:secret@db.example.test:5432/envoy"),
+    );
+    try {
+      expect(pool.options.connectionTimeoutMillis).toBe(15_000);
+      expect(pool.options.idleTimeoutMillis).toBe(60_000);
+      expect(pool.options.keepAlive).toBe(true);
+    } finally {
+      await pool.end();
+    }
+  });
 });
 
 describe("Drizzle migration harness (schema.md Schema Overview)", () => {
