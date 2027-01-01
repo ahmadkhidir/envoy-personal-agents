@@ -1,0 +1,91 @@
+{
+  "@@locale": "en",
+
+  "memoryTitle": "Memory",
+  "memoryListHeading": "Confirmed memory",
+  "memoryListDescription": "Details your personal agent carries into later sessions.",
+  "memoryLoading": "Loading confirmed memory…",
+  "memoryLoadErrorTitle": "We couldn't load your confirmed memory",
+  "memoryRefreshErrorTitle": "We couldn't refresh your confirmed memory",
+
+  "memoryOfflineTitle": "You're offline",
+  "memoryOfflineMessage": "Showing the confirmed memory saved on this device. Reconnect to add, correct, or delete details.",
+  "memoryOfflineNoCacheMessage": "Reconnect to load your confirmed memory.",
+  "memoryOfflineBlockedReason": "Adding, correcting, and deleting details are unavailable until you reconnect.",
+  "memoryDeleteOfflineReason": "Reconnect to delete this detail.",
+
+  "memoryAddAction": "Add detail",
+  "memoryEditAction": "Edit",
+  "memoryDeleteAction": "Delete memory",
+  "memoryEmptyTitle": "No confirmed memory yet",
+  "memoryEmptyMessage": "Only details you confirm carry into later sessions. Start an owner session to talk something through.",
+  "memoryEmptyAction": "Start an owner session",
+  "memoryUpdatedAt": "Updated {date}",
+  "@memoryUpdatedAt": {
+    "description": "Last correction timestamp for one confirmed detail.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+
+  "memoryEditorNewTitle": "New detail",
+  "memoryEditorEditTitle": "Correct detail",
+  "memoryLabelFieldLabel": "Label",
+  "memoryLabelFieldHelper": "A short name for what to remember.",
+  "memoryDetailFieldLabel": "Detail",
+  "memoryDetailFieldHelper": "What your personal agent should remember in later sessions.",
+  "memorySaveNewAction": "Save detail",
+  "memorySaveCorrectionAction": "Save correction",
+  "memorySavingAction": "Saving…",
+  "memoryCancelAction": "Cancel",
+  "memoryEditorSaveErrorTitle": "We couldn't save that detail",
+  "memoryEditorOfflineReason": "Reconnect to save this detail.",
+
+  "memoryDeleteTitle": "Delete this detail?",
+  "memoryDeleteMessage": "Delete \"{label}\" from what your personal agent remembers? Later sessions will no longer use it.",
+  "@memoryDeleteMessage": {
+    "description": "Delete confirmation naming the selected confirmed detail.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "memoryDeleteConsequence": "The detail stops carrying into later owner sessions.",
+  "memoryDeleteConfirm": "Delete memory",
+  "memoryDeleteErrorMessage": "We couldn't delete that detail. It is still active. Try again.",
+
+  "memoryFeedbackAdded": "Detail saved for later sessions.",
+  "memoryFeedbackCorrected": "Detail corrected for later sessions.",
+  "memoryFeedbackDeleted": "Detail deleted. Later sessions won't use it.",
+
+  "memoryIssueOffline": "Reconnect to continue.",
+  "memoryIssueAwaitingRefresh": "Waiting for your latest memory before this can be saved.",
+  "memoryIssueReconciliationFailed": "Your latest memory couldn't be refreshed. Try again before making changes.",
+  "memoryIssueNetwork": "Couldn't connect to Envoy. Check your connection and try again.",
+  "memoryIssueService": "Envoy is having trouble right now. Try again in a moment.",
+  "memoryIssueUnexpected": "Envoy returned an unexpected response. Try again.",
+  "memoryIssueUnauthorized": "Your session ended. Sign in again to continue.",
+  "memoryIssuePermission": "Your account can't make that change right now.",
+  "memoryIssueNotFound": "That detail is no longer available.",
+  "memoryIssueConflict": "That detail changed in another place. Refresh and try again.",
+  "memoryIssueThrottled": "Too many requests. Try again in {seconds} seconds.",
+  "@memoryIssueThrottled": {
+    "description": "Throttled memory action with a server-provided retry-after delay.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "memoryIssueThrottledNoWait": "Too many requests. Wait a moment and try again.",
+  "memoryIssueValidation": "Check the label and detail, then try again.",
+  "memoryIssueLabelRequired": "Enter a label for this detail.",
+  "memoryIssueDetailRequired": "Enter the detail to remember.",
+  "memoryIssueLabelTooLong": "Label must be 100 characters or fewer.",
+  "memoryIssueDetailTooLong": "Detail must be 5000 characters or fewer.",
+  "memoryIssueBusy": "An action is already in progress. Wait for it to finish.",
+  "memoryIssueGeneric": "We couldn't complete that. Try again."
+}
