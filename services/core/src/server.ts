@@ -12,6 +12,7 @@ import {
   type AppConfig,
   type AuthenticationServiceConfig,
   type EmailDeliveryConfig,
+  type ModelGatewayConfig,
   type PushNotificationConfig,
   type RequiredProviderConfig,
 } from "./config/index.js";
@@ -41,17 +42,36 @@ export interface CoreRuntime {
   close(): Promise<void>;
 }
 
+/** External provider bindings required by the Core Service HTTP runtime. */
+export interface CoreRequiredProviders extends RequiredProviderConfig {
+  readonly modelGateway: ModelGatewayConfig;
+}
+
+/** Required model credential variables named when the provider binding is absent. */
+export const REQUIRED_MODEL_GATEWAY_VARIABLES = [
+  "MODEL_GATEWAY_PROVIDER",
+  "MODEL_GATEWAY_MODEL",
+  "MODEL_GATEWAY_MODEL_VERSION",
+  "MODEL_GATEWAY_TEMPERATURE",
+  "MODEL_GATEWAY_TOP_P",
+  "MODEL_GATEWAY_SEED",
+  "MODEL_GATEWAY_API_ENDPOINT",
+  "MODEL_GATEWAY_API_KEY",
+] as const;
+
 /**
- * Validate that every external provider binding the Phase 1 Core Service
- * depends on is configured. Issues name environment variables only and never
- * echo configured values or credentials (NFR-015).
+ * Validate that every external provider binding the Core Service depends on is
+ * configured, including the pinned Model Gateway binding. Issues name
+ * environment variables only and never echo configured values or credentials
+ * (NFR-015, NFR-020).
  */
-export function requireCoreProviders(config: AppConfig): RequiredProviderConfig {
+export function requireCoreProviders(config: AppConfig): CoreRequiredProviders {
   const providers = config.providers;
   const emailDelivery: EmailDeliveryConfig | undefined = providers?.emailDelivery;
   const authenticationService: AuthenticationServiceConfig | undefined =
     providers?.authenticationService;
   const pushNotification: PushNotificationConfig | undefined = providers?.pushNotification;
+  const modelGateway: ModelGatewayConfig | undefined = providers?.modelGateway;
 
   const issues: string[] = [];
   if (emailDelivery === undefined) {
@@ -74,24 +94,38 @@ export function requireCoreProviders(config: AppConfig): RequiredProviderConfig 
       "FCM_PRIVATE_KEY: Required for Push Notification Service (or FIREBASE_PRIVATE_KEY).",
     );
   }
+  if (modelGateway === undefined) {
+    issues.push(
+      ...REQUIRED_MODEL_GATEWAY_VARIABLES.map(
+        (variable) => `${variable}: Required for the Model Gateway.`,
+      ),
+    );
+  }
   if (
     issues.length > 0 ||
     emailDelivery === undefined ||
     authenticationService === undefined ||
-    pushNotification === undefined
+    pushNotification === undefined ||
+    modelGateway === undefined
   ) {
     throw new ConfigError(issues);
   }
 
-  return Object.freeze({ emailDelivery, authenticationService, pushNotification });
+  return Object.freeze({
+    emailDelivery,
+    authenticationService,
+    pushNotification,
+    modelGateway,
+  });
 }
 
 /**
- * Assemble the Phase 1 Core Service runtime from validated config: one
- * PostgreSQL pool, the provider-neutral Authentication, Email, and Push
- * adapters backed by their current bindings (ADR-003), the analytics
- * dispatcher, and shared domain services. Missing or malformed configuration
- * throws before the server listens.
+ * Assemble the Core Service runtime from validated config: one PostgreSQL
+ * pool, the provider-neutral Authentication, Email, and Push adapters backed
+ * by their current bindings (ADR-003), the Model Gateway over the pinned
+ * provider, the analytics dispatcher, and shared Phase 1 and Phase 2 domain
+ * services. Missing or malformed configuration throws before the server
+ * listens.
  */
 export function createCoreRuntime(
   config: AppConfig,
@@ -117,6 +151,7 @@ export function createCoreRuntime(
       authAccountManager,
       analytics,
       logger,
+      modelGatewayConfig: providers.modelGateway,
     });
 
     return {

@@ -46,7 +46,18 @@ import type {
   EmailChangeCodeStore,
 } from "./accounts/self-service/types.js";
 import type { AnalyticsDispatcher } from "./analytics/index.js";
+import {
+  createApprovalsRouter,
+  createApprovalsService,
+  type ApprovalsService,
+} from "./approvals/index.js";
+import type { ModelGatewayConfig } from "./config/index.js";
 import { HealthResponseSchema } from "./contracts/health.js";
+import {
+  createControlsRouter,
+  createControlsService,
+  type ControlsService,
+} from "./controls/index.js";
 import type { EmailDelivery, PushDelivery } from "./delivery/index.js";
 import { createFriendsRouter } from "./friends/friends-router.js";
 import { createFriendsService, type FriendsService } from "./friends/friends-service.js";
@@ -59,17 +70,42 @@ import {
   requestLoggerMiddleware,
   requireCorrelationId,
 } from "./http/middleware.js";
+import {
+  createMemoryRouter,
+  createMemoryService,
+  type MemoryService,
+} from "./memory/index.js";
+import {
+  createModelGateway,
+  type ModelGateway,
+  type ModelTransport,
+  type ModelUsageStore,
+} from "./model-gateway/index.js";
 import { createNotificationRouter } from "./notifications/notification-router.js";
 import {
   createNotificationService,
   type NotificationService,
 } from "./notifications/notification-service.js";
+import { createOwnerSessionTurnProcessor } from "./orchestrator/index.js";
+import { createPolicyEngine, type PolicyEngine } from "./policy/index.js";
 import { createPrivacyRouter } from "./privacy/privacy-router.js";
 import { createPrivacyService, type PrivacyService } from "./privacy/privacy-service.js";
+import {
+  createRetrievalService,
+  type RetrievalService,
+} from "./retrieval/index.js";
 import { createSafetyRouter } from "./safety/safety-router.js";
 import { createSafetyService, type SafetyService } from "./safety/safety-service.js";
+import {
+  createProposalDraftStore,
+  createSessionsRouter,
+  createSessionsService,
+  type OwnerSessionTurnProcessor,
+  type ProposalDraftStore,
+  type SessionsService,
+} from "./sessions/index.js";
 
-/** Shared domain services mounted by the composed Phase 1 HTTP app. */
+/** Shared domain services mounted by the composed Core Service HTTP app. */
 export interface CoreServices {
   readonly authService: AuthService;
   readonly legalService: LegalService;
@@ -82,6 +118,15 @@ export interface CoreServices {
   readonly friendsService: FriendsService;
   readonly notificationService: NotificationService;
   readonly safetyService: SafetyService;
+  readonly modelGateway: ModelGateway;
+  readonly policyEngine: PolicyEngine;
+  readonly controlsService: ControlsService;
+  readonly approvalsService: ApprovalsService;
+  readonly memoryService: MemoryService;
+  readonly retrievalService: RetrievalService;
+  readonly proposalDraftStore: ProposalDraftStore;
+  readonly ownerSessionTurnProcessor: OwnerSessionTurnProcessor;
+  readonly sessionsService: SessionsService;
 }
 
 /** External adapter boundary consumed when building the shared domain services. */
@@ -93,17 +138,22 @@ export interface CoreServiceDependencies {
   readonly authAccountManager: AuthenticationServiceAccountManager;
   readonly analytics: AnalyticsDispatcher;
   readonly logger: Logger;
+  readonly modelGatewayConfig: ModelGatewayConfig;
   readonly clock?: () => Date;
   readonly artifactStore?: AuthArtifactStore;
   readonly emailChangeCodeStore?: EmailChangeCodeStore;
   readonly authPolicy?: Partial<AuthSecurityPolicy>;
+  /** Injectable provider transport and usage store for zero-network composition tests. */
+  readonly modelGatewayTransport?: ModelTransport;
+  readonly modelGatewayUsageStore?: ModelUsageStore;
 }
 
 /**
- * Build the shared Phase 1 domain services once so every router receives the
- * same owner session authenticator, private artifact stores, analytics
- * dispatcher, and logger (architecture.md § Component: Core Service,
- * § Cross-Cutting Concerns).
+ * Build the shared Core Service domain services once so every router receives
+ * the same owner session authenticator, private artifact stores, analytics
+ * dispatcher, logger, policy engine, model gateway, retrieval, and orchestrator
+ * turn processor (architecture.md § System Components, § Cross-Cutting
+ * Concerns).
  */
 export function createCoreServices(dependencies: CoreServiceDependencies): CoreServices {
   const clock = dependencies.clock ?? (() => new Date());
@@ -183,6 +233,44 @@ export function createCoreServices(dependencies: CoreServiceDependencies): CoreS
     clock,
   });
 
+  const modelGateway = createModelGateway({
+    config: dependencies.modelGatewayConfig,
+    analytics,
+    db,
+    logger,
+    clock,
+    ...(dependencies.modelGatewayTransport === undefined
+      ? {}
+      : { transport: dependencies.modelGatewayTransport }),
+    ...(dependencies.modelGatewayUsageStore === undefined
+      ? {}
+      : { usageStore: dependencies.modelGatewayUsageStore }),
+  });
+  const policyEngine = createPolicyEngine({ db, clock });
+  const controlsService = createControlsService({ db, clock });
+  const approvalsService = createApprovalsService({ db, analytics, logger, clock });
+  const memoryService = createMemoryService({ db, clock });
+  const retrievalService = createRetrievalService({ db });
+  const proposalDraftStore = createProposalDraftStore(db, { clock });
+  const ownerSessionTurnProcessor = createOwnerSessionTurnProcessor({
+    db,
+    modelGateway,
+    analytics,
+    proposalDraftStore,
+    retrieval: retrievalService,
+    policyEngine,
+    logger,
+    clock,
+  });
+  const sessionsService = createSessionsService({
+    db,
+    analytics,
+    logger,
+    clock,
+    turnProcessor: ownerSessionTurnProcessor,
+    proposalDraftStore,
+  });
+
   return {
     authService,
     legalService,
@@ -195,6 +283,15 @@ export function createCoreServices(dependencies: CoreServiceDependencies): CoreS
     friendsService,
     notificationService,
     safetyService,
+    modelGateway,
+    policyEngine,
+    controlsService,
+    approvalsService,
+    memoryService,
+    retrievalService,
+    proposalDraftStore,
+    ownerSessionTurnProcessor,
+    sessionsService,
   };
 }
 
@@ -274,9 +371,45 @@ function mountPhase1Routers(app: Hono<AppEnv>, services: CoreServices): void {
 }
 
 /**
+ * Mount every frozen Phase 2 contract route group exactly once:
+ * - C-025–C-027 owner sessions, session detail, messages, search, and turns
+ * - C-035–C-038 policy rules, conflict validation, and response design
+ * - C-043–C-044 confirmed memory list/create, correction, and deletion
+ * - C-045–C-046 approval requests list, detail, and decision
+ * Later-phase contract paths stay unmounted until their ships.
+ */
+function mountPhase2Routers(app: Hono<AppEnv>, services: CoreServices): void {
+  const authenticator = services.authService;
+
+  app.route(
+    "/",
+    createControlsRouter({ controlsService: services.controlsService, authenticator }),
+  );
+  app.route(
+    "/",
+    createApprovalsRouter({
+      approvalsService: services.approvalsService,
+      authenticator,
+    }),
+  );
+  app.route(
+    "/",
+    createMemoryRouter({ memoryService: services.memoryService, authenticator }),
+  );
+  app.route(
+    "/",
+    createSessionsRouter({
+      sessionsService: services.sessionsService,
+      authenticator,
+    }),
+  );
+}
+
+/**
  * Build the Core Service HTTP app: correlation id enforcement, structured
- * request logs, the C-055 health interface, every Phase 1 domain router when
- * services are supplied, and contract Error mapping for all failures.
+ * request logs, the C-055 health interface, every Phase 1 and Phase 2 domain
+ * router when services are supplied, and contract Error mapping for all
+ * failures.
  */
 export function createApp(options: AppOptions = {}): Hono<AppEnv> {
   const logger = options.logger ?? createLogger({ level: "info" });
@@ -314,6 +447,7 @@ export function createApp(options: AppOptions = {}): Hono<AppEnv> {
 
   if (options.services !== undefined) {
     mountPhase1Routers(app, options.services);
+    mountPhase2Routers(app, options.services);
   }
 
   app.notFound((c) => {

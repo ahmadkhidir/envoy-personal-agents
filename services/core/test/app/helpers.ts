@@ -10,6 +10,7 @@ import { InMemoryEmailChangeCodeStore } from "../../src/accounts/self-service/em
 import type { EmailChangeCodeStore } from "../../src/accounts/self-service/types.js";
 import { createApp, createCoreServices, type CoreServices } from "../../src/app.js";
 import type { AnalyticsDispatcher } from "../../src/analytics/index.js";
+import type { ModelGatewayConfig } from "../../src/config/index.js";
 import { createDatabase, type DatabaseHandle } from "../../src/db/client.js";
 import { runMigrations } from "../../src/db/migrate.js";
 import { schema } from "../../src/db/schema.js";
@@ -36,6 +37,11 @@ import {
   type TemporaryDatabase,
 } from "../database-helpers.js";
 import { RecordingPushDelivery } from "../friends/helpers.js";
+import {
+  FakeModelTransport,
+  FakeModelUsageStore,
+  testModelGatewayConfig,
+} from "../model-gateway/helpers.js";
 import { captureLogs, type CapturedLogs } from "../helpers.js";
 
 export { apiRequest, asRecord };
@@ -88,6 +94,9 @@ export interface AppTestStackOptions {
   readonly emailChangeCodeStore?: EmailChangeCodeStore;
   readonly logger?: Logger;
   readonly analytics?: AnalyticsCapture;
+  readonly modelGatewayConfig?: ModelGatewayConfig;
+  readonly modelTransport?: FakeModelTransport;
+  readonly modelUsageStore?: FakeModelUsageStore;
 }
 
 export interface AppTestStack {
@@ -103,6 +112,8 @@ export interface AppTestStack {
   readonly artifactStore: AuthArtifactStore;
   readonly emailChangeCodeStore: EmailChangeCodeStore;
   readonly analyticsDispatcher: AnalyticsDispatcher;
+  readonly modelTransport: FakeModelTransport;
+  readonly modelUsageStore: FakeModelUsageStore;
   readonly services: CoreServices;
   readonly app: Hono<AppEnv>;
 }
@@ -125,6 +136,8 @@ export function createAppTestStack(options: AppTestStackOptions): AppTestStack {
   const artifactStore = options.artifactStore ?? new InMemoryAuthArtifactStore();
   const emailChangeCodeStore =
     options.emailChangeCodeStore ?? new InMemoryEmailChangeCodeStore();
+  const modelTransport = options.modelTransport ?? new FakeModelTransport();
+  const modelUsageStore = options.modelUsageStore ?? new FakeModelUsageStore();
   const now = () => clock.now();
 
   const services = createCoreServices({
@@ -135,6 +148,9 @@ export function createAppTestStack(options: AppTestStackOptions): AppTestStack {
     authAccountManager,
     analytics: analytics.dispatcher,
     logger,
+    modelGatewayConfig: options.modelGatewayConfig ?? testModelGatewayConfig(),
+    modelGatewayTransport: modelTransport,
+    modelGatewayUsageStore: modelUsageStore,
     clock: now,
     artifactStore,
     emailChangeCodeStore,
@@ -154,6 +170,8 @@ export function createAppTestStack(options: AppTestStackOptions): AppTestStack {
     artifactStore,
     emailChangeCodeStore,
     analyticsDispatcher: analytics.dispatcher,
+    modelTransport,
+    modelUsageStore,
     services,
     app,
   };
