@@ -343,12 +343,10 @@ Future<void> fillValidSignUpForm(
   String email = 'maya@example.com',
   String credential = 'correct horse battery staple',
   String displayName = 'Maya',
-  String locale = 'en-US',
 }) async {
   await tester.enterText(find.byType(TextField).at(0), email);
   await tester.enterText(find.byType(TextField).at(1), credential);
   await tester.enterText(find.byType(TextField).at(2), displayName);
-  await tester.enterText(find.byType(TextField).at(3), locale);
   await tester.pump();
   await tester.ensureVisible(find.text('I am 18 or older'));
   await tester.tap(find.text('I am 18 or older'));

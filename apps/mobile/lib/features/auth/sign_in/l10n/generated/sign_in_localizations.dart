@@ -124,7 +124,7 @@ abstract class SignInLocalizations {
   /// No description provided for @signInCredentialLabel.
   ///
   /// In en, this message translates to:
-  /// **'Sign-in credential'**
+  /// **'Password'**
   String get signInCredentialLabel;
 
   /// No description provided for @signInContinue.
@@ -166,7 +166,7 @@ abstract class SignInLocalizations {
   /// No description provided for @signInCredentialRequired.
   ///
   /// In en, this message translates to:
-  /// **'Enter your sign-in credential.'**
+  /// **'Enter your password.'**
   String get signInCredentialRequired;
 
   /// No description provided for @signInErrorTitle.
@@ -178,7 +178,7 @@ abstract class SignInLocalizations {
   /// No description provided for @signInErrorInvalidCredentials.
   ///
   /// In en, this message translates to:
-  /// **'That email and sign-in credential don\'t match. Check them and try again.'**
+  /// **'That email and password don\'t match. Check them and try again.'**
   String get signInErrorInvalidCredentials;
 
   /// No description provided for @signInErrorEmailNotFound.

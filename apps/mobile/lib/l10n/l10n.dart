@@ -37,6 +37,7 @@ import 'generated/app_localizations.dart';
 
 export 'formatters.dart';
 export 'generated/app_localizations.dart';
+export 'locale_options.dart';
 
 /// Locales supported by the shared catalog.
 const List<Locale> envoySupportedLocales = EnvoyLocalizations.supportedLocales;

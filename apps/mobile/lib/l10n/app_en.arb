@@ -96,6 +96,10 @@
   "legalDocumentCachedTitleNote": "Showing the saved title. The full text needs a connection.",
   "legalDocumentClose": "Close",
 
+  "localeOptionEnglishUnitedStates": "English (United States)",
+  "localeOptionEnglishUnitedKingdom": "English (United Kingdom)",
+  "localeOptionEnglishIreland": "English (Ireland)",
+
   "commonCancel": "Cancel",
   "commonConfirm": "Confirm",
   "commonRetry": "Retry",

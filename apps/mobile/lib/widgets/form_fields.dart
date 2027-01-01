@@ -106,6 +106,85 @@ class EnvoyTextField extends StatelessWidget {
   }
 }
 
+/// One selectable option for [EnvoySelectField].
+class EnvoySelectOption {
+  const EnvoySelectOption({required this.value, required this.label});
+
+  final String value;
+  final String label;
+}
+
+/// Select input with label, helper, and inline error slots.
+class EnvoySelectField extends StatelessWidget {
+  const EnvoySelectField({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.options,
+    this.helper,
+    this.errorText,
+    this.onChanged,
+    this.enabled = true,
+    this.focusNode,
+  });
+
+  final String label;
+  final String value;
+  final List<EnvoySelectOption> options;
+  final String? helper;
+  final String? errorText;
+  final ValueChanged<String>? onChanged;
+  final bool enabled;
+  final FocusNode? focusNode;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+    final bool interactive = enabled && onChanged != null;
+    return KeyedSubtree(
+      key: ValueKey<String>('$label::$value'),
+      child: DropdownButtonFormField<String>(
+        initialValue: value,
+        focusNode: focusNode,
+        isExpanded: true,
+        itemHeight: null,
+        borderRadius: context.radii.md,
+        dropdownColor: colors.surface,
+        iconEnabledColor: colors.neutral700,
+        iconDisabledColor: colors.neutral500,
+        iconSize: context.sizing.iconSm,
+        style: typography.body.copyWith(
+          color: interactive ? colors.textPrimary : colors.neutral500,
+        ),
+        decoration: InputDecoration(
+          labelText: label,
+          helperText: helper,
+          errorText: errorText,
+        ),
+        onChanged: interactive
+            ? (String? next) {
+                if (next != null) {
+                  onChanged!(next);
+                }
+              }
+            : null,
+        items: <DropdownMenuItem<String>>[
+          for (final EnvoySelectOption option in options)
+            DropdownMenuItem<String>(
+              value: option.value,
+              child: Text(
+                option.label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Password input with a localized show/hide visibility toggle.
 class EnvoyPasswordField extends StatefulWidget {
   const EnvoyPasswordField({

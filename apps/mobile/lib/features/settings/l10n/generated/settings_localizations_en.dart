@@ -120,8 +120,7 @@ class SettingsLocalizationsEn extends SettingsLocalizations {
       'Enter the verification code from your email.';
 
   @override
-  String get settingsIssueCredentialRequired =>
-      'Enter a new sign-in credential.';
+  String get settingsIssueCredentialRequired => 'Enter a new password.';
 
   @override
   String get settingsIssueSettingsUnavailable =>
@@ -152,7 +151,8 @@ class SettingsLocalizationsEn extends SettingsLocalizations {
   String get settingsLocaleLabel => 'Locale';
 
   @override
-  String get settingsLocaleHelper => 'Use a language tag like en-US.';
+  String get settingsLocaleHelper =>
+      'Choose the language and region Envoy uses for you.';
 
   @override
   String get settingsSaveProfileAction => 'Save profile';
@@ -242,24 +242,24 @@ class SettingsLocalizationsEn extends SettingsLocalizations {
       'We couldn\'t update multi-factor authentication';
 
   @override
-  String get settingsCredentialHeading => 'Change sign-in credential';
+  String get settingsCredentialHeading => 'Change password';
 
   @override
-  String get settingsNewCredentialLabel => 'New sign-in credential';
+  String get settingsNewCredentialLabel => 'New password';
 
   @override
   String get settingsCredentialHelper =>
-      'Saving a new credential records the change time and signs out your other active sessions.';
+      'Saving a new password records the change time and signs out your other active sessions.';
 
   @override
-  String get settingsUpdateCredentialAction => 'Update sign-in credential';
+  String get settingsUpdateCredentialAction => 'Update password';
 
   @override
-  String get settingsUpdatingCredential => 'Updating sign-in credential…';
+  String get settingsUpdatingCredential => 'Updating password…';
 
   @override
   String get settingsCredentialErrorTitle =>
-      'We couldn\'t update your sign-in credential';
+      'We couldn\'t update your password';
 
   @override
   String settingsCredentialLastChanged(String date) {
@@ -634,7 +634,7 @@ class SettingsLocalizationsEn extends SettingsLocalizations {
 
   @override
   String get settingsCredentialUpdated =>
-      'Sign-in credential updated. Your other sessions were signed out.';
+      'Password updated. Your other sessions were signed out.';
 
   @override
   String get settingsLegalAccepted => 'Legal document accepted.';

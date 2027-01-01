@@ -124,7 +124,7 @@ abstract class SignUpLocalizations {
   /// No description provided for @signUpCredentialLabel.
   ///
   /// In en, this message translates to:
-  /// **'Sign-in credential'**
+  /// **'Password'**
   String get signUpCredentialLabel;
 
   /// No description provided for @signUpCredentialHelper.
@@ -154,7 +154,7 @@ abstract class SignUpLocalizations {
   /// No description provided for @signUpLocaleHelper.
   ///
   /// In en, this message translates to:
-  /// **'Language and region, like en-US.'**
+  /// **'Choose the language and region Envoy uses for you.'**
   String get signUpLocaleHelper;
 
   /// No description provided for @signUpEmailRequired.
@@ -172,7 +172,7 @@ abstract class SignUpLocalizations {
   /// No description provided for @signUpCredentialRequired.
   ///
   /// In en, this message translates to:
-  /// **'Enter your sign-in credential.'**
+  /// **'Enter a password.'**
   String get signUpCredentialRequired;
 
   /// No description provided for @signUpCredentialWeak.
@@ -184,7 +184,7 @@ abstract class SignUpLocalizations {
   /// No description provided for @signUpCredentialRejected.
   ///
   /// In en, this message translates to:
-  /// **'That email and sign-in credential were rejected. Check them and try again.'**
+  /// **'That email and password were rejected. Check them and try again.'**
   String get signUpCredentialRejected;
 
   /// No description provided for @signUpDisplayNameRequired.

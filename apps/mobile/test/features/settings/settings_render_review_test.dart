@@ -33,9 +33,7 @@ Future<SettingsTestHarness> _buildState(String state) async {
       final InMemoryOfflineCacheStore store = InMemoryOfflineCacheStore();
       final SettingsTestHarness online = SettingsTestHarness(cacheStore: store);
       await online.loadInitial(
-        sessions: <Map<String, Object?>>[
-          settingsSessionJson(id: 'ses_other'),
-        ],
+        sessions: <Map<String, Object?>>[settingsSessionJson(id: 'ses_other')],
         legalStatuses: settingsCurrentLegalStatuses(),
       );
       await online.dispose();
@@ -58,9 +56,7 @@ Future<SettingsTestHarness> _buildState(String state) async {
           mfaEnabled: true,
           credentialUpdatedAt: '2026-12-29T12:00:00.000Z',
         ),
-        sessions: <Map<String, Object?>>[
-          settingsSessionJson(id: 'ses_other'),
-        ],
+        sessions: <Map<String, Object?>>[settingsSessionJson(id: 'ses_other')],
         legalStatuses: settingsCurrentLegalStatuses(),
       );
       return harness;
@@ -146,9 +142,7 @@ Future<SettingsTestHarness> _buildState(String state) async {
       final SettingsTestHarness harness = SettingsTestHarness();
       await harness.loadInitial(
         legalStatuses: settingsCurrentLegalStatuses(),
-        sessions: <Map<String, Object?>>[
-          settingsSessionJson(id: 'ses_other'),
-        ],
+        sessions: <Map<String, Object?>>[settingsSessionJson(id: 'ses_other')],
       );
       harness.transport.enqueueJson(500, body: errorJson());
       await harness.controller.revokeSession('ses_other');
@@ -232,7 +226,7 @@ String _expectedTextFor(String state) {
     'cancelError' => "We couldn't cancel the email change",
     'codeError' => "That code didn't work",
     'mfaError' => "We couldn't update multi-factor authentication",
-    'credentialError' => "We couldn't update your sign-in credential",
+    'credentialError' => "We couldn't update your password",
     'sessionsEmpty' => 'Your active signed-in sessions will appear here.',
     'sessionsError' => "We couldn't load active sessions",
     'revokeError' => "We couldn't revoke that session",
