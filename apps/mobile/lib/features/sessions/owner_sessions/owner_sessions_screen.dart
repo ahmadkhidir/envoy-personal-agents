@@ -2,9 +2,9 @@
 /// `docs/Envoy/screens/02-owner-sessions.md`; `FEAT-003`; `C-025`, `C-026`;
 /// `docs/Envoy/user-flow/02-direct-personal-agent.md`).
 ///
-/// The owner session list owns the screen: each resumable session card shows
-/// its capitalised title, status, activity time, and an actions menu opening
-/// edit and delete popup modals. Starting a fresh session calls `C-025` and
+/// The owner session list owns the screen: cards are grouped by activity date,
+/// each showing its capitalised title and (only when not active) status, with
+/// an actions menu opening edit and delete popup modals. Starting a fresh session calls `C-025` and
 /// navigates to the declared `/sessions/:id` route, while delete runs through
 /// the shared destructive confirmation overlay with consequence text. Every
 /// declared state composes shared theme tokens, shell, state views, notices,
@@ -416,18 +416,33 @@ class _OwnerSessionsScreenState extends ConsumerState<OwnerSessionsScreen> {
         onAction: canCreate ? () => unawaited(_createSession()) : null,
       );
     }
+    final List<(DateTime, List<OwnerSession>)> groups =
+        <(DateTime, List<OwnerSession>)>[];
+    for (final OwnerSession session in _controller.sessions) {
+      final DateTime local = session.updatedAt.toLocal();
+      final DateTime day = DateTime(local.year, local.month, local.day);
+      if (groups.isEmpty || groups.last.$1 != day) {
+        groups.add((day, <OwnerSession>[session]));
+      } else {
+        groups.last.$2.add(session);
+      }
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        for (var index = 0; index < _controller.sessions.length; index++) ...[
-          if (index > 0) SizedBox(height: spacing.space3),
-          _buildSessionCard(
-            context,
-            l10n,
-            sharedL10n,
-            _controller.sessions[index],
-          ),
+        for (var groupIndex = 0; groupIndex < groups.length; groupIndex++) ...[
+          if (groupIndex > 0) SizedBox(height: spacing.space4),
+          _buildDateGroupHeader(context, groups[groupIndex].$1, groups[groupIndex].$2.first.updatedAt),
+          SizedBox(height: spacing.space2),
+          for (var index = 0; index < groups[groupIndex].$2.length; index++) ...[
+            if (index > 0) SizedBox(height: spacing.space3),
+            _buildSessionCard(
+              context,
+              l10n,
+              groups[groupIndex].$2[index],
+            ),
+          ],
         ],
       ],
     );
@@ -473,6 +488,31 @@ class _OwnerSessionsScreenState extends ConsumerState<OwnerSessionsScreen> {
     );
   }
 
+  Widget _buildDateGroupHeader(
+    BuildContext context,
+    DateTime day,
+    DateTime sample,
+  ) {
+    final String label = context.formats.date(sample);
+    final String keyPart =
+        '${day.year.toString().padLeft(4, '0')}-'
+        '${day.month.toString().padLeft(2, '0')}-'
+        '${day.day.toString().padLeft(2, '0')}';
+    return Padding(
+      padding: EdgeInsets.only(bottom: context.spacing.space1),
+      child: Semantics(
+        header: true,
+        child: Text(
+          label,
+          key: ValueKey<String>('owner-sessions-day-$keyPart'),
+          style: context.typography.label.copyWith(
+            color: context.colors.textSecondary,
+          ),
+        ),
+      ),
+    );
+  }
+
   String _displayTitle(String title) {
     final String trimmed = title.trim();
     if (trimmed.isEmpty) {
@@ -484,7 +524,6 @@ class _OwnerSessionsScreenState extends ConsumerState<OwnerSessionsScreen> {
   Widget _buildSessionCard(
     BuildContext context,
     OwnerSessionsLocalizations l10n,
-    EnvoyLocalizations sharedL10n,
     OwnerSession session,
   ) {
     final EnvoyColors colors = context.colors;
@@ -495,140 +534,130 @@ class _OwnerSessionsScreenState extends ConsumerState<OwnerSessionsScreen> {
     );
     final bool deleting = _controller.isDeleting(session.id);
     final String title = _displayTitle(session.title);
-    final String activityTime = context.formats.dateTime(session.updatedAt);
+    final bool showStatus = session.status != OwnerSessionStatus.active;
     final ({EnvoyStatusTone tone, IconData icon}) statusAppearance =
         _statusAppearance(session.status);
     final String statusLabel = ownerSessionsStatusLabel(l10n, session.status);
     final bool menuEnabled = canMutate && !deleting;
 
-    return EnvoyCard(
-      key: ValueKey<String>('owner-session-${session.id}'),
-      padding: EdgeInsets.zero,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: <Widget>[
-          Expanded(
-            child: Material(
-              type: MaterialType.transparency,
-              child: InkWell(
-                key: ValueKey<String>('owner-session-open-${session.id}'),
-                borderRadius: context.radii.md,
-                onTap: canMutate && !deleting
-                    ? () => _openSession(session)
-                    : null,
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    spacing.space4,
-                    spacing.space3,
-                    spacing.space2,
-                    spacing.space3,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      Text(
+    return KeyedSubtree(
+      key: ValueKey<String>('owner-session-open-${session.id}'),
+      child: EnvoyCard(
+        key: ValueKey<String>('owner-session-${session.id}'),
+        padding: EdgeInsets.zero,
+        onTap: canMutate && !deleting ? () => _openSession(session) : null,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  spacing.space4,
+                  spacing.space3,
+                  spacing.space2,
+                  spacing.space3,
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
                         title,
-                        key: ValueKey<String>('owner-session-card-title-${session.id}'),
+                        key: ValueKey<String>(
+                          'owner-session-card-title-${session.id}',
+                        ),
                         style: context.typography.body.copyWith(
                           color: colors.textPrimary,
                         ),
                       ),
-                      SizedBox(height: spacing.space2),
-                      Wrap(
-                        spacing: spacing.space2,
-                        runSpacing: spacing.space1,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: <Widget>[
-                          EnvoyStatusPill(
-                            label: statusLabel,
-                            tone: statusAppearance.tone,
-                            icon: statusAppearance.icon,
-                          ),
-                          EnvoyRowMeta(
-                            icon: LucideIcons.clock,
-                            text: activityTime,
-                          ),
-                        ],
+                    ),
+                    if (showStatus) ...<Widget>[
+                      SizedBox(width: spacing.space2),
+                      EnvoyStatusPill(
+                        label: statusLabel,
+                        tone: statusAppearance.tone,
+                        icon: statusAppearance.icon,
                       ),
                     ],
-                  ),
+                  ],
                 ),
               ),
             ),
-          ),
-          Padding(
-            padding: EdgeInsets.only(right: spacing.space1),
-            child: PopupMenuButton<_SessionMenuAction>(
-              key: ValueKey<String>('owner-session-menu-${session.id}'),
-              enabled: menuEnabled,
-              tooltip: l10n.ownerSessionsMenuFor(title),
-              position: PopupMenuPosition.under,
-              color: colors.surface,
-              surfaceTintColor: colors.surface,
-              shape: RoundedRectangleBorder(
-                borderRadius: context.radii.md,
-              ),
-              icon: Icon(
-                LucideIcons.ellipsisVertical,
-                size: sizing.iconMd,
-                color: menuEnabled ? colors.neutral700 : colors.neutral500,
-              ),
-              onSelected: (_SessionMenuAction action) {
-                switch (action) {
-                  case _SessionMenuAction.edit:
-                    unawaited(_openEditModal(session));
-                  case _SessionMenuAction.delete:
-                    unawaited(_confirmDelete(session));
-                }
-              },
-              itemBuilder: (BuildContext context) {
-                return <PopupMenuEntry<_SessionMenuAction>>[
-                  PopupMenuItem<_SessionMenuAction>(
-                    key: ValueKey<String>('owner-session-edit-${session.id}'),
-                    value: _SessionMenuAction.edit,
-                    child: Row(
-                      children: <Widget>[
-                        Icon(
-                          LucideIcons.pencil,
-                          size: sizing.iconSm,
-                          color: colors.neutral700,
-                        ),
-                        SizedBox(width: spacing.space2),
-                        Text(
-                          l10n.ownerSessionsMenuEditAction,
-                          style: context.typography.body.copyWith(
-                            color: colors.textPrimary,
+            Padding(
+              padding: EdgeInsets.only(right: spacing.space1),
+              child: PopupMenuButton<_SessionMenuAction>(
+                key: ValueKey<String>('owner-session-menu-${session.id}'),
+                enabled: menuEnabled,
+                tooltip: l10n.ownerSessionsMenuFor(title),
+                position: PopupMenuPosition.under,
+                color: colors.surface,
+                surfaceTintColor: colors.surface,
+                shape: RoundedRectangleBorder(
+                  borderRadius: context.radii.md,
+                ),
+                icon: Icon(
+                  LucideIcons.ellipsisVertical,
+                  size: sizing.iconMd,
+                  color: menuEnabled ? colors.neutral700 : colors.neutral500,
+                ),
+                onSelected: (_SessionMenuAction action) {
+                  switch (action) {
+                    case _SessionMenuAction.edit:
+                      unawaited(_openEditModal(session));
+                    case _SessionMenuAction.delete:
+                      unawaited(_confirmDelete(session));
+                  }
+                },
+                itemBuilder: (BuildContext context) {
+                  return <PopupMenuEntry<_SessionMenuAction>>[
+                    PopupMenuItem<_SessionMenuAction>(
+                      key: ValueKey<String>('owner-session-edit-${session.id}'),
+                      value: _SessionMenuAction.edit,
+                      child: Row(
+                        children: <Widget>[
+                          Icon(
+                            LucideIcons.pencil,
+                            size: sizing.iconSm,
+                            color: colors.neutral700,
                           ),
-                        ),
-                      ],
+                          SizedBox(width: spacing.space2),
+                          Text(
+                            l10n.ownerSessionsMenuEditAction,
+                            style: context.typography.body.copyWith(
+                              color: colors.textPrimary,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  PopupMenuItem<_SessionMenuAction>(
-                    key: ValueKey<String>('owner-session-delete-${session.id}'),
-                    value: _SessionMenuAction.delete,
-                    child: Row(
-                      children: <Widget>[
-                        Icon(
-                          LucideIcons.trash2,
-                          size: sizing.iconSm,
-                          color: colors.danger700,
-                        ),
-                        SizedBox(width: spacing.space2),
-                        Text(
-                          l10n.ownerSessionsMenuDeleteAction,
-                          style: context.typography.body.copyWith(
+                    PopupMenuItem<_SessionMenuAction>(
+                      key: ValueKey<String>(
+                        'owner-session-delete-${session.id}',
+                      ),
+                      value: _SessionMenuAction.delete,
+                      child: Row(
+                        children: <Widget>[
+                          Icon(
+                            LucideIcons.trash2,
+                            size: sizing.iconSm,
                             color: colors.danger700,
                           ),
-                        ),
-                      ],
+                          SizedBox(width: spacing.space2),
+                          Text(
+                            l10n.ownerSessionsMenuDeleteAction,
+                            style: context.typography.body.copyWith(
+                              color: colors.danger700,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ];
-              },
+                  ];
+                },
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
