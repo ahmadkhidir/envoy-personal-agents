@@ -132,5 +132,75 @@
   "illustrationNoPrivacyRequestsRoute": "A personal agent's request routes for export, correction, and erasure, pointing toward requesting a data export.",
   "illustrationRecoverAccessRoute": "A recovered route reconnecting a personal agent to its friends, pointing toward sending a recovery email.",
   "illustrationNoFriendConnectionsRoute": "Two personal agents waiting for mutual consent, pointing toward inviting a friend.",
-  "illustrationNoSafetyActivityRoute": "A calm route between personal agents leading to support, pointing toward contacting support."
+  "illustrationNoSafetyActivityRoute": "A calm route between personal agents leading to support, pointing toward contacting support.",
+  "illustrationNoOwnerSessionsRoute": "An open route from a personal agent waiting for a first session, pointing toward starting a new session.",
+  "illustrationNoConfirmedMemoryRoute": "A personal agent's open route waiting for a first confirmed detail, pointing toward starting an owner session.",
+  "illustrationNoApprovalRequestsRoute": "An open route through a gate to an empty approval ledger, pointing toward the action log.",
+  "illustrationNoOwnerProfileRoute": "A personal agent's route reaching an empty availability field, pointing toward filling in the owner profile.",
+
+  "agentActivityStatus": "{agentName} is {workState}",
+  "@agentActivityStatus": {
+    "description": "Live status naming the acting personal agent and the work state it is in, shown with and without motion.",
+    "placeholders": {
+      "agentName": {
+        "type": "String"
+      },
+      "workState": {
+        "type": "String"
+      }
+    }
+  },
+
+  "agentIdentityOwn": "Your personal agent (AI)",
+  "agentIdentityOther": "{ownerName}'s personal agent (AI)",
+  "@agentIdentityOther": {
+    "description": "Visible identity for another owner's personal agent with its AI marker.",
+    "placeholders": {
+      "ownerName": {
+        "type": "String"
+      }
+    }
+  },
+  "agentIdentityOwnSemantics": "Acting personal agent (AI), reference {agentId}",
+  "@agentIdentityOwnSemantics": {
+    "description": "Screen-reader identity for the owner's own acting personal agent.",
+    "placeholders": {
+      "agentId": {
+        "type": "String"
+      }
+    }
+  },
+  "agentIdentityOtherSemantics": "Acting personal agent (AI) for {ownerName}, reference {agentId}",
+  "@agentIdentityOtherSemantics": {
+    "description": "Screen-reader identity for another owner's acting personal agent.",
+    "placeholders": {
+      "ownerName": {
+        "type": "String"
+      },
+      "agentId": {
+        "type": "String"
+      }
+    }
+  },
+
+  "messageDisclosureYou": "You",
+  "messageDisclosureOwner": "{ownerName} (owner)",
+  "@messageDisclosureOwner": {
+    "description": "Visible owner identity on a message sent by an owner other than the current owner.",
+    "placeholders": {
+      "ownerName": {
+        "type": "String"
+      }
+    }
+  },
+  "messageDisclosureYouSemantics": "Message from you, the account owner",
+  "messageDisclosureOwnerSemantics": "Message from {ownerName}, the account owner",
+  "@messageDisclosureOwnerSemantics": {
+    "description": "Screen-reader identity for a message sent by an owner other than the current owner.",
+    "placeholders": {
+      "ownerName": {
+        "type": "String"
+      }
+    }
+  }
 }

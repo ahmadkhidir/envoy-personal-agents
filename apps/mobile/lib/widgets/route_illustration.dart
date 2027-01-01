@@ -1,6 +1,8 @@
-/// Shared route illustration widget for the eight Phase 1 declared assets
-/// (`docs/Envoy/branding.md` § Asset Style Guide → Illustration Direction,
-/// § Motion Direction; `docs/Envoy/screens.md` § Shared Assets; NFR-027).
+/// Shared route illustration widget for the declared Phase 1 and Phase 2
+/// assets (`docs/Envoy/branding.md` § Asset Style Guide → Illustration
+/// Direction, § Motion Direction; `docs/Envoy/screens.md` § Shared Assets;
+/// `docs/Envoy/screens/02-owner-sessions.md`, `07-memory.md`,
+/// `08-approvals.md`, `14-owner-profile.md`; NFR-027).
 ///
 /// Each illustration carries a localized screen-reader label, renders a token-
 /// styled fallback if the asset is missing, and collapses its entrance motion
@@ -13,7 +15,8 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/l10n.dart';
 import '../theme/theme.dart';
 
-/// The eight Phase 1 route illustrations in `assets/illustrations/`.
+/// The declared Phase 1 and Phase 2 route illustrations in
+/// `assets/illustrations/`.
 enum EnvoyRouteAsset {
   firstPersonalAgentRoute,
   firstOwnerSignUpRoute,
@@ -23,6 +26,10 @@ enum EnvoyRouteAsset {
   recoverAccessRoute,
   noFriendConnectionsRoute,
   noSafetyActivityRoute,
+  noOwnerSessionsRoute,
+  noConfirmedMemoryRoute,
+  noApprovalRequestsRoute,
+  noOwnerProfileRoute,
 }
 
 extension EnvoyRouteAssetDetail on EnvoyRouteAsset {
@@ -44,6 +51,14 @@ extension EnvoyRouteAssetDetail on EnvoyRouteAsset {
       'assets/illustrations/no-friend-connections-route/master.png',
     EnvoyRouteAsset.noSafetyActivityRoute =>
       'assets/illustrations/no-safety-activity-route/master.png',
+    EnvoyRouteAsset.noOwnerSessionsRoute =>
+      'assets/illustrations/no-owner-sessions-route/master.png',
+    EnvoyRouteAsset.noConfirmedMemoryRoute =>
+      'assets/illustrations/no-confirmed-memory-route/master.png',
+    EnvoyRouteAsset.noApprovalRequestsRoute =>
+      'assets/illustrations/no-approval-requests-route/master.png',
+    EnvoyRouteAsset.noOwnerProfileRoute =>
+      'assets/illustrations/no-owner-profile-route/master.png',
   };
 
   /// Localized screen-reader label describing the illustration's purpose.
@@ -63,6 +78,13 @@ extension EnvoyRouteAssetDetail on EnvoyRouteAsset {
       l10n.illustrationNoFriendConnectionsRoute,
     EnvoyRouteAsset.noSafetyActivityRoute =>
       l10n.illustrationNoSafetyActivityRoute,
+    EnvoyRouteAsset.noOwnerSessionsRoute =>
+      l10n.illustrationNoOwnerSessionsRoute,
+    EnvoyRouteAsset.noConfirmedMemoryRoute =>
+      l10n.illustrationNoConfirmedMemoryRoute,
+    EnvoyRouteAsset.noApprovalRequestsRoute =>
+      l10n.illustrationNoApprovalRequestsRoute,
+    EnvoyRouteAsset.noOwnerProfileRoute => l10n.illustrationNoOwnerProfileRoute,
   };
 }
 

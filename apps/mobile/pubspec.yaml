@@ -42,3 +42,9 @@ flutter:
     - assets/illustrations/recover-access-route/master.png
     - assets/illustrations/no-friend-connections-route/master.png
     - assets/illustrations/no-safety-activity-route/master.png
+    - assets/illustrations/no-owner-sessions-route/master.png
+    - assets/illustrations/no-confirmed-memory-route/master.png
+    - assets/illustrations/no-approval-requests-route/master.png
+    - assets/illustrations/no-owner-profile-route/master.png
+    - assets/motion/agent-activity-motion/master.mp4
+    - assets/motion/agent-activity-motion/loop.webp

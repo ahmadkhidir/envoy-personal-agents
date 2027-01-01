@@ -6,8 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import 'widget_test_harness.dart';
 
 void main() {
-  test('the eight Phase 1 route assets map to unique bundled paths and '
-      'non-empty screen-reader labels', () {
+  test('the declared Phase 1 and Phase 2 route assets map to unique bundled '
+      'paths and non-empty screen-reader labels', () {
     final EnvoyLocalizations l10n = lookupEnvoyLocalizations(
       const Locale('en'),
     );
@@ -17,7 +17,23 @@ void main() {
       expect(paths.add(asset.assetPath), isTrue);
       expect(asset.semanticLabel(l10n).trim(), isNotEmpty);
     }
-    expect(EnvoyRouteAsset.values, hasLength(8));
+    expect(EnvoyRouteAsset.values, hasLength(12));
+    expect(
+      EnvoyRouteAsset.noOwnerSessionsRoute.assetPath,
+      'assets/illustrations/no-owner-sessions-route/master.png',
+    );
+    expect(
+      EnvoyRouteAsset.noConfirmedMemoryRoute.assetPath,
+      'assets/illustrations/no-confirmed-memory-route/master.png',
+    );
+    expect(
+      EnvoyRouteAsset.noApprovalRequestsRoute.assetPath,
+      'assets/illustrations/no-approval-requests-route/master.png',
+    );
+    expect(
+      EnvoyRouteAsset.noOwnerProfileRoute.assetPath,
+      'assets/illustrations/no-owner-profile-route/master.png',
+    );
   });
 
   testWidgets('illustration exposes its screen-reader label and uses the '
