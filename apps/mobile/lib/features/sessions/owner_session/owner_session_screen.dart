@@ -180,15 +180,69 @@ class _OwnerSessionScreenState extends ConsumerState<OwnerSessionScreen> {
       title: l10n.ownerSessionScreenTitle,
       selectedRoute: AppRoutes.ownerSessions,
       onNavigate: _navigate,
-      scrollable: true,
+      scrollable: false,
       showBackButton: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          ..._buildNotices(context, l10n, sharedL10n),
-          _buildBody(context, l10n, sharedL10n),
-        ],
-      ),
+      actions: <Widget>[
+        EnvoyIconButton(
+          key: const ValueKey<String>('owner-session-rename-open'),
+          icon: LucideIcons.pencil,
+          label: l10n.ownerSessionRenameAction,
+          onPressed: _controller.canRenameTitle && !_controller.isRenamingTitle
+              ? _openRenameTitle
+              : null,
+        ),
+      ],
+      child: _buildShellBody(context, l10n, sharedL10n),
+    );
+  }
+
+  /// Pins the composer at the bottom while notices, the title/rename editor,
+  /// search, the conversation, and the remembered-detail prompt scroll above it
+  /// (`docs/Envoy/screens/03-owner-session.md`; Screen 3 `/sessions/:id`).
+  Widget _buildShellBody(
+    BuildContext context,
+    OwnerSessionLocalizations l10n,
+    EnvoyLocalizations sharedL10n,
+  ) {
+    final EnvoySpacing spacing = context.spacing;
+    final bool hasLoaded = _controller.hasLoaded;
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final double maxComposerHeight = constraints.maxHeight * 0.7;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Expanded(
+              child: SingleChildScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    ..._buildNotices(context, l10n, sharedL10n),
+                    if (hasLoaded)
+                      _buildLoadedContent(context, l10n, sharedL10n)
+                    else
+                      _buildUnloadedBody(context, l10n, sharedL10n),
+                  ],
+                ),
+              ),
+            ),
+            if (hasLoaded) ...<Widget>[
+              SizedBox(height: spacing.space3),
+              // The composer stays pinned to the bottom; at extreme enlarged
+              // text its own status content scrolls instead of crowding out the
+              // conversation or overflowing the viewport.
+              ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: maxComposerHeight),
+                child: SingleChildScrollView(
+                  child: _buildComposer(context, l10n, sharedL10n),
+                ),
+              ),
+            ],
+          ],
+        );
+      },
     );
   }
 
@@ -259,34 +313,38 @@ class _OwnerSessionScreenState extends ConsumerState<OwnerSessionScreen> {
     return notices;
   }
 
-  Widget _buildBody(
+  Widget _buildUnloadedBody(
+    BuildContext context,
+    OwnerSessionLocalizations l10n,
+    EnvoyLocalizations sharedL10n,
+  ) {
+    if (_controller.isOffline) {
+      return _buildOfflineUnavailable(context, l10n);
+    }
+    final OwnerSessionIssue? issue = _controller.loadIssue;
+    if (issue != null) {
+      final bool canRetry =
+          _controller.canRetryLoad && ownerSessionIssueIsRetryable(issue);
+      return EnvoyCard(
+        child: EnvoyErrorView(
+          title: l10n.ownerSessionLoadErrorTitle,
+          message: ownerSessionIssueMessage(l10n, issue),
+          retryLabel: sharedL10n.commonRetry,
+          onRetry: canRetry ? () => unawaited(_controller.refresh()) : null,
+        ),
+      );
+    }
+    return EnvoyCard(
+      child: EnvoyLoadingView(message: l10n.ownerSessionLoading),
+    );
+  }
+
+  Widget _buildLoadedContent(
     BuildContext context,
     OwnerSessionLocalizations l10n,
     EnvoyLocalizations sharedL10n,
   ) {
     final EnvoySpacing spacing = context.spacing;
-    if (!_controller.hasLoaded) {
-      if (_controller.isOffline) {
-        return _buildOfflineUnavailable(context, l10n);
-      }
-      final OwnerSessionIssue? issue = _controller.loadIssue;
-      if (issue != null) {
-        final bool canRetry =
-            _controller.canRetryLoad && ownerSessionIssueIsRetryable(issue);
-        return EnvoyCard(
-          child: EnvoyErrorView(
-            title: l10n.ownerSessionLoadErrorTitle,
-            message: ownerSessionIssueMessage(l10n, issue),
-            retryLabel: sharedL10n.commonRetry,
-            onRetry: canRetry ? () => unawaited(_controller.refresh()) : null,
-          ),
-        );
-      }
-      return EnvoyCard(
-        child: EnvoyLoadingView(message: l10n.ownerSessionLoading),
-      );
-    }
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -303,7 +361,7 @@ class _OwnerSessionScreenState extends ConsumerState<OwnerSessionScreen> {
           ),
           SizedBox(height: spacing.space3),
         ],
-        _buildTitleHeader(context, l10n),
+        _buildTitleHeader(context),
         if (_controller.isRenamingTitle) ...<Widget>[
           SizedBox(height: spacing.space3),
           _buildRenameEditor(context, l10n, sharedL10n),
@@ -316,8 +374,6 @@ class _OwnerSessionScreenState extends ConsumerState<OwnerSessionScreen> {
           SizedBox(height: spacing.space5),
           _buildMemoryPrompt(context, l10n, sharedL10n),
         ],
-        SizedBox(height: spacing.space5),
-        _buildComposer(context, l10n, sharedL10n),
       ],
     );
   }
@@ -360,38 +416,19 @@ class _OwnerSessionScreenState extends ConsumerState<OwnerSessionScreen> {
     );
   }
 
-  Widget _buildTitleHeader(
-    BuildContext context,
-    OwnerSessionLocalizations l10n,
-  ) {
+  /// Body title header. The rename action lives in the app bar actions so the
+  /// header itself shows only the session title.
+  Widget _buildTitleHeader(BuildContext context) {
     final EnvoyColors colors = context.colors;
-    final EnvoySpacing spacing = context.spacing;
     final String title = _controller.sessionTitle;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Expanded(
-          child: Semantics(
-            header: true,
-            child: Text(
-              title,
-              key: const ValueKey<String>('owner-session-title'),
-              style: context.typography.title.copyWith(
-                color: colors.textPrimary,
-              ),
-            ),
-          ),
-        ),
-        SizedBox(width: spacing.space2),
-        EnvoyIconButton(
-          key: const ValueKey<String>('owner-session-rename-open'),
-          icon: LucideIcons.pencil,
-          label: l10n.ownerSessionRenameAction,
-          onPressed: _controller.canRenameTitle && !_controller.isRenamingTitle
-              ? _openRenameTitle
-              : null,
-        ),
-      ],
+    return Semantics(
+      key: const ValueKey<String>('owner-session-title-header'),
+      header: true,
+      child: Text(
+        title,
+        key: const ValueKey<String>('owner-session-title'),
+        style: context.typography.title.copyWith(color: colors.textPrimary),
+      ),
     );
   }
 
@@ -497,9 +534,7 @@ class _OwnerSessionScreenState extends ConsumerState<OwnerSessionScreen> {
     OwnerSessionLocalizations l10n,
     EnvoyLocalizations sharedL10n,
   ) {
-    final EnvoyColors colors = context.colors;
     final EnvoySpacing spacing = context.spacing;
-    final EnvoySizing sizing = context.sizing;
     final bool searching = _controller.isSearching;
     final OfflineWriteDecision decision = _controller.writeDecision(
       OfflineActionKind.ownerSessionTurn,
@@ -518,53 +553,56 @@ class _OwnerSessionScreenState extends ConsumerState<OwnerSessionScreen> {
     final String searchBlockedReason = _controller.isOffline
         ? l10n.ownerSessionSearchOfflineReason
         : ownerSessionBlockedReason(l10n, decision.blockReason);
+    final bool showClear =
+        _controller.searchQuery.isNotEmpty ||
+        _controller.hasSearchResults ||
+        issue != null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        EnvoyTextField(
-          key: const ValueKey<String>('owner-session-search-field'),
-          label: l10n.ownerSessionSearchLabel,
-          hint: l10n.ownerSessionSearchHint,
-          controller: _searchField,
-          enabled: canSearch,
-          textInputAction: TextInputAction.search,
-          prefixIcon: Icon(
-            LucideIcons.search,
-            size: sizing.iconSm,
-            color: canSearch ? colors.neutral700 : colors.neutral500,
-          ),
-          onChanged: _controller.updateSearchQuery,
-          onSubmitted: (_) {
-            if (canSearch && _controller.searchQuery.trim().isNotEmpty) {
-              unawaited(_controller.submitSearch());
-            }
-          },
-        ),
-        SizedBox(height: spacing.space2),
-        Wrap(
-          spacing: spacing.space2,
-          runSpacing: spacing.space2,
-          crossAxisAlignment: WrapCrossAlignment.center,
+        Row(
+          key: const ValueKey<String>('owner-session-search-row'),
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: <Widget>[
-            EnvoySecondaryButton(
+            Expanded(
+              child: EnvoyTextField(
+                key: const ValueKey<String>('owner-session-search-field'),
+                label: l10n.ownerSessionSearchLabel,
+                hint: l10n.ownerSessionSearchHint,
+                controller: _searchField,
+                enabled: canSearch,
+                textInputAction: TextInputAction.search,
+                onChanged: _controller.updateSearchQuery,
+                onSubmitted: (_) {
+                  if (canSearch && _controller.searchQuery.trim().isNotEmpty) {
+                    unawaited(_controller.submitSearch());
+                  }
+                },
+              ),
+            ),
+            SizedBox(width: spacing.space2),
+            _buildCompactIconAction(
               key: const ValueKey<String>('owner-session-search-submit'),
-              label: l10n.ownerSessionSearchAction,
               icon: LucideIcons.search,
+              label: l10n.ownerSessionSearchAction,
+              busyLabel: sharedL10n.buttonBusySemantics(
+                l10n.ownerSessionSearchAction,
+              ),
               loading: searching,
               onPressed: canSearch && _controller.searchQuery.trim().isNotEmpty
                   ? () => unawaited(_controller.submitSearch())
                   : null,
             ),
-            if (_controller.searchQuery.isNotEmpty ||
-                _controller.hasSearchResults ||
-                issue != null)
-              EnvoyTextButton(
+            if (showClear) ...<Widget>[
+              SizedBox(width: spacing.space2),
+              EnvoyIconButton(
                 key: const ValueKey<String>('owner-session-search-clear'),
-                label: l10n.ownerSessionSearchClearAction,
                 icon: LucideIcons.x,
+                label: l10n.ownerSessionSearchClearAction,
                 onPressed: canClear ? _controller.clearSearch : null,
               ),
+            ],
           ],
         ),
         if (!decision.isAllowed) ...<Widget>[
@@ -587,6 +625,52 @@ class _OwnerSessionScreenState extends ConsumerState<OwnerSessionScreen> {
           SizedBox(height: spacing.space3),
           _buildSearchResults(context, l10n),
         ],
+      ],
+    );
+  }
+
+  /// Compact icon-only action that keeps its accessible label and overlays a
+  /// token-sized progress indicator while [loading] without changing the
+  /// button's footprint.
+  Widget _buildCompactIconAction({
+    required Key key,
+    required IconData icon,
+    required String label,
+    required String busyLabel,
+    required bool loading,
+    required VoidCallback? onPressed,
+  }) {
+    final EnvoySizing sizing = context.sizing;
+    final EnvoyColors colors = context.colors;
+    final Widget button = EnvoyIconButton(
+      key: key,
+      icon: icon,
+      label: loading ? busyLabel : label,
+      onPressed: loading ? null : onPressed,
+    );
+    if (!loading) {
+      return button;
+    }
+    return Stack(
+      alignment: Alignment.center,
+      children: <Widget>[
+        Opacity(opacity: 0, child: button),
+        ExcludeSemantics(
+          child: SizedBox(
+            width: sizing.controlTouchMin,
+            height: sizing.controlTouchMin,
+            child: Center(
+              child: SizedBox(
+                width: sizing.iconSm,
+                height: sizing.iconSm,
+                child: CircularProgressIndicator(
+                  strokeWidth: sizing.focusRingWidth,
+                  color: colors.neutral700,
+                ),
+              ),
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -952,30 +1036,39 @@ class _OwnerSessionScreenState extends ConsumerState<OwnerSessionScreen> {
             ),
             SizedBox(height: spacing.space3),
           ],
-          EnvoyTextField(
-            key: const ValueKey<String>('owner-session-composer-field'),
-            label: l10n.ownerSessionComposerLabel,
-            hint: l10n.ownerSessionComposerHint,
-            controller: _composerField,
-            enabled: !working,
-            maxLength: 10000,
-            minLines: 2,
-            maxLines: 5,
-            keyboardType: TextInputType.multiline,
-            textInputAction: TextInputAction.newline,
-            errorText: ownerSessionMessageFieldError(l10n, issue),
-            onChanged: _controller.updateComposerDraft,
-          ),
-          SizedBox(height: spacing.space3),
-          EnvoyPrimaryButton(
-            key: const ValueKey<String>('owner-session-send'),
-            label: l10n.ownerSessionSendAction,
-            icon: LucideIcons.send,
-            loading: working,
-            onPressed: canSend
-                ? () => unawaited(_controller.submitTurn())
-                : null,
-            expand: true,
+          Row(
+            key: const ValueKey<String>('owner-session-composer-row'),
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: <Widget>[
+              Expanded(
+                child: EnvoyTextField(
+                  key: const ValueKey<String>('owner-session-composer-field'),
+                  label: l10n.ownerSessionComposerLabel,
+                  controller: _composerField,
+                  enabled: !working,
+                  maxLength: 10000,
+                  minLines: 1,
+                  maxLines: 3,
+                  keyboardType: TextInputType.multiline,
+                  textInputAction: TextInputAction.newline,
+                  errorText: ownerSessionMessageFieldError(l10n, issue),
+                  onChanged: _controller.updateComposerDraft,
+                ),
+              ),
+              SizedBox(width: spacing.space2),
+              _buildCompactIconAction(
+                key: const ValueKey<String>('owner-session-send'),
+                icon: LucideIcons.send,
+                label: l10n.ownerSessionSendAction,
+                busyLabel: sharedL10n.buttonBusySemantics(
+                  l10n.ownerSessionSendAction,
+                ),
+                loading: working,
+                onPressed: canSend
+                    ? () => unawaited(_controller.submitTurn())
+                    : null,
+              ),
+            ],
           ),
           if (!decision.isAllowed) ...<Widget>[
             SizedBox(height: spacing.space2),
