@@ -28,6 +28,25 @@ enum OfflineActionKind {
   notificationStateChange,
   deviceRegistration,
   ordinaryServerMutation,
+
+  /// Owner session create, rename, or delete (C-025, C-026).
+  ownerSessionMutation,
+
+  /// Owner session turn submission or current-session search write
+  /// (C-027).
+  ownerSessionTurn,
+
+  /// Owner policy rule create, edit, or delete (C-035, C-037).
+  policyRuleMutation,
+
+  /// Owner response design save (C-038).
+  responseDesignMutation,
+
+  /// Owner profile save (C-018).
+  ownerProfileMutation,
+
+  /// Confirmed memory add, correct, or delete (C-043, C-044).
+  memoryMutation,
 }
 
 /// Why a server-owned write cannot be submitted right now.

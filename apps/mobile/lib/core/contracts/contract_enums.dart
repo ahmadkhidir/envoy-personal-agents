@@ -1,4 +1,4 @@
-/// Wire enums shared by the Phase 1 Core Service contracts
+/// Wire enums shared by the Core Service contracts
 /// (`docs/Envoy/schema.md` entity properties and `.contracts/api/paths/`).
 library;
 
@@ -275,6 +275,203 @@ enum SafetyReportStatus {
   static final Map<String, SafetyReportStatus> byWire =
       <String, SafetyReportStatus>{
         for (final SafetyReportStatus value in values) value.wire: value,
+      };
+}
+
+/// Owner session lifecycle state (`OwnerSession.status`; C-025, C-026).
+enum OwnerSessionStatus {
+  active('active'),
+  closed('closed'),
+  deleted('deleted');
+
+  const OwnerSessionStatus(this.wire);
+  final String wire;
+
+  static final Map<String, OwnerSessionStatus> byWire =
+      <String, OwnerSessionStatus>{
+        for (final OwnerSessionStatus value in values) value.wire: value,
+      };
+}
+
+/// Sender kind of a session message (`SessionMessage.senderKind`; C-027).
+enum SessionMessageSenderKind {
+  owner('owner'),
+  personalAgent('personalAgent');
+
+  const SessionMessageSenderKind(this.wire);
+  final String wire;
+
+  static final Map<String, SessionMessageSenderKind> byWire =
+      <String, SessionMessageSenderKind>{
+        for (final SessionMessageSenderKind value in values) value.wire: value,
+      };
+}
+
+/// Turn outcome of a C-027 owner-session message submission.
+enum SessionTurnStatus {
+  completed('completed'),
+  failed('failed');
+
+  const SessionTurnStatus(this.wire);
+  final String wire;
+
+  static final Map<String, SessionTurnStatus> byWire =
+      <String, SessionTurnStatus>{
+        for (final SessionTurnStatus value in values) value.wire: value,
+      };
+}
+
+/// Action category governed by a policy rule or approval request
+/// (`PolicyRule.actionCategory`, `ApprovalRequest.actionCategory`; C-035 to
+/// C-037, C-045, C-046).
+enum PolicyActionCategory {
+  messaging('messaging'),
+  scheduling('scheduling'),
+  dataSharing('dataSharing'),
+  purchases('purchases');
+
+  const PolicyActionCategory(this.wire);
+  final String wire;
+
+  static final Map<String, PolicyActionCategory> byWire =
+      <String, PolicyActionCategory>{
+        for (final PolicyActionCategory value in values) value.wire: value,
+      };
+}
+
+/// Scope kind of a policy rule (`PolicyRule.scopeType`; C-035 to C-037).
+enum PolicyScopeType {
+  friend('friend'),
+  friendGroup('friendGroup'),
+  allFriends('allFriends');
+
+  const PolicyScopeType(this.wire);
+  final String wire;
+
+  static final Map<String, PolicyScopeType> byWire = <String, PolicyScopeType>{
+    for (final PolicyScopeType value in values) value.wire: value,
+  };
+}
+
+/// Permission decision of a policy rule (`PolicyRule.effect`; C-035 to C-037).
+enum PolicyEffect {
+  allow('allow'),
+  deny('deny'),
+  approvalRequired('approvalRequired');
+
+  const PolicyEffect(this.wire);
+  final String wire;
+
+  static final Map<String, PolicyEffect> byWire = <String, PolicyEffect>{
+    for (final PolicyEffect value in values) value.wire: value,
+  };
+}
+
+/// Confirmed memory lifecycle state (`ConfirmedMemory.status`; C-043, C-044).
+enum ConfirmedMemoryStatus {
+  active('active'),
+  deleted('deleted');
+
+  const ConfirmedMemoryStatus(this.wire);
+  final String wire;
+
+  static final Map<String, ConfirmedMemoryStatus> byWire =
+      <String, ConfirmedMemoryStatus>{
+        for (final ConfirmedMemoryStatus value in values) value.wire: value,
+      };
+}
+
+/// Owner decision state of an approval request (`ApprovalRequest.status`;
+/// C-045, C-046).
+enum ApprovalRequestStatus {
+  pending('pending'),
+  approved('approved'),
+  denied('denied');
+
+  const ApprovalRequestStatus(this.wire);
+  final String wire;
+
+  static final Map<String, ApprovalRequestStatus> byWire =
+      <String, ApprovalRequestStatus>{
+        for (final ApprovalRequestStatus value in values) value.wire: value,
+      };
+}
+
+/// Kind of gated action presented to the owner (`ApprovalRequest.actionType`;
+/// C-045, C-046).
+enum ApprovalActionType {
+  email('email'),
+  calendar('calendar'),
+  purchase('purchase'),
+  contract('contract'),
+  other('other');
+
+  const ApprovalActionType(this.wire);
+  final String wire;
+
+  static final Map<String, ApprovalActionType> byWire =
+      <String, ApprovalActionType>{
+        for (final ApprovalActionType value in values) value.wire: value,
+      };
+}
+
+/// Why a gated action requires owner approval (`ApprovalRequest.approvalReason`;
+/// C-045, C-046).
+enum ApprovalReason {
+  highRisk('highRisk'),
+  overSpendLimit('overSpendLimit'),
+  contract('contract');
+
+  const ApprovalReason(this.wire);
+  final String wire;
+
+  static final Map<String, ApprovalReason> byWire = <String, ApprovalReason>{
+    for (final ApprovalReason value in values) value.wire: value,
+  };
+}
+
+/// Owner decision submitted to C-046 `PATCH /approvals/{approvalRequestId}`.
+enum ApprovalDecision {
+  approve('approve'),
+  deny('deny');
+
+  const ApprovalDecision(this.wire);
+  final String wire;
+}
+
+/// Kind of connected action attempted (`ConnectedAction.actionType`; C-045,
+/// C-046).
+enum ConnectedActionType {
+  emailSend('emailSend'),
+  calendarCreate('calendarCreate'),
+  calendarUpdate('calendarUpdate'),
+  purchase('purchase'),
+  other('other');
+
+  const ConnectedActionType(this.wire);
+  final String wire;
+
+  static final Map<String, ConnectedActionType> byWire =
+      <String, ConnectedActionType>{
+        for (final ConnectedActionType value in values) value.wire: value,
+      };
+}
+
+/// Execution outcome of a connected action (`ConnectedAction.status`; C-045,
+/// C-046). Unknown outcomes are never retried automatically.
+enum ConnectedActionStatus {
+  proposed('proposed'),
+  executed('executed'),
+  failed('failed'),
+  denied('denied'),
+  unknown('unknown');
+
+  const ConnectedActionStatus(this.wire);
+  final String wire;
+
+  static final Map<String, ConnectedActionStatus> byWire =
+      <String, ConnectedActionStatus>{
+        for (final ConnectedActionStatus value in values) value.wire: value,
       };
 }
 
