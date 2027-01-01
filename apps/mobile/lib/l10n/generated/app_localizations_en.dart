@@ -248,4 +248,60 @@ class EnvoyLocalizationsEn extends EnvoyLocalizations {
   @override
   String get illustrationNoSafetyActivityRoute =>
       'A calm route between personal agents leading to support, pointing toward contacting support.';
+
+  @override
+  String get illustrationNoOwnerSessionsRoute =>
+      'An open route from a personal agent waiting for a first session, pointing toward starting a new session.';
+
+  @override
+  String get illustrationNoConfirmedMemoryRoute =>
+      'A personal agent\'s open route waiting for a first confirmed detail, pointing toward starting an owner session.';
+
+  @override
+  String get illustrationNoApprovalRequestsRoute =>
+      'An open route through a gate to an empty approval ledger, pointing toward the action log.';
+
+  @override
+  String get illustrationNoOwnerProfileRoute =>
+      'A personal agent\'s route reaching an empty availability field, pointing toward filling in the owner profile.';
+
+  @override
+  String agentActivityStatus(String agentName, String workState) {
+    return '$agentName is $workState';
+  }
+
+  @override
+  String get agentIdentityOwn => 'Your personal agent (AI)';
+
+  @override
+  String agentIdentityOther(String ownerName) {
+    return '$ownerName\'s personal agent (AI)';
+  }
+
+  @override
+  String agentIdentityOwnSemantics(String agentId) {
+    return 'Acting personal agent (AI), reference $agentId';
+  }
+
+  @override
+  String agentIdentityOtherSemantics(String ownerName, String agentId) {
+    return 'Acting personal agent (AI) for $ownerName, reference $agentId';
+  }
+
+  @override
+  String get messageDisclosureYou => 'You';
+
+  @override
+  String messageDisclosureOwner(String ownerName) {
+    return '$ownerName (owner)';
+  }
+
+  @override
+  String get messageDisclosureYouSemantics =>
+      'Message from you, the account owner';
+
+  @override
+  String messageDisclosureOwnerSemantics(String ownerName) {
+    return 'Message from $ownerName, the account owner';
+  }
 }

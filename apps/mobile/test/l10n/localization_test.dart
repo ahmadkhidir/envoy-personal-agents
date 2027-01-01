@@ -41,6 +41,44 @@ void main() {
     );
   });
 
+  test('shared Phase 2 illustration, motion, and disclosure copy is available '
+      'from the shared catalog', () {
+    final EnvoyLocalizations l10n = lookupEnvoyLocalizations(
+      const Locale('en'),
+    );
+    expect(l10n.illustrationNoOwnerSessionsRoute, contains('new session'));
+    expect(
+      l10n.illustrationNoConfirmedMemoryRoute,
+      contains('confirmed detail'),
+    );
+    expect(l10n.illustrationNoApprovalRequestsRoute, contains('action log'));
+    expect(l10n.illustrationNoOwnerProfileRoute, contains('owner profile'));
+    expect(
+      l10n.agentActivityStatus('Your personal agent (AI)', 'working'),
+      'Your personal agent (AI) is working',
+    );
+    expect(l10n.agentIdentityOwn, 'Your personal agent (AI)');
+    expect(l10n.agentIdentityOther('Zoe'), "Zoe's personal agent (AI)");
+    expect(
+      l10n.agentIdentityOwnSemantics('pa_1'),
+      'Acting personal agent (AI), reference pa_1',
+    );
+    expect(
+      l10n.agentIdentityOtherSemantics('Zoe', 'pa_2'),
+      'Acting personal agent (AI) for Zoe, reference pa_2',
+    );
+    expect(l10n.messageDisclosureYou, 'You');
+    expect(l10n.messageDisclosureOwner('Zoe'), 'Zoe (owner)');
+    expect(
+      l10n.messageDisclosureYouSemantics,
+      'Message from you, the account owner',
+    );
+    expect(
+      l10n.messageDisclosureOwnerSemantics('Zoe'),
+      'Message from Zoe, the account owner',
+    );
+  });
+
   test('numbers, dates, and badge counts format through platform locale APIs '
       'and keep English fallback', () {
     const EnvoyLocaleFormatters english = EnvoyLocaleFormatters(Locale('en'));

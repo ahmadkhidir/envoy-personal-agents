@@ -468,6 +468,84 @@ abstract class EnvoyLocalizations {
   /// In en, this message translates to:
   /// **'A calm route between personal agents leading to support, pointing toward contacting support.'**
   String get illustrationNoSafetyActivityRoute;
+
+  /// No description provided for @illustrationNoOwnerSessionsRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'An open route from a personal agent waiting for a first session, pointing toward starting a new session.'**
+  String get illustrationNoOwnerSessionsRoute;
+
+  /// No description provided for @illustrationNoConfirmedMemoryRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'A personal agent\'s open route waiting for a first confirmed detail, pointing toward starting an owner session.'**
+  String get illustrationNoConfirmedMemoryRoute;
+
+  /// No description provided for @illustrationNoApprovalRequestsRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'An open route through a gate to an empty approval ledger, pointing toward the action log.'**
+  String get illustrationNoApprovalRequestsRoute;
+
+  /// No description provided for @illustrationNoOwnerProfileRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'A personal agent\'s route reaching an empty availability field, pointing toward filling in the owner profile.'**
+  String get illustrationNoOwnerProfileRoute;
+
+  /// Live status naming the acting personal agent and the work state it is in, shown with and without motion.
+  ///
+  /// In en, this message translates to:
+  /// **'{agentName} is {workState}'**
+  String agentActivityStatus(String agentName, String workState);
+
+  /// No description provided for @agentIdentityOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'Your personal agent (AI)'**
+  String get agentIdentityOwn;
+
+  /// Visible identity for another owner's personal agent with its AI marker.
+  ///
+  /// In en, this message translates to:
+  /// **'{ownerName}\'s personal agent (AI)'**
+  String agentIdentityOther(String ownerName);
+
+  /// Screen-reader identity for the owner's own acting personal agent.
+  ///
+  /// In en, this message translates to:
+  /// **'Acting personal agent (AI), reference {agentId}'**
+  String agentIdentityOwnSemantics(String agentId);
+
+  /// Screen-reader identity for another owner's acting personal agent.
+  ///
+  /// In en, this message translates to:
+  /// **'Acting personal agent (AI) for {ownerName}, reference {agentId}'**
+  String agentIdentityOtherSemantics(String ownerName, String agentId);
+
+  /// No description provided for @messageDisclosureYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get messageDisclosureYou;
+
+  /// Visible owner identity on a message sent by an owner other than the current owner.
+  ///
+  /// In en, this message translates to:
+  /// **'{ownerName} (owner)'**
+  String messageDisclosureOwner(String ownerName);
+
+  /// No description provided for @messageDisclosureYouSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Message from you, the account owner'**
+  String get messageDisclosureYouSemantics;
+
+  /// Screen-reader identity for a message sent by an owner other than the current owner.
+  ///
+  /// In en, this message translates to:
+  /// **'Message from {ownerName}, the account owner'**
+  String messageDisclosureOwnerSemantics(String ownerName);
 }
 
 class _EnvoyLocalizationsDelegate

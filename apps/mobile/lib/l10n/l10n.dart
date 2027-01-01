@@ -21,7 +21,8 @@
 /// `--class` overrides. The feature imports and exports its generated
 /// delegate, then the app shell registers it with
 /// [envoyLocalizationsDelegates]. The root catalog keeps only cross-feature
-/// shell, control, state, legal-overlay, and illustration copy.
+/// shell, control, state, legal-overlay, illustration, motion, and disclosure
+/// copy.
 ///
 /// English is the launch and fallback locale: an unsupported locale resolves
 /// to `en` so the English source string renders instead of failing. Dates,
