@@ -46,6 +46,18 @@
   "ownerSessionsStatusClosed": "Closed",
   "ownerSessionsStatusDeleted": "Deleted",
 
+  "ownerSessionsMenuFor": "Actions for {title}",
+  "@ownerSessionsMenuFor": {
+    "description": "Accessible label for the session actions menu button on one session card.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "ownerSessionsMenuEditAction": "Edit",
+  "ownerSessionsMenuDeleteAction": "Delete",
+  "ownerSessionsEditTitle": "Edit session",
   "ownerSessionsRenameFor": "Rename {title}",
   "@ownerSessionsRenameFor": {
     "description": "Accessible label for the rename button on one owner session.",

@@ -128,20 +128,6 @@ void main() {
                         ownerSessionFixture(id: 'os_1', title: 'Weekend plans'),
                       ],
                     );
-                    if (state == 'renameValidation') {
-                      harness.controller.startRename('os_1');
-                      harness.controller.updateRenameDraft('   ');
-                      await harness.controller.saveRename();
-                    }
-                    if (state == 'renameError') {
-                      harness.controller.startRename('os_1');
-                      harness.controller.updateRenameDraft('Saturday plans');
-                      harness.transport.enqueueJson(
-                        500,
-                        body: ownerSessionsCoreErrorBody(500),
-                      );
-                      await harness.controller.saveRename();
-                    }
                     break;
                 }
                 await pumpOwnerSessionsSurface(
@@ -164,9 +150,51 @@ void main() {
                 if (state == 'loading') {
                   await tester.pump();
                 }
+                if (state == 'renameValidation' ||
+                    state == 'renameError') {
+                  await _tap(
+                    tester,
+                    find.byKey(
+                      const ValueKey<String>('owner-session-menu-os_1'),
+                    ),
+                  );
+                  await _tap(
+                    tester,
+                    find.byKey(
+                      const ValueKey<String>('owner-session-edit-os_1'),
+                    ),
+                  );
+                  final Finder editField = find.byKey(
+                    const ValueKey<String>(
+                      'owner-session-rename-field-os_1',
+                    ),
+                  );
+                  if (state == 'renameValidation') {
+                    await tester.enterText(editField, '   ');
+                  } else {
+                    await tester.enterText(editField, 'Saturday plans');
+                    harness.transport.enqueueJson(
+                      500,
+                      body: ownerSessionsCoreErrorBody(500),
+                    );
+                  }
+                  await _tap(
+                    tester,
+                    find.byKey(
+                      const ValueKey<String>('owner-session-rename-save'),
+                    ),
+                  );
+                  await _settle(tester);
+                }
                 if (state == 'deleteConfirm' ||
                     state == 'deleteError' ||
                     state == 'deleteOffline') {
+                  await _tap(
+                    tester,
+                    find.byKey(
+                      const ValueKey<String>('owner-session-menu-os_1'),
+                    ),
+                  );
                   await _tap(
                     tester,
                     find.byKey(

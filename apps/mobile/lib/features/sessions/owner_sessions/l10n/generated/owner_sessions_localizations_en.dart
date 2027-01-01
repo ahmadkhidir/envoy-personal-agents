@@ -152,6 +152,20 @@ class OwnerSessionsLocalizationsEn extends OwnerSessionsLocalizations {
   String get ownerSessionsStatusDeleted => 'Deleted';
 
   @override
+  String ownerSessionsMenuFor(String title) {
+    return 'Actions for $title';
+  }
+
+  @override
+  String get ownerSessionsMenuEditAction => 'Edit';
+
+  @override
+  String get ownerSessionsMenuDeleteAction => 'Delete';
+
+  @override
+  String get ownerSessionsEditTitle => 'Edit session';
+
+  @override
   String ownerSessionsRenameFor(String title) {
     return 'Rename $title';
   }

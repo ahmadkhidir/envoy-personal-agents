@@ -3,7 +3,7 @@
 /// `C-026`, `C-027`, `C-043`;
 /// `docs/Envoy/user-flow/02-direct-personal-agent.md`).
 ///
-/// Implements the Phase 2 slice: the session title with rename, the message
+/// Implements the Phase 2 slice: the session title in the app bar, the message
 /// conversation as visual focus with owner and personal-agent disclosure,
 /// current-session search, the message composer turn submission, the Agent
 /// activity motion or static reduced-motion working status, the remembered
@@ -62,10 +62,8 @@ class OwnerSessionScreen extends ConsumerStatefulWidget {
 class _OwnerSessionScreenState extends ConsumerState<OwnerSessionScreen> {
   late final TextEditingController _composerField;
   late final TextEditingController _searchField;
-  late final TextEditingController _titleField;
   late final TextEditingController _memoryLabelField;
   late final TextEditingController _memoryDetailField;
-  final FocusNode _titleFocus = FocusNode();
   late final OwnerSessionController _controller;
   late final bool _ownsController;
 
@@ -74,7 +72,6 @@ class _OwnerSessionScreenState extends ConsumerState<OwnerSessionScreen> {
     super.initState();
     _composerField = TextEditingController();
     _searchField = TextEditingController();
-    _titleField = TextEditingController();
     _memoryLabelField = TextEditingController();
     _memoryDetailField = TextEditingController();
     final OwnerSessionController? injected = widget.controller;
@@ -108,10 +105,8 @@ class _OwnerSessionScreenState extends ConsumerState<OwnerSessionScreen> {
     }
     _composerField.dispose();
     _searchField.dispose();
-    _titleField.dispose();
     _memoryLabelField.dispose();
     _memoryDetailField.dispose();
-    _titleFocus.dispose();
     super.dispose();
   }
 
@@ -126,10 +121,6 @@ class _OwnerSessionScreenState extends ConsumerState<OwnerSessionScreen> {
   void _syncFields() {
     _syncText(_composerField, _controller.composerDraft);
     _syncText(_searchField, _controller.searchQuery);
-    _syncText(
-      _titleField,
-      _controller.isRenamingTitle ? _controller.titleDraft : '',
-    );
     _syncText(
       _memoryLabelField,
       _controller.hasMemoryPrompt ? _controller.memoryLabelDraft : '',
@@ -159,16 +150,87 @@ class _OwnerSessionScreenState extends ConsumerState<OwnerSessionScreen> {
     GoRouter.maybeOf(context)?.go(route);
   }
 
-  void _openRenameTitle() {
-    if (!_controller.canRenameTitle || _controller.isRenamingTitle) {
+  Future<void> _openSearchSheet() async {
+    if (!_controller.hasLoaded) {
       return;
     }
-    _controller.startRenameTitle();
-    WidgetsBinding.instance.addPostFrameCallback((Duration _) {
-      if (mounted) {
-        _titleFocus.requestFocus();
-      }
-    });
+    final EnvoyColors colors = context.colors;
+    final EnvoyRadii radii = context.radii;
+    final bool reduced = context.motion.isReduced;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: colors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(radii.radiusLg),
+        ),
+      ),
+      sheetAnimationStyle: reduced ? AnimationStyle.noAnimation : null,
+      builder: (BuildContext sheetContext) {
+        return Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
+          ),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.9,
+            ),
+            child: ListenableBuilder(
+              listenable: _controller,
+              builder: (BuildContext context, Widget? _) {
+                final OwnerSessionLocalizations l10n = context.ownerSessionL10n;
+                final EnvoyLocalizations sharedL10n = context.l10n;
+                return _buildSearchSheet(context, l10n, sharedL10n);
+              },
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildSearchSheet(
+    BuildContext context,
+    OwnerSessionLocalizations l10n,
+    EnvoyLocalizations sharedL10n,
+  ) {
+    final EnvoySpacing spacing = context.spacing;
+    return SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: EdgeInsets.all(spacing.space4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      l10n.ownerSessionSearchLabel,
+                      style: context.typography.heading.copyWith(
+                        color: context.colors.textPrimary,
+                      ),
+                    ),
+                  ),
+                ),
+                EnvoyIconButton(
+                  key: const ValueKey<String>('owner-session-search-close'),
+                  icon: LucideIcons.x,
+                  label: l10n.ownerSessionSearchCloseAction,
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+              ],
+            ),
+            SizedBox(height: spacing.space3),
+            _buildSearchSection(context, l10n, sharedL10n),
+          ],
+        ),
+      ),
+    );
   }
 
   /// The session title shown in the app bar and body header: the loaded
@@ -199,20 +261,18 @@ class _OwnerSessionScreenState extends ConsumerState<OwnerSessionScreen> {
       showBackButton: true,
       actions: <Widget>[
         EnvoyIconButton(
-          key: const ValueKey<String>('owner-session-rename-open'),
-          icon: LucideIcons.pencil,
-          label: l10n.ownerSessionRenameAction,
-          onPressed: _controller.canRenameTitle && !_controller.isRenamingTitle
-              ? _openRenameTitle
-              : null,
+          key: const ValueKey<String>('owner-session-search-open'),
+          icon: LucideIcons.search,
+          label: l10n.ownerSessionSearchAction,
+          onPressed: _controller.hasLoaded ? _openSearchSheet : null,
         ),
       ],
       child: _buildShellBody(context, l10n, sharedL10n),
     );
   }
 
-  /// Pins the composer at the bottom while notices, the title/rename editor,
-  /// search, the conversation, and the remembered-detail prompt scroll above it
+  /// Pins the composer at the bottom while notices, the conversation, and the
+  /// remembered-detail prompt scroll above it
   /// (`docs/Envoy/screens/03-owner-session.md`; Screen 3 `/sessions/:id`).
   Widget _buildShellBody(
     BuildContext context,
@@ -376,13 +436,7 @@ class _OwnerSessionScreenState extends ConsumerState<OwnerSessionScreen> {
           ),
           SizedBox(height: spacing.space3),
         ],
-        if (_controller.isRenamingTitle) ...<Widget>[
-          SizedBox(height: spacing.space3),
-          _buildRenameEditor(context, l10n, sharedL10n),
-        ],
         SizedBox(height: spacing.space4),
-        _buildSearchSection(context, l10n, sharedL10n),
-        SizedBox(height: spacing.space5),
         _buildConversation(context, l10n, sharedL10n),
         if (_controller.hasMemoryPrompt) ...<Widget>[
           SizedBox(height: spacing.space5),
@@ -424,106 +478,6 @@ class _OwnerSessionScreenState extends ConsumerState<OwnerSessionScreen> {
             style: context.typography.body.copyWith(
               color: colors.textSecondary,
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Body title header. The rename action lives in the app bar actions so the
-  /// header itself shows only the session title, using the same capitalised
-  /// display as the app bar.
-  Widget _buildRenameEditor(
-    BuildContext context,
-    OwnerSessionLocalizations l10n,
-    EnvoyLocalizations sharedL10n,
-  ) {
-    final EnvoyColors colors = context.colors;
-    final EnvoySpacing spacing = context.spacing;
-    final bool saving = _controller.isSavingTitle;
-    final OfflineWriteDecision decision = _controller.writeDecision(
-      OfflineActionKind.ownerSessionMutation,
-    );
-    final OwnerSessionIssue? issue = _controller.titleIssue;
-    final OwnerSessionIssue? bannerIssue =
-        issue != null && !ownerSessionTitleIssueIsValidation(issue)
-        ? issue
-        : null;
-    final bool saveEnabled = _controller.canRenameTitle && !saving;
-    final bool canRetryBanner =
-        bannerIssue != null &&
-        _controller.canRetryTitle &&
-        ownerSessionIssueIsRetryable(bannerIssue) &&
-        decision.isAllowed;
-    final String blockedReason = _controller.isOffline
-        ? l10n.ownerSessionTitleOfflineBlocked
-        : ownerSessionBlockedReason(l10n, decision.blockReason);
-
-    return EnvoyCard(
-      key: const ValueKey<String>('owner-session-rename-editor'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Text(
-            l10n.ownerSessionRenameHeading,
-            style: context.typography.heading.copyWith(
-              color: colors.textPrimary,
-            ),
-          ),
-          SizedBox(height: spacing.space3),
-          EnvoyTextField(
-            key: const ValueKey<String>('owner-session-title-field'),
-            label: l10n.ownerSessionTitleLabel,
-            helper: l10n.ownerSessionTitleHelper,
-            controller: _titleField,
-            focusNode: _titleFocus,
-            enabled: !saving,
-            maxLength: 100,
-            textInputAction: TextInputAction.done,
-            errorText: ownerSessionTitleFieldError(l10n, issue),
-            onChanged: _controller.updateTitleDraft,
-            onSubmitted: (_) {
-              if (saveEnabled) {
-                unawaited(_controller.saveTitle());
-              }
-            },
-          ),
-          if (bannerIssue != null) ...<Widget>[
-            SizedBox(height: spacing.space3),
-            EnvoyNoticeBanner(
-              title: l10n.ownerSessionTitleErrorTitle,
-              message: ownerSessionIssueMessage(l10n, bannerIssue),
-              tone: EnvoyStatusTone.danger,
-              actionLabel: canRetryBanner ? sharedL10n.commonRetry : null,
-              onAction: canRetryBanner
-                  ? () => unawaited(_controller.retryTitleRename())
-                  : null,
-            ),
-          ],
-          if (!decision.isAllowed) ...<Widget>[
-            SizedBox(height: spacing.space3),
-            EnvoyBlockedActionReason(reason: blockedReason),
-          ],
-          SizedBox(height: spacing.space3),
-          Wrap(
-            spacing: spacing.space2,
-            runSpacing: spacing.space2,
-            children: <Widget>[
-              EnvoyPrimaryButton(
-                key: const ValueKey<String>('owner-session-title-save'),
-                label: l10n.ownerSessionTitleSaveAction,
-                loading: saving,
-                onPressed: saveEnabled
-                    ? () => unawaited(_controller.saveTitle())
-                    : null,
-              ),
-              EnvoySecondaryButton(
-                key: const ValueKey<String>('owner-session-title-cancel'),
-                label: sharedL10n.commonCancel,
-                onPressed: saving ? null : _controller.cancelRenameTitle,
-              ),
-            ],
           ),
         ],
       ),
