@@ -68,6 +68,14 @@ Text _textByKey(WidgetTester tester, Key key) {
   return tester.widget<Text>(find.byKey(key));
 }
 
+String? _appBarTitle(WidgetTester tester) {
+  final Finder title = find.descendant(
+    of: find.byType(AppBar),
+    matching: find.byType(Text),
+  );
+  return tester.widget<Text>(title.first).data;
+}
+
 void main() {
   group('Screen 3 Owner Session /sessions/:id (FEAT-003, FEAT-010, C-026, C-027, '
       'C-043)', () {
@@ -115,12 +123,16 @@ void main() {
         final List<String> navigated = <String>[];
         await _pumpScreen(tester, harness, onNavigate: navigated.add);
 
-        expect(find.text('Owner Session'), findsOneWidget);
+        expect(find.text('Owner Session'), findsNothing);
         expect(
-          _textByKey(
-            tester,
-            const ValueKey<String>('owner-session-title'),
-          ).data,
+          find.descendant(
+            of: find.byType(AppBar),
+            matching: find.text('Weekend plans'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          _appBarTitle(tester),
           'Weekend plans',
         );
         expect(
@@ -141,7 +153,7 @@ void main() {
         );
         expect(
           tester
-              .widget<EnvoyPrimaryButton>(
+              .widget<EnvoyIconButton>(
                 find.byKey(const ValueKey<String>('owner-session-send')),
               )
               .onPressed,
@@ -235,10 +247,7 @@ void main() {
           'Weekend plans',
         );
         expect(
-          _textByKey(
-            tester,
-            const ValueKey<String>('owner-session-title'),
-          ).data,
+          _appBarTitle(tester),
           'Weekend plans',
         );
 
@@ -253,10 +262,7 @@ void main() {
         );
         expect(find.text('Enter a title for this session.'), findsOneWidget);
         expect(
-          _textByKey(
-            tester,
-            const ValueKey<String>('owner-session-title'),
-          ).data,
+          _appBarTitle(tester),
           'Weekend plans',
         );
         expect(harness.transport.requests, hasLength(2));
@@ -273,10 +279,7 @@ void main() {
         );
         expect(find.text("We couldn't rename this session"), findsOneWidget);
         expect(
-          _textByKey(
-            tester,
-            const ValueKey<String>('owner-session-title'),
-          ).data,
+          _appBarTitle(tester),
           'Weekend plans',
         );
         expect(
@@ -290,10 +293,7 @@ void main() {
         );
         await _tap(tester, find.text('Retry'));
         expect(
-          _textByKey(
-            tester,
-            const ValueKey<String>('owner-session-title'),
-          ).data,
+          _appBarTitle(tester),
           'Saturday plans',
         );
         expect(
@@ -463,7 +463,7 @@ void main() {
         );
         expect(
           tester
-              .widget<EnvoyPrimaryButton>(
+              .widget<EnvoyIconButton>(
                 find.byKey(const ValueKey<String>('owner-session-send')),
               )
               .onPressed,
@@ -526,8 +526,15 @@ void main() {
       );
       await _pumpScreen(tester, harness);
       expect(
-        _textByKey(tester, const ValueKey<String>('owner-session-title')).data,
-        isEmpty,
+        _appBarTitle(tester),
+        'Owner Session',
+      );
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.text('Owner Session'),
+        ),
+        findsOneWidget,
       );
 
       await _enterText(
@@ -568,8 +575,15 @@ void main() {
       );
 
       expect(
-        _textByKey(tester, const ValueKey<String>('owner-session-title')).data,
+        _appBarTitle(tester),
         'Plan my week',
+      );
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.text('Plan my week'),
+        ),
+        findsOneWidget,
       );
       expect(harness.transport.requests, hasLength(4));
       expect(harness.transport.requests[2].method, CoreHttpMethod.post);
@@ -607,7 +621,7 @@ void main() {
       await harness.controller.submitTurn();
       await _pumpScreen(tester, harness);
       expect(
-        _textByKey(tester, const ValueKey<String>('owner-session-title')).data,
+        _appBarTitle(tester),
         'Plan my week',
       );
 
@@ -628,7 +642,7 @@ void main() {
 
       expect(find.text("We couldn't rename this session"), findsOneWidget);
       expect(
-        _textByKey(tester, const ValueKey<String>('owner-session-title')).data,
+        _appBarTitle(tester),
         'Plan my week',
       );
       expect(
@@ -986,7 +1000,7 @@ void main() {
         );
         expect(
           tester
-              .widget<EnvoyPrimaryButton>(
+              .widget<EnvoyIconButton>(
                 find.byKey(const ValueKey<String>('owner-session-send')),
               )
               .onPressed,
@@ -1059,7 +1073,7 @@ void main() {
         );
         expect(
           tester
-              .widget<EnvoyPrimaryButton>(
+              .widget<EnvoyIconButton>(
                 find.byKey(const ValueKey<String>('owner-session-send')),
               )
               .onPressed,
@@ -1109,6 +1123,13 @@ void main() {
           find.byKey(const ValueKey<String>('owner-session-composer')),
           findsNothing,
         );
+        expect(
+          find.descendant(
+            of: find.byType(AppBar),
+            matching: find.text('Owner Session'),
+          ),
+          findsOneWidget,
+        );
       },
     );
 
@@ -1122,6 +1143,13 @@ void main() {
         await _pumpScreen(tester, harness);
 
         expect(find.text("We couldn't load this session"), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(AppBar),
+            matching: find.text('Owner Session'),
+          ),
+          findsOneWidget,
+        );
         expect(
           find.text(
             'Envoy is having trouble right now. Try again in a moment.',
@@ -1143,6 +1171,347 @@ void main() {
         expect(find.text("We couldn't load this session"), findsNothing);
         expect(find.text('Loaded after retry'), findsOneWidget);
         expect(harness.transport.requests, hasLength(3));
+      },
+    );
+
+    testWidgets(
+      'rename action lives in the app bar actions and the body has no duplicate title',
+      (WidgetTester tester) async {
+        final OwnerSessionTestHarness harness = OwnerSessionTestHarness();
+        addTearDown(harness.dispose);
+        await harness.loadInitial();
+        await _pumpScreen(tester, harness);
+
+        final Finder rename = find.byKey(
+          const ValueKey<String>('owner-session-rename-open'),
+        );
+        expect(
+          find.descendant(of: find.byType(AppBar), matching: rename),
+          findsOneWidget,
+        );
+        expect(find.byTooltip('Rename session'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey<String>('owner-session-title-header')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const ValueKey<String>('owner-session-title')),
+          findsNothing,
+        );
+        expect(
+          find.descendant(
+            of: find.byType(AppBar),
+            matching: find.text('Weekend plans'),
+          ),
+          findsOneWidget,
+        );
+
+        await _tap(tester, rename);
+        expect(
+          find.byKey(const ValueKey<String>('owner-session-rename-editor')),
+          findsOneWidget,
+        );
+        expect(tester.widget<EnvoyIconButton>(rename).onPressed, isNull);
+        await _tap(
+          tester,
+          find.byKey(const ValueKey<String>('owner-session-title-cancel')),
+        );
+        expect(tester.widget<EnvoyIconButton>(rename).onPressed, isNotNull);
+      },
+    );
+
+    testWidgets(
+      'app bar title capitalises the loaded session name and preserves '
+      'remaining characters',
+      (WidgetTester tester) async {
+        final OwnerSessionTestHarness harness = OwnerSessionTestHarness();
+        addTearDown(harness.dispose);
+        await harness.loadInitial(
+          session: ownerSessionJson(
+            id: 'os_1',
+            title: 'weekend Plans for saturday',
+            previewText: '',
+          ),
+        );
+        await _pumpScreen(tester, harness);
+
+        expect(
+          find.descendant(
+            of: find.byType(AppBar),
+            matching: find.text('Weekend Plans for saturday'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          _appBarTitle(tester),
+          'Weekend Plans for saturday',
+        );
+        expect(find.text('Owner Session'), findsNothing);
+
+        harness.controller.startRenameTitle();
+        harness.controller.updateTitleDraft('sunday lunch');
+        harness.transport.enqueueJson(
+          200,
+          body: ownerSessionJson(
+            id: 'os_1',
+            title: 'sunday lunch',
+            previewText: '',
+          ),
+        );
+        await harness.controller.saveTitle();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 250));
+
+        expect(
+          find.descendant(
+            of: find.byType(AppBar),
+            matching: find.text('Sunday lunch'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          _appBarTitle(tester),
+          'Sunday lunch',
+        );
+      },
+    );
+
+    testWidgets(
+      'search is one row of an expanded single-line field with search and '
+      'conditional clear icon controls and fits 320 px enlarged text',
+      (WidgetTester tester) async {
+        final OwnerSessionTestHarness harness = OwnerSessionTestHarness();
+        addTearDown(harness.dispose);
+        await harness.loadInitial(
+          messages: <Map<String, Object?>>[
+            sessionMessageJson(id: 'sm_seed', body: 'Earlier message'),
+          ],
+        );
+        await _pumpScreen(
+          tester,
+          harness,
+          size: const Size(320, 640),
+          textScale: 2.0,
+        );
+
+        final Finder row = find.byKey(
+          const ValueKey<String>('owner-session-search-row'),
+        );
+        final Finder field = find.byKey(
+          const ValueKey<String>('owner-session-search-field'),
+        );
+        final Finder submit = find.byKey(
+          const ValueKey<String>('owner-session-search-submit'),
+        );
+        final Finder clear = find.byKey(
+          const ValueKey<String>('owner-session-search-clear'),
+        );
+        expect(find.descendant(of: row, matching: field), findsOneWidget);
+        expect(find.descendant(of: row, matching: submit), findsOneWidget);
+        expect(find.descendant(of: row, matching: clear), findsNothing);
+        expect(tester.widget<EnvoyIconButton>(submit).label, 'Search');
+        expect(find.byTooltip('Search'), findsOneWidget);
+        expect(
+          _innerTextField(
+            tester,
+            const ValueKey<String>('owner-session-search-field'),
+          ).maxLines,
+          1,
+        );
+        expect(tester.takeException(), isNull);
+
+        await _enterText(tester, field, 'Dinner');
+        expect(find.descendant(of: row, matching: clear), findsOneWidget);
+        expect(tester.widget<EnvoyIconButton>(clear).label, 'Clear search');
+        expect(find.byTooltip('Clear search'), findsOneWidget);
+        harness.transport.enqueueJson(
+          200,
+          body: <String, Object?>{
+            'items': <Object?>[
+              sessionMessageJson(id: 'sm_match', body: 'Corner table note'),
+            ],
+          },
+        );
+        await _tap(tester, submit);
+        expect(tester.takeException(), isNull);
+        final Finder results = find.byKey(
+          const ValueKey<String>('owner-session-search-results'),
+        );
+        expect(results, findsOneWidget);
+        expect(find.text('Matches in this session'), findsOneWidget);
+        expect(find.text('Corner table note'), findsOneWidget);
+        expect(
+          tester.getRect(results).top,
+          greaterThanOrEqualTo(tester.getRect(row).bottom),
+        );
+
+        await _tap(tester, clear);
+        expect(find.descendant(of: row, matching: clear), findsNothing);
+        expect(results, findsNothing);
+
+        await _enterText(tester, field, 'Dinner');
+        harness.transport.enqueueJson(500, body: errorJson(code: 'error'));
+        await _tap(tester, submit);
+        expect(tester.takeException(), isNull);
+        expect(find.text("We couldn't search this session"), findsOneWidget);
+        expect(find.descendant(of: row, matching: clear), findsOneWidget);
+        expect(
+          tester.getRect(find.text("We couldn't search this session")).top,
+          greaterThanOrEqualTo(tester.getRect(row).bottom),
+        );
+      },
+    );
+
+    testWidgets(
+      'composer stays pinned while content scrolls, grows from 1 to 3 lines, '
+      'and keeps the send icon bottom-right',
+      (WidgetTester tester) async {
+        final OwnerSessionTestHarness harness = OwnerSessionTestHarness();
+        addTearDown(harness.dispose);
+        await harness.loadInitial(
+          messages: <Map<String, Object?>>[
+            for (var index = 0; index < 8; index++)
+              sessionMessageJson(
+                id: 'sm_$index',
+                body: 'Message $index with enough text to fill the conversation.',
+              ),
+          ],
+        );
+        await _pumpScreen(tester, harness);
+
+        final Finder composer = find.byKey(
+          const ValueKey<String>('owner-session-composer'),
+        );
+        final Finder composerRow = find.byKey(
+          const ValueKey<String>('owner-session-composer-row'),
+        );
+        final Finder field = find.byKey(
+          const ValueKey<String>('owner-session-composer-field'),
+        );
+        final Finder fieldBox = find.descendant(
+          of: field,
+          matching: find.byType(TextField),
+        );
+        final Finder send = find.byKey(
+          const ValueKey<String>('owner-session-send'),
+        );
+        final Finder conversation = find.byKey(
+          const ValueKey<String>('owner-session-conversation'),
+        );
+        expect(find.descendant(of: composerRow, matching: field), findsOneWidget);
+        expect(find.descendant(of: composerRow, matching: send), findsOneWidget);
+        expect(find.byTooltip('Send message'), findsOneWidget);
+        expect(
+          _innerTextField(
+            tester,
+            const ValueKey<String>('owner-session-composer-field'),
+          ).minLines,
+          1,
+        );
+        expect(
+          _innerTextField(
+            tester,
+            const ValueKey<String>('owner-session-composer-field'),
+          ).maxLines,
+          3,
+        );
+
+        final Rect pinnedRect = tester.getRect(composer);
+        final Finder contentScroll = find
+            .ancestor(
+              of: conversation,
+              matching: find.byType(SingleChildScrollView),
+            )
+            .first;
+        final Finder firstMessage = find.byKey(
+          const ValueKey<String>('owner-session-message-sm_0'),
+        );
+        final double messageTop = tester.getRect(firstMessage).top;
+        await tester.drag(contentScroll, const Offset(0, -200));
+        await tester.pump();
+        expect(tester.getRect(firstMessage).top, lessThan(messageTop));
+        expect(tester.getRect(composer), pinnedRect);
+
+        await _enterText(tester, field, 'One line');
+        final double fieldHeight1 = tester.getRect(fieldBox).height;
+        final Rect sendRect1 = tester.getRect(send);
+        expect(sendRect1.left, greaterThan(tester.getRect(fieldBox).right));
+        expect(
+          sendRect1.bottom,
+          closeTo(tester.getRect(fieldBox).bottom, 0.5),
+        );
+
+        await _enterText(tester, field, 'One line\nTwo lines');
+        final double fieldHeight2 = tester.getRect(fieldBox).height;
+        expect(fieldHeight2, greaterThan(fieldHeight1));
+
+        await _enterText(tester, field, 'One\nTwo\nThree');
+        final double fieldHeight3 = tester.getRect(fieldBox).height;
+        expect(fieldHeight3, greaterThan(fieldHeight2));
+        final Rect sendRect3 = tester.getRect(send);
+        expect(
+          sendRect3.bottom,
+          closeTo(tester.getRect(fieldBox).bottom, 0.5),
+        );
+        expect(tester.getRect(composer).height, greaterThan(pinnedRect.height));
+
+        await _enterText(tester, field, 'One\nTwo\nThree\nFour');
+        expect(
+          tester.getRect(fieldBox).height,
+          closeTo(fieldHeight3, 0.5),
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'pinned composer stays above the keyboard at 320 px without overflow',
+      (WidgetTester tester) async {
+        final OwnerSessionTestHarness harness = OwnerSessionTestHarness();
+        addTearDown(harness.dispose);
+        addTearDown(tester.view.resetViewInsets);
+        await harness.loadInitial(
+          messages: <Map<String, Object?>>[
+            sessionMessageJson(id: 'sm_owner', body: 'Earlier message'),
+          ],
+        );
+        tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+        await _pumpScreen(
+          tester,
+          harness,
+          size: const Size(320, 640),
+          textScale: 1.5,
+        );
+
+        expect(tester.takeException(), isNull);
+        final Finder composer = find.byKey(
+          const ValueKey<String>('owner-session-composer'),
+        );
+        final Rect composerRect = tester.getRect(composer);
+        expect(composerRect.bottom, lessThanOrEqualTo(640 - 300));
+        expect(composerRect.top, greaterThanOrEqualTo(56));
+        expect(
+          find.descendant(
+            of: composer,
+            matching: find.byKey(
+              const ValueKey<String>('owner-session-composer-field'),
+            ),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: composer,
+            matching: find.byKey(
+              const ValueKey<String>('owner-session-send'),
+            ),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey<String>('owner-session-conversation')),
+          findsOneWidget,
+        );
       },
     );
   });

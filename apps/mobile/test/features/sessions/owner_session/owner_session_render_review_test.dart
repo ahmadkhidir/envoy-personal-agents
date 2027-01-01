@@ -97,6 +97,24 @@ Future<_RenderState> _buildState(String state) async {
         ],
       );
       return _RenderState(harness);
+    case 'searchResults':
+      final OwnerSessionTestHarness harness = OwnerSessionTestHarness();
+      await harness.loadInitial(
+        messages: <Map<String, Object?>>[
+          sessionMessageJson(id: 'sm_seed', body: 'Earlier message'),
+        ],
+      );
+      harness.controller.updateSearchQuery('Dinner');
+      harness.transport.enqueueJson(
+        200,
+        body: <String, Object?>{
+          'items': <Object?>[
+            sessionMessageJson(id: 'sm_match', body: 'Corner table note'),
+          ],
+        },
+      );
+      await harness.controller.submitSearch();
+      return _RenderState(harness);
     case 'working':
       final OwnerSessionTestHarness harness = OwnerSessionTestHarness();
       await harness.loadInitial(
@@ -163,6 +181,13 @@ Future<_RenderState> _buildState(String state) async {
   }
 }
 
+String _expectedAppTitleFor(String state) {
+  return switch (state) {
+    'loading' || 'error' => 'Owner Session',
+    _ => 'Weekend plans',
+  };
+}
+
 String _expectedTextFor(String state) {
   return switch (state) {
     'loading' => 'Loading this session…',
@@ -172,6 +197,7 @@ String _expectedTextFor(String state) {
       'Showing saved messages from this session. Your draft stays here until '
           'you reconnect.',
     'conversation' => 'I can keep it simple and suggest a quiet place.',
+    'searchResults' => 'Matches in this session',
     'working' => 'Your personal agent (AI) is working',
     'memoryPrompt' => 'Remember this detail?',
     'offlinePrompt' =>
@@ -195,6 +221,7 @@ void main() {
         'error',
         'offlineCached',
         'conversation',
+        'searchResults',
         'working',
         'memoryPrompt',
         'offlinePrompt',
@@ -232,7 +259,18 @@ void main() {
                 findsWidgets,
                 reason: reason,
               );
-              expect(find.text('Owner Session'), findsWidgets, reason: reason);
+              expect(
+                find.text(_expectedAppTitleFor(state)),
+                findsWidgets,
+                reason: reason,
+              );
+              if (_expectedAppTitleFor(state) != 'Owner Session') {
+                expect(
+                  find.text('Owner Session'),
+                  findsNothing,
+                  reason: reason,
+                );
+              }
             }
           }
         }
