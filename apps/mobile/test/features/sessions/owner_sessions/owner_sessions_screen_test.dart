@@ -115,10 +115,13 @@ void main() {
         expect(_primaryButton('New session'), findsOneWidget);
         expect(find.text('Weekend plans'), findsOneWidget);
         expect(find.text('Let us plan Saturday.'), findsNothing);
-        expect(find.text('Active'), findsOneWidget);
+        expect(find.text('Active'), findsNothing);
         final String expectedTime = const EnvoyLocaleFormatters(Locale('en'))
             .dateTime(DateTime.parse('2026-12-30T09:05:00.000Z'));
-        expect(find.text(expectedTime), findsOneWidget);
+        expect(find.text(expectedTime), findsNothing);
+        final String expectedDate = const EnvoyLocaleFormatters(Locale('en'))
+            .date(DateTime.parse('2026-12-30T09:05:00.000Z'));
+        expect(find.text(expectedDate), findsOneWidget);
         expect(
           find.byKey(const ValueKey<String>('owner-session-menu-os_1')),
           findsOneWidget,
@@ -135,12 +138,109 @@ void main() {
 
         await _tap(
           tester,
+          find.byKey(const ValueKey<String>('owner-session-menu-os_1')),
+        );
+        await _settle(tester);
+        expect(
+          find.byKey(const ValueKey<String>('owner-session-edit-os_1')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey<String>('owner-session-delete-os_1')),
+          findsOneWidget,
+        );
+        expect(navigated, isEmpty);
+        await _tap(
+          tester,
+          find.byKey(const ValueKey<String>('owner-session-edit-os_1')),
+        );
+        await _settle(tester);
+        expect(find.byType(AlertDialog), findsOneWidget);
+        await _tap(
+          tester,
+          find.byKey(const ValueKey<String>('owner-session-rename-cancel')),
+        );
+        await _settle(tester);
+        expect(navigated, isEmpty);
+
+        await _tap(
+          tester,
           find.byKey(const ValueKey<String>('owner-session-open-os_1')),
         );
         await _settle(tester);
         expect(navigated, <String>[AppRoutes.ownerSession('os_1')]);
         expect(navigated.single, '/sessions/os_1');
         semantics.dispose();
+      },
+    );
+
+    testWidgets(
+      'groups session cards by activity date, shows status only when not '
+      'active, and places status beside the title',
+      (WidgetTester tester) async {
+        final OwnerSessionsTestHarness harness = OwnerSessionsTestHarness();
+        addTearDown(harness.dispose);
+        await harness.loadInitial(
+          sessions: <Map<String, Object?>>[
+            ownerSessionFixture(
+              id: 'os_new',
+              title: 'Newest active',
+              status: 'active',
+              updatedAt: '2026-12-30T12:00:00.000Z',
+            ),
+            ownerSessionFixture(
+              id: 'os_closed',
+              title: 'Closed session',
+              status: 'closed',
+              updatedAt: '2026-12-30T10:00:00.000Z',
+            ),
+            ownerSessionFixture(
+              id: 'os_old',
+              title: 'Older active',
+              status: 'active',
+              updatedAt: '2026-12-29T12:00:00.000Z',
+            ),
+          ],
+        );
+        await _pumpScreen(tester, harness);
+
+        final String newerDate = const EnvoyLocaleFormatters(Locale('en'))
+            .date(DateTime.parse('2026-12-30T12:00:00.000Z'));
+        final String olderDate = const EnvoyLocaleFormatters(Locale('en'))
+            .date(DateTime.parse('2026-12-29T12:00:00.000Z'));
+        expect(find.text(newerDate), findsOneWidget);
+        expect(find.text(olderDate), findsOneWidget);
+        expect(
+          tester.getTopLeft(find.text(newerDate)).dy,
+          lessThan(tester.getTopLeft(find.text(olderDate)).dy),
+        );
+        expect(find.text('Active'), findsNothing);
+        expect(find.text('Closed'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byKey(const ValueKey<String>('owner-session-os_closed')),
+            matching: find.text('Closed session'),
+          ),
+          findsOneWidget,
+        );
+        final Finder titleRow = find
+            .ancestor(
+              of: find.text('Closed session'),
+              matching: find.byType(Row),
+            )
+            .first;
+        expect(
+          find.descendant(of: titleRow, matching: find.text('Closed')),
+          findsOneWidget,
+        );
+        expect(
+          find.text(
+            const EnvoyLocaleFormatters(Locale('en')).dateTime(
+              DateTime.parse('2026-12-30T12:00:00.000Z'),
+            ),
+          ),
+          findsNothing,
+        );
       },
     );
 
