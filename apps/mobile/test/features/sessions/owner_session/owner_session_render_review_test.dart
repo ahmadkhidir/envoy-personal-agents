@@ -161,14 +161,6 @@ Future<_RenderState> _buildState(String state) async {
       await harness.showMemoryProposal();
       harness.connectivity.setStatus(ConnectionStatus.offline);
       return _RenderState(harness);
-    case 'renameError':
-      final OwnerSessionTestHarness harness = OwnerSessionTestHarness();
-      await harness.loadInitial();
-      harness.controller.startRenameTitle();
-      harness.controller.updateTitleDraft('Saturday plans');
-      harness.transport.enqueueJson(500, body: errorJson(code: 'error'));
-      await harness.controller.saveTitle();
-      return _RenderState(harness);
     case 'turnError':
       final OwnerSessionTestHarness harness = OwnerSessionTestHarness();
       await harness.loadInitial();
@@ -202,7 +194,6 @@ String _expectedTextFor(String state) {
     'memoryPrompt' => 'Remember this detail?',
     'offlinePrompt' =>
       'Editing and confirming a remembered detail need a connection.',
-    'renameError' => "We couldn't rename this session",
     'turnError' => "We couldn't send your message",
     _ => 'Owner Session',
   };
@@ -225,7 +216,6 @@ void main() {
         'working',
         'memoryPrompt',
         'offlinePrompt',
-        'renameError',
         'turnError',
       ];
       for (final String state in states) {
@@ -253,6 +243,14 @@ void main() {
                 ),
                 size: size,
               );
+              if (state == 'searchResults') {
+                await tester.tap(
+                  find.byKey(
+                    const ValueKey<String>('owner-session-search-open'),
+                  ),
+                );
+                await tester.pumpAndSettle();
+              }
               expect(tester.takeException(), isNull, reason: reason);
               expect(
                 find.textContaining(_expectedTextFor(state)),
@@ -270,6 +268,14 @@ void main() {
                   findsNothing,
                   reason: reason,
                 );
+              }
+              if (state == 'searchResults') {
+                await tester.tap(
+                  find.byKey(
+                    const ValueKey<String>('owner-session-search-close'),
+                  ),
+                );
+                await tester.pumpAndSettle();
               }
             }
           }

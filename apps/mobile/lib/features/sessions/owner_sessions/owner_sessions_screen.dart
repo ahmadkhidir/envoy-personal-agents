@@ -2,9 +2,9 @@
 /// `docs/Envoy/screens/02-owner-sessions.md`; `FEAT-003`; `C-025`, `C-026`;
 /// `docs/Envoy/user-flow/02-direct-personal-agent.md`).
 ///
-/// The owner session list owns the screen: each resumable session shows its
-/// title, latest-message preview, activity time, and status, with open,
-/// rename, and delete actions. Starting a fresh session calls `C-025` and
+/// The owner session list owns the screen: each resumable session card shows
+/// its capitalised title, status, activity time, and an actions menu opening
+/// edit and delete popup modals. Starting a fresh session calls `C-025` and
 /// navigates to the declared `/sessions/:id` route, while delete runs through
 /// the shared destructive confirmation overlay with consequence text. Every
 /// declared state composes shared theme tokens, shell, state views, notices,
@@ -42,6 +42,8 @@ Widget ownerSessionsRoute(
 class _ActionFailed implements Exception {
   const _ActionFailed();
 }
+
+enum _SessionMenuAction { edit, delete }
 
 /// Screen 2 Owner Sessions.
 class OwnerSessionsScreen extends ConsumerStatefulWidget {
@@ -190,16 +192,35 @@ class _OwnerSessionsScreenState extends ConsumerState<OwnerSessionsScreen> {
     _navigate(AppRoutes.ownerSession(session.id));
   }
 
-  void _startRename(OwnerSession session) {
+  Future<void> _openEditModal(OwnerSession session) async {
     if (!_controller.canWrite(OfflineActionKind.ownerSessionMutation)) {
       return;
     }
     _controller.startRename(session.id);
+    final Future<bool?> future = showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext dialogContext) {
+        return _EditSessionDialog(
+          controller: _controller,
+          sessionId: session.id,
+          fieldController: _renameField,
+          focusNode: _renameFocus,
+        );
+      },
+    );
     WidgetsBinding.instance.addPostFrameCallback((Duration _) {
-      if (mounted && _controller.renamingSessionId == session.id) {
+      if (mounted) {
         _renameFocus.requestFocus();
       }
     });
+    final bool? saved = await future;
+    if (!mounted) {
+      return;
+    }
+    if (saved != true) {
+      _controller.cancelRename();
+    }
   }
 
   Future<void> _confirmDelete(OwnerSession session) async {
@@ -452,106 +473,15 @@ class _OwnerSessionsScreenState extends ConsumerState<OwnerSessionsScreen> {
     );
   }
 
-  Widget _buildSessionCard(
-    BuildContext context,
-    OwnerSessionsLocalizations l10n,
-    EnvoyLocalizations sharedL10n,
-    OwnerSession session,
-  ) {
-    final EnvoySpacing spacing = context.spacing;
-    final bool canMutate = _controller.canWrite(
-      OfflineActionKind.ownerSessionMutation,
-    );
-    final bool isRenaming = _controller.renamingSessionId == session.id;
-    final bool deleting = _controller.isDeleting(session.id);
-    final String preview = (session.previewText?.trim().isNotEmpty ?? false)
-        ? session.previewText!.trim()
-        : l10n.ownerSessionsNoPreview;
-    final String activityTime = context.formats.dateTime(session.updatedAt);
-    final ({EnvoyStatusTone tone, IconData icon}) statusAppearance =
-        _statusAppearance(session.status);
-    final String statusLabel = ownerSessionsStatusLabel(l10n, session.status);
-
-    return EnvoyCard(
-      key: ValueKey<String>('owner-session-${session.id}'),
-      padding: EdgeInsets.zero,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          EnvoyListRow(
-            key: ValueKey<String>('owner-session-open-${session.id}'),
-            title: session.title,
-            subtitle: preview,
-            onTap: canMutate && !isRenaming
-                ? () => _openSession(session)
-                : null,
-          ),
-          Padding(
-            padding: EdgeInsets.only(
-              left: spacing.space3,
-              right: spacing.space3,
-              bottom: spacing.space3,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Wrap(
-                  spacing: spacing.space2,
-                  runSpacing: spacing.space1,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: <Widget>[
-                    EnvoyStatusPill(
-                      label: statusLabel,
-                      tone: statusAppearance.tone,
-                      icon: statusAppearance.icon,
-                    ),
-                    EnvoyRowMeta(icon: LucideIcons.clock, text: activityTime),
-                  ],
-                ),
-                SizedBox(height: spacing.space2),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: <Widget>[
-                    EnvoyIconButton(
-                      key: ValueKey<String>(
-                        'owner-session-rename-${session.id}',
-                      ),
-                      icon: LucideIcons.pencil,
-                      label: l10n.ownerSessionsRenameFor(session.title),
-                      onPressed:
-                          canMutate &&
-                              !deleting &&
-                              !isRenaming &&
-                              !_controller.isRenaming
-                          ? () => _startRename(session)
-                          : null,
-                    ),
-                    SizedBox(width: spacing.space1),
-                    EnvoyIconButton(
-                      key: ValueKey<String>(
-                        'owner-session-delete-${session.id}',
-                      ),
-                      icon: LucideIcons.trash2,
-                      label: l10n.ownerSessionsDeleteFor(session.title),
-                      onPressed: canMutate && !deleting && !isRenaming
-                          ? () => unawaited(_confirmDelete(session))
-                          : null,
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          if (isRenaming)
-            _buildRenameComposer(context, l10n, sharedL10n, session),
-        ],
-      ),
-    );
+  String _displayTitle(String title) {
+    final String trimmed = title.trim();
+    if (trimmed.isEmpty) {
+      return title;
+    }
+    return trimmed[0].toUpperCase() + trimmed.substring(1);
   }
 
-  Widget _buildRenameComposer(
+  Widget _buildSessionCard(
     BuildContext context,
     OwnerSessionsLocalizations l10n,
     EnvoyLocalizations sharedL10n,
@@ -560,97 +490,146 @@ class _OwnerSessionsScreenState extends ConsumerState<OwnerSessionsScreen> {
     final EnvoyColors colors = context.colors;
     final EnvoySpacing spacing = context.spacing;
     final EnvoySizing sizing = context.sizing;
-    final OfflineWriteDecision decision = _controller.writeDecision(
+    final bool canMutate = _controller.canWrite(
       OfflineActionKind.ownerSessionMutation,
     );
-    final bool canWrite = decision.isAllowed && !_controller.isRenaming;
-    final OwnerSessionsIssue? issue = _controller.renameIssue;
-    final bool canRetry =
-        issue != null &&
-        _controller.canRetryRename &&
-        decision.isAllowed &&
-        ownerSessionsIssueIsRetryable(issue);
+    final bool deleting = _controller.isDeleting(session.id);
+    final String title = _displayTitle(session.title);
+    final String activityTime = context.formats.dateTime(session.updatedAt);
+    final ({EnvoyStatusTone tone, IconData icon}) statusAppearance =
+        _statusAppearance(session.status);
+    final String statusLabel = ownerSessionsStatusLabel(l10n, session.status);
+    final bool menuEnabled = canMutate && !deleting;
 
-    return Column(
-      key: ValueKey<String>('owner-session-rename-composer-${session.id}'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        Divider(color: colors.border, height: sizing.focusRingWidth),
-        Padding(
-          padding: EdgeInsets.all(spacing.space3),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              EnvoyTextField(
-                key: ValueKey<String>(
-                  'owner-session-rename-field-${session.id}',
-                ),
-                label: l10n.ownerSessionsRenameFieldLabel,
-                helper: l10n.ownerSessionsRenameHelper,
-                controller: _renameField,
-                focusNode: _renameFocus,
-                enabled: !_controller.isRenaming,
-                maxLength: _maxSessionTitleLength,
-                textInputAction: TextInputAction.done,
-                onChanged: _controller.updateRenameDraft,
-                onSubmitted: (_) {
-                  if (canWrite) {
-                    unawaited(_controller.saveRename());
-                  }
-                },
-              ),
-              if (_controller.isRenaming) ...<Widget>[
-                SizedBox(height: spacing.space2),
-                _OwnerSessionsProgressRow(
-                  label: l10n.ownerSessionsRenameSaving,
-                ),
-              ],
-              if (!decision.isAllowed) ...<Widget>[
-                SizedBox(height: spacing.space2),
-                EnvoyBlockedActionReason(
-                  reason: _controller.isOffline
-                      ? l10n.ownerSessionsOfflineBlockedReason
-                      : ownerSessionsBlockedReason(l10n, decision.blockReason),
-                ),
-              ],
-              if (issue != null) ...<Widget>[
-                SizedBox(height: spacing.space3),
-                EnvoyNoticeBanner(
-                  title: l10n.ownerSessionsRenameErrorTitle,
-                  message: ownerSessionsIssueMessage(l10n, issue),
-                  tone: EnvoyStatusTone.danger,
-                  actionLabel: canRetry ? sharedL10n.commonRetry : null,
-                  onAction: canRetry
-                      ? () => unawaited(_controller.saveRename())
-                      : null,
-                ),
-              ],
-              SizedBox(height: spacing.space3),
-              Wrap(
-                spacing: spacing.space2,
-                runSpacing: spacing.space2,
-                children: <Widget>[
-                  EnvoyPrimaryButton(
-                    label: l10n.ownerSessionsRenameSaveAction,
-                    loading: _controller.isRenaming,
-                    onPressed: canWrite
-                        ? () => unawaited(_controller.saveRename())
-                        : null,
+    return EnvoyCard(
+      key: ValueKey<String>('owner-session-${session.id}'),
+      padding: EdgeInsets.zero,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: <Widget>[
+          Expanded(
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                key: ValueKey<String>('owner-session-open-${session.id}'),
+                borderRadius: context.radii.md,
+                onTap: canMutate && !deleting
+                    ? () => _openSession(session)
+                    : null,
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    spacing.space4,
+                    spacing.space3,
+                    spacing.space2,
+                    spacing.space3,
                   ),
-                  EnvoySecondaryButton(
-                    label: sharedL10n.commonCancel,
-                    onPressed: _controller.isRenaming
-                        ? null
-                        : _controller.cancelRename,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Text(
+                        title,
+                        key: ValueKey<String>('owner-session-card-title-${session.id}'),
+                        style: context.typography.body.copyWith(
+                          color: colors.textPrimary,
+                        ),
+                      ),
+                      SizedBox(height: spacing.space2),
+                      Wrap(
+                        spacing: spacing.space2,
+                        runSpacing: spacing.space1,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: <Widget>[
+                          EnvoyStatusPill(
+                            label: statusLabel,
+                            tone: statusAppearance.tone,
+                            icon: statusAppearance.icon,
+                          ),
+                          EnvoyRowMeta(
+                            icon: LucideIcons.clock,
+                            text: activityTime,
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
-            ],
+            ),
           ),
-        ),
-      ],
+          Padding(
+            padding: EdgeInsets.only(right: spacing.space1),
+            child: PopupMenuButton<_SessionMenuAction>(
+              key: ValueKey<String>('owner-session-menu-${session.id}'),
+              enabled: menuEnabled,
+              tooltip: l10n.ownerSessionsMenuFor(title),
+              position: PopupMenuPosition.under,
+              color: colors.surface,
+              surfaceTintColor: colors.surface,
+              shape: RoundedRectangleBorder(
+                borderRadius: context.radii.md,
+              ),
+              icon: Icon(
+                LucideIcons.ellipsisVertical,
+                size: sizing.iconMd,
+                color: menuEnabled ? colors.neutral700 : colors.neutral500,
+              ),
+              onSelected: (_SessionMenuAction action) {
+                switch (action) {
+                  case _SessionMenuAction.edit:
+                    unawaited(_openEditModal(session));
+                  case _SessionMenuAction.delete:
+                    unawaited(_confirmDelete(session));
+                }
+              },
+              itemBuilder: (BuildContext context) {
+                return <PopupMenuEntry<_SessionMenuAction>>[
+                  PopupMenuItem<_SessionMenuAction>(
+                    key: ValueKey<String>('owner-session-edit-${session.id}'),
+                    value: _SessionMenuAction.edit,
+                    child: Row(
+                      children: <Widget>[
+                        Icon(
+                          LucideIcons.pencil,
+                          size: sizing.iconSm,
+                          color: colors.neutral700,
+                        ),
+                        SizedBox(width: spacing.space2),
+                        Text(
+                          l10n.ownerSessionsMenuEditAction,
+                          style: context.typography.body.copyWith(
+                            color: colors.textPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  PopupMenuItem<_SessionMenuAction>(
+                    key: ValueKey<String>('owner-session-delete-${session.id}'),
+                    value: _SessionMenuAction.delete,
+                    child: Row(
+                      children: <Widget>[
+                        Icon(
+                          LucideIcons.trash2,
+                          size: sizing.iconSm,
+                          color: colors.danger700,
+                        ),
+                        SizedBox(width: spacing.space2),
+                        Text(
+                          l10n.ownerSessionsMenuDeleteAction,
+                          style: context.typography.body.copyWith(
+                            color: colors.danger700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ];
+              },
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -671,6 +650,149 @@ class _OwnerSessionsScreenState extends ConsumerState<OwnerSessionsScreen> {
         icon: LucideIcons.trash2,
       ),
     };
+  }
+}
+
+class _EditSessionDialog extends StatelessWidget {
+  const _EditSessionDialog({
+    required this.controller,
+    required this.sessionId,
+    required this.fieldController,
+    required this.focusNode,
+  });
+
+  final OwnerSessionsController controller;
+  final String sessionId;
+  final TextEditingController fieldController;
+  final FocusNode focusNode;
+
+  @override
+  Widget build(BuildContext context) {
+    final OwnerSessionsLocalizations l10n = context.ownerSessionsL10n;
+    final EnvoyLocalizations sharedL10n = context.l10n;
+    final EnvoyColors colors = context.colors;
+    final EnvoySpacing spacing = context.spacing;
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (BuildContext context, Widget? _) {
+        final bool saving = controller.isRenaming;
+        final OfflineWriteDecision decision = controller.writeDecision(
+          OfflineActionKind.ownerSessionMutation,
+        );
+        final OwnerSessionsIssue? issue = controller.renameIssue;
+        final bool canWrite = decision.isAllowed && !saving;
+        final bool canRetry =
+            issue != null &&
+            controller.canRetryRename &&
+            decision.isAllowed &&
+            ownerSessionsIssueIsRetryable(issue);
+        final String blockedReason = controller.isOffline
+            ? l10n.ownerSessionsOfflineBlockedReason
+            : ownerSessionsBlockedReason(l10n, decision.blockReason);
+        Future<void> save() async {
+          final OwnerSessionsActionResult result = await controller.saveRename();
+          if (result.isSuccess && context.mounted) {
+            Navigator.of(context).pop(true);
+          }
+        }
+
+        return PopScope(
+          canPop: !saving,
+          child: AlertDialog(
+            backgroundColor: colors.surface,
+            surfaceTintColor: colors.surface,
+            shape: RoundedRectangleBorder(borderRadius: context.radii.lg),
+            insetPadding: EdgeInsets.all(spacing.space4),
+            titlePadding: EdgeInsets.fromLTRB(
+              spacing.space5,
+              spacing.space5,
+              spacing.space5,
+              spacing.space3,
+            ),
+            contentPadding: EdgeInsets.only(
+              left: spacing.space5,
+              right: spacing.space5,
+              bottom: spacing.space3,
+            ),
+            actionsPadding: EdgeInsets.only(
+              left: spacing.space5,
+              right: spacing.space5,
+              bottom: spacing.space5,
+            ),
+            title: Text(
+              l10n.ownerSessionsEditTitle,
+              style: context.typography.title.copyWith(
+                color: colors.textPrimary,
+              ),
+            ),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  EnvoyTextField(
+                    key: ValueKey<String>(
+                      'owner-session-rename-field-$sessionId',
+                    ),
+                    label: l10n.ownerSessionsRenameFieldLabel,
+                    helper: l10n.ownerSessionsRenameHelper,
+                    controller: fieldController,
+                    focusNode: focusNode,
+                    enabled: !saving,
+                    maxLength: _maxSessionTitleLength,
+                    textInputAction: TextInputAction.done,
+                    onChanged: controller.updateRenameDraft,
+                    onSubmitted: (_) {
+                      if (canWrite) {
+                        unawaited(save());
+                      }
+                    },
+                  ),
+                  if (saving) ...<Widget>[
+                    SizedBox(height: spacing.space2),
+                    _OwnerSessionsProgressRow(
+                      label: l10n.ownerSessionsRenameSaving,
+                    ),
+                  ],
+                  if (!decision.isAllowed) ...<Widget>[
+                    SizedBox(height: spacing.space2),
+                    EnvoyBlockedActionReason(reason: blockedReason),
+                  ],
+                  if (issue != null) ...<Widget>[
+                    SizedBox(height: spacing.space3),
+                    EnvoyNoticeBanner(
+                      title: l10n.ownerSessionsRenameErrorTitle,
+                      message: ownerSessionsIssueMessage(l10n, issue),
+                      tone: EnvoyStatusTone.danger,
+                      actionLabel: canRetry ? sharedL10n.commonRetry : null,
+                      onAction: canRetry ? () => unawaited(save()) : null,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            actions: <Widget>[
+              EnvoySecondaryButton(
+                key: const ValueKey<String>('owner-session-rename-cancel'),
+                label: sharedL10n.commonCancel,
+                onPressed: saving
+                    ? null
+                    : () {
+                        controller.cancelRename();
+                        Navigator.of(context).pop(false);
+                      },
+              ),
+              EnvoyPrimaryButton(
+                key: const ValueKey<String>('owner-session-rename-save'),
+                label: l10n.ownerSessionsRenameSaveAction,
+                loading: saving,
+                onPressed: canWrite ? () => unawaited(save()) : null,
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 }
 

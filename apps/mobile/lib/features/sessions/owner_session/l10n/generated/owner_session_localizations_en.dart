@@ -65,7 +65,7 @@ class OwnerSessionLocalizationsEn extends OwnerSessionLocalizations {
 
   @override
   String get ownerSessionOfflineBlockedReason =>
-      'Searching, sending, renaming, and saving remembered details need a connection. Your message draft stays on this device.';
+      'Searching, sending, and saving remembered details need a connection. Your message draft stays on this device.';
 
   @override
   String get ownerSessionOfflineUnavailableTitle =>
@@ -185,6 +185,9 @@ class OwnerSessionLocalizationsEn extends OwnerSessionLocalizations {
 
   @override
   String get ownerSessionSearchAction => 'Search';
+
+  @override
+  String get ownerSessionSearchCloseAction => 'Close search';
 
   @override
   String get ownerSessionSearchClearAction => 'Clear search';

@@ -328,6 +328,30 @@ abstract class OwnerSessionsLocalizations {
   /// **'Deleted'**
   String get ownerSessionsStatusDeleted;
 
+  /// Accessible label for the session actions menu button on one session card.
+  ///
+  /// In en, this message translates to:
+  /// **'Actions for {title}'**
+  String ownerSessionsMenuFor(String title);
+
+  /// No description provided for @ownerSessionsMenuEditAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get ownerSessionsMenuEditAction;
+
+  /// No description provided for @ownerSessionsMenuDeleteAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get ownerSessionsMenuDeleteAction;
+
+  /// No description provided for @ownerSessionsEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit session'**
+  String get ownerSessionsEditTitle;
+
   /// Accessible label for the rename button on one owner session.
   ///
   /// In en, this message translates to:

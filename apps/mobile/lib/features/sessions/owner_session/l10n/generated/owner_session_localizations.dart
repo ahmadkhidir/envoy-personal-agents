@@ -193,7 +193,7 @@ abstract class OwnerSessionLocalizations {
   /// No description provided for @ownerSessionOfflineBlockedReason.
   ///
   /// In en, this message translates to:
-  /// **'Searching, sending, renaming, and saving remembered details need a connection. Your message draft stays on this device.'**
+  /// **'Searching, sending, and saving remembered details need a connection. Your message draft stays on this device.'**
   String get ownerSessionOfflineBlockedReason;
 
   /// No description provided for @ownerSessionOfflineUnavailableTitle.
@@ -381,6 +381,12 @@ abstract class OwnerSessionLocalizations {
   /// In en, this message translates to:
   /// **'Search'**
   String get ownerSessionSearchAction;
+
+  /// No description provided for @ownerSessionSearchCloseAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Close search'**
+  String get ownerSessionSearchCloseAction;
 
   /// No description provided for @ownerSessionSearchClearAction.
   ///

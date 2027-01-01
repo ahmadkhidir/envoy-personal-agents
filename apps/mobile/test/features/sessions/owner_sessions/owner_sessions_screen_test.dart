@@ -57,6 +57,26 @@ Future<void> _settle(WidgetTester tester) async {
   await tester.pump();
 }
 
+Future<void> _openSessionMenu(WidgetTester tester, String id) async {
+  await _tap(
+    tester,
+    find.byKey(ValueKey<String>('owner-session-menu-$id')),
+  );
+  await _settle(tester);
+}
+
+Future<void> _openEditModal(WidgetTester tester, String id) async {
+  await _openSessionMenu(tester, id);
+  await _tap(tester, find.byKey(ValueKey<String>('owner-session-edit-$id')));
+  await _settle(tester);
+}
+
+Future<void> _tapSessionDelete(WidgetTester tester, String id) async {
+  await _openSessionMenu(tester, id);
+  await _tap(tester, find.byKey(ValueKey<String>('owner-session-delete-$id')));
+  await _settle(tester);
+}
+
 Finder _primaryButton(String label) =>
     find.widgetWithText(EnvoyPrimaryButton, label);
 
@@ -71,7 +91,7 @@ Finder _dialogTextButton(String label) => find.descendant(
 void main() {
   group('Screen 2 Owner Sessions /sessions (FEAT-003, C-025, C-026)', () {
     testWidgets(
-      'renders the session list with title, preview, activity time, and status, '
+      'renders session cards with title, status, date time, and an actions menu, '
       'and opens the declared /sessions/:id route',
       (WidgetTester tester) async {
         final OwnerSessionsTestHarness harness = OwnerSessionsTestHarness();
@@ -94,13 +114,24 @@ void main() {
         expect(find.text('Owner Sessions'), findsOneWidget);
         expect(_primaryButton('New session'), findsOneWidget);
         expect(find.text('Weekend plans'), findsOneWidget);
-        expect(find.text('Let us plan Saturday.'), findsOneWidget);
+        expect(find.text('Let us plan Saturday.'), findsNothing);
         expect(find.text('Active'), findsOneWidget);
         final String expectedTime = const EnvoyLocaleFormatters(Locale('en'))
             .dateTime(DateTime.parse('2026-12-30T09:05:00.000Z'));
         expect(find.text(expectedTime), findsOneWidget);
-        expect(find.byTooltip('Rename Weekend plans'), findsOneWidget);
-        expect(find.byTooltip('Delete Weekend plans'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey<String>('owner-session-menu-os_1')),
+          findsOneWidget,
+        );
+        expect(find.byTooltip('Actions for Weekend plans'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey<String>('owner-session-rename-os_1')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const ValueKey<String>('owner-session-delete-os_1')),
+          findsNothing,
+        );
 
         await _tap(
           tester,
@@ -289,20 +320,21 @@ void main() {
           isNull,
         );
         expect(
-          tester
-              .widget<EnvoyIconButton>(
-                find.byKey(const ValueKey<String>('owner-session-rename-os_1')),
-              )
-              .onPressed,
-          isNull,
+          find.byKey(const ValueKey<String>('owner-session-menu-os_1')),
+          findsOneWidget,
+        );
+        await _tap(
+          tester,
+          find.byKey(const ValueKey<String>('owner-session-menu-os_1')),
+        );
+        await _settle(tester);
+        expect(
+          find.byKey(const ValueKey<String>('owner-session-edit-os_1')),
+          findsNothing,
         );
         expect(
-          tester
-              .widget<EnvoyIconButton>(
-                find.byKey(const ValueKey<String>('owner-session-delete-os_1')),
-              )
-              .onPressed,
-          isNull,
+          find.byKey(const ValueKey<String>('owner-session-delete-os_1')),
+          findsNothing,
         );
         await _tap(
           tester,
@@ -355,11 +387,9 @@ void main() {
         );
         await _pumpScreen(tester, harness);
 
-        await _tap(
-          tester,
-          find.byKey(const ValueKey<String>('owner-session-rename-os_1')),
-        );
-        await _settle(tester);
+        await _openEditModal(tester, 'os_1');
+        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(find.text('Edit session'), findsOneWidget);
         final Finder renameField = find.byKey(
           const ValueKey<String>('owner-session-rename-field-os_1'),
         );
@@ -409,12 +439,7 @@ void main() {
         await _tap(tester, find.widgetWithText(TextButton, 'Retry'));
         await _settle(tester);
 
-        expect(
-          find.byKey(
-            const ValueKey<String>('owner-session-rename-composer-os_1'),
-          ),
-          findsNothing,
-        );
+        expect(find.byType(AlertDialog), findsNothing);
         expect(find.text('Saturday plans'), findsOneWidget);
         expect(find.text('Weekend plans'), findsNothing);
         expect(
@@ -438,11 +463,7 @@ void main() {
         );
         await _pumpScreen(tester, harness);
 
-        await _tap(
-          tester,
-          find.byKey(const ValueKey<String>('owner-session-delete-os_1')),
-        );
-        await _settle(tester);
+        await _tapSessionDelete(tester, 'os_1');
         expect(find.byType(AlertDialog), findsOneWidget);
         expect(find.text('Delete this session?'), findsOneWidget);
         expect(
@@ -464,11 +485,7 @@ void main() {
         expect(find.text('Weekend plans'), findsOneWidget);
         expect(harness.transport.requests, hasLength(1));
 
-        await _tap(
-          tester,
-          find.byKey(const ValueKey<String>('owner-session-delete-os_1')),
-        );
-        await _settle(tester);
+        await _tapSessionDelete(tester, 'os_1');
         harness.transport.enqueueJson(
           500,
           body: ownerSessionsCoreErrorBody(500),
@@ -522,11 +539,7 @@ void main() {
         );
         await _pumpScreen(tester, harness);
 
-        await _tap(
-          tester,
-          find.byKey(const ValueKey<String>('owner-session-delete-os_1')),
-        );
-        await _settle(tester);
+        await _tapSessionDelete(tester, 'os_1');
         expect(
           tester
               .widget<EnvoyDestructiveButton>(
@@ -637,26 +650,18 @@ void main() {
           findsOneWidget,
         );
 
-        await _tap(
-          tester,
-          find.byKey(const ValueKey<String>('owner-session-rename-os_1')),
-        );
-        await _settle(tester);
+        await _openEditModal(tester, 'os_1');
         expect(tester.takeException(), isNull);
-        expect(
-          find.byKey(
-            const ValueKey<String>('owner-session-rename-composer-os_1'),
-          ),
-          findsOneWidget,
-        );
-        await _tap(tester, find.widgetWithText(EnvoySecondaryButton, 'Cancel'));
-        await _settle(tester);
-
+        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(find.text('Edit session'), findsOneWidget);
         await _tap(
           tester,
-          find.byKey(const ValueKey<String>('owner-session-delete-os_1')),
+          find.byKey(const ValueKey<String>('owner-session-rename-cancel')),
         );
         await _settle(tester);
+        expect(find.byType(AlertDialog), findsNothing);
+
+        await _tapSessionDelete(tester, 'os_1');
         expect(tester.takeException(), isNull);
         expect(find.byType(AlertDialog), findsOneWidget);
         await _tap(tester, _dialogTextButton('Cancel'));

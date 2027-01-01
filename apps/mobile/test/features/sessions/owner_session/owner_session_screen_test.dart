@@ -58,14 +58,18 @@ Future<void> _enterText(WidgetTester tester, Finder finder, String text) async {
   await tester.pump();
 }
 
+Future<void> _openSearch(WidgetTester tester) async {
+  await _tap(
+    tester,
+    find.byKey(const ValueKey<String>('owner-session-search-open')),
+  );
+  await tester.pumpAndSettle();
+}
+
 TextField _innerTextField(WidgetTester tester, Key key) {
   return tester.widget<TextField>(
     find.descendant(of: find.byKey(key), matching: find.byType(TextField)),
   );
-}
-
-Text _textByKey(WidgetTester tester, Key key) {
-  return tester.widget<Text>(find.byKey(key));
 }
 
 String? _appBarTitle(WidgetTester tester) {
@@ -222,89 +226,6 @@ void main() {
     );
 
     testWidgets(
-      'rename refuses an empty title keeping the previous title, surfaces a '
-      'server error with retry keeping the previous title, and updates on '
-      'success',
-      (WidgetTester tester) async {
-        final OwnerSessionTestHarness harness = OwnerSessionTestHarness();
-        addTearDown(harness.dispose);
-        await harness.loadInitial();
-        await _pumpScreen(tester, harness);
-
-        await _tap(
-          tester,
-          find.byKey(const ValueKey<String>('owner-session-rename-open')),
-        );
-        expect(
-          find.byKey(const ValueKey<String>('owner-session-rename-editor')),
-          findsOneWidget,
-        );
-        expect(
-          _innerTextField(
-            tester,
-            const ValueKey<String>('owner-session-title-field'),
-          ).controller?.text,
-          'Weekend plans',
-        );
-        expect(
-          _appBarTitle(tester),
-          'Weekend plans',
-        );
-
-        await _enterText(
-          tester,
-          find.byKey(const ValueKey<String>('owner-session-title-field')),
-          '   ',
-        );
-        await _tap(
-          tester,
-          find.byKey(const ValueKey<String>('owner-session-title-save')),
-        );
-        expect(find.text('Enter a title for this session.'), findsOneWidget);
-        expect(
-          _appBarTitle(tester),
-          'Weekend plans',
-        );
-        expect(harness.transport.requests, hasLength(2));
-
-        await _enterText(
-          tester,
-          find.byKey(const ValueKey<String>('owner-session-title-field')),
-          'Saturday plans',
-        );
-        harness.transport.enqueueJson(500, body: errorJson(code: 'error'));
-        await _tap(
-          tester,
-          find.byKey(const ValueKey<String>('owner-session-title-save')),
-        );
-        expect(find.text("We couldn't rename this session"), findsOneWidget);
-        expect(
-          _appBarTitle(tester),
-          'Weekend plans',
-        );
-        expect(
-          find.byKey(const ValueKey<String>('owner-session-rename-editor')),
-          findsOneWidget,
-        );
-
-        harness.transport.enqueueJson(
-          200,
-          body: ownerSessionJson(id: 'os_1', title: 'Saturday plans'),
-        );
-        await _tap(tester, find.text('Retry'));
-        expect(
-          _appBarTitle(tester),
-          'Saturday plans',
-        );
-        expect(
-          find.byKey(const ValueKey<String>('owner-session-rename-editor')),
-          findsNothing,
-        );
-        expect(harness.transport.requests, hasLength(4));
-      },
-    );
-
-    testWidgets(
       'current-session search calls C-027 q, shows current-session matches '
       'only, shows a designed empty result, and clears',
       (WidgetTester tester) async {
@@ -316,6 +237,7 @@ void main() {
           ],
         );
         await _pumpScreen(tester, harness);
+        await _openSearch(tester);
 
         await _enterText(
           tester,
@@ -589,66 +511,6 @@ void main() {
       expect(harness.transport.requests[2].method, CoreHttpMethod.post);
       expect(harness.transport.requests[3].method, CoreHttpMethod.get);
       expect(harness.transport.requests[3].uri.path, '/v1/owner-sessions/os_1');
-    });
-
-    testWidgets('rename failure keeps the server-authoritative title after the first turn '
-        'refresh', (WidgetTester tester) async {
-      final OwnerSessionTestHarness harness = OwnerSessionTestHarness();
-      addTearDown(harness.dispose);
-      await harness.loadInitial(
-        session: ownerSessionJson(id: 'os_1', title: '', previewText: ''),
-      );
-      harness.controller.updateComposerDraft('Plan my week');
-      harness.transport.enqueueJson(
-        201,
-        body: sessionTurnResultJson(
-          ownerSessionId: 'os_1',
-          ownerMessage: sessionMessageJson(
-            id: 'sm_turn_owner',
-            ownerSessionId: 'os_1',
-            body: 'Plan my week',
-          ),
-        ),
-      );
-      harness.transport.enqueueJson(
-        200,
-        body: ownerSessionJson(
-          id: 'os_1',
-          title: 'Plan my week',
-          previewText: 'Plan my week',
-        ),
-      );
-      await harness.controller.submitTurn();
-      await _pumpScreen(tester, harness);
-      expect(
-        _appBarTitle(tester),
-        'Plan my week',
-      );
-
-      await _tap(
-        tester,
-        find.byKey(const ValueKey<String>('owner-session-rename-open')),
-      );
-      await _enterText(
-        tester,
-        find.byKey(const ValueKey<String>('owner-session-title-field')),
-        'Saturday plans',
-      );
-      harness.transport.enqueueJson(500, body: errorJson(code: 'error'));
-      await _tap(
-        tester,
-        find.byKey(const ValueKey<String>('owner-session-title-save')),
-      );
-
-      expect(find.text("We couldn't rename this session"), findsOneWidget);
-      expect(
-        _appBarTitle(tester),
-        'Plan my week',
-      );
-      expect(
-        find.byKey(const ValueKey<String>('owner-session-rename-editor')),
-        findsOneWidget,
-      );
     });
 
     testWidgets(
@@ -1052,8 +914,8 @@ void main() {
         expect(find.text('Cached agent reply'), findsOneWidget);
         expect(
           find.text(
-            'Searching, sending, renaming, and saving remembered details need '
-            'a connection. Your message draft stays on this device.',
+            'Searching, sending, and saving remembered details need a '
+            'connection. Your message draft stays on this device.',
           ),
           findsOneWidget,
         );
@@ -1080,19 +942,16 @@ void main() {
           isNull,
         );
         expect(
+          find.byKey(const ValueKey<String>('owner-session-rename-open')),
+          findsNothing,
+        );
+        await _openSearch(tester);
+        expect(
           _innerTextField(
             tester,
             const ValueKey<String>('owner-session-search-field'),
           ).enabled,
           isFalse,
-        );
-        expect(
-          tester
-              .widget<EnvoyIconButton>(
-                find.byKey(const ValueKey<String>('owner-session-rename-open')),
-              )
-              .onPressed,
-          isNull,
         );
         expect(offline.transport.requests, isEmpty);
       },
@@ -1175,23 +1034,24 @@ void main() {
     );
 
     testWidgets(
-      'rename action lives in the app bar actions and the body has no duplicate title',
+      'search action lives in the app bar actions, opens the search sheet, '
+      'and Screen 3 has no rename controls',
       (WidgetTester tester) async {
         final OwnerSessionTestHarness harness = OwnerSessionTestHarness();
         addTearDown(harness.dispose);
         await harness.loadInitial();
         await _pumpScreen(tester, harness);
 
-        final Finder rename = find.byKey(
-          const ValueKey<String>('owner-session-rename-open'),
+        final Finder search = find.byKey(
+          const ValueKey<String>('owner-session-search-open'),
         );
         expect(
-          find.descendant(of: find.byType(AppBar), matching: rename),
+          find.descendant(of: find.byType(AppBar), matching: search),
           findsOneWidget,
         );
-        expect(find.byTooltip('Rename session'), findsOneWidget);
+        expect(find.byTooltip('Search'), findsOneWidget);
         expect(
-          find.byKey(const ValueKey<String>('owner-session-title-header')),
+          find.byKey(const ValueKey<String>('owner-session-rename-open')),
           findsNothing,
         );
         expect(
@@ -1199,24 +1059,28 @@ void main() {
           findsNothing,
         );
         expect(
-          find.descendant(
-            of: find.byType(AppBar),
-            matching: find.text('Weekend plans'),
-          ),
-          findsOneWidget,
+          find.byKey(const ValueKey<String>('owner-session-title-header')),
+          findsNothing,
         );
 
-        await _tap(tester, rename);
+        await _openSearch(tester);
         expect(
-          find.byKey(const ValueKey<String>('owner-session-rename-editor')),
+          find.byKey(const ValueKey<String>('owner-session-search-field')),
           findsOneWidget,
         );
-        expect(tester.widget<EnvoyIconButton>(rename).onPressed, isNull);
+        expect(
+          find.byKey(const ValueKey<String>('owner-session-search-close')),
+          findsOneWidget,
+        );
         await _tap(
           tester,
-          find.byKey(const ValueKey<String>('owner-session-title-cancel')),
+          find.byKey(const ValueKey<String>('owner-session-search-close')),
         );
-        expect(tester.widget<EnvoyIconButton>(rename).onPressed, isNotNull);
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey<String>('owner-session-search-field')),
+          findsNothing,
+        );
       },
     );
 
@@ -1247,31 +1111,9 @@ void main() {
           'Weekend Plans for saturday',
         );
         expect(find.text('Owner Session'), findsNothing);
-
-        harness.controller.startRenameTitle();
-        harness.controller.updateTitleDraft('sunday lunch');
-        harness.transport.enqueueJson(
-          200,
-          body: ownerSessionJson(
-            id: 'os_1',
-            title: 'sunday lunch',
-            previewText: '',
-          ),
-        );
-        await harness.controller.saveTitle();
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 250));
-
         expect(
-          find.descendant(
-            of: find.byType(AppBar),
-            matching: find.text('Sunday lunch'),
-          ),
-          findsOneWidget,
-        );
-        expect(
-          _appBarTitle(tester),
-          'Sunday lunch',
+          find.byKey(const ValueKey<String>('owner-session-title')),
+          findsNothing,
         );
       },
     );
@@ -1293,6 +1135,7 @@ void main() {
           size: const Size(320, 640),
           textScale: 2.0,
         );
+        await _openSearch(tester);
 
         final Finder row = find.byKey(
           const ValueKey<String>('owner-session-search-row'),
@@ -1310,7 +1153,10 @@ void main() {
         expect(find.descendant(of: row, matching: submit), findsOneWidget);
         expect(find.descendant(of: row, matching: clear), findsNothing);
         expect(tester.widget<EnvoyIconButton>(submit).label, 'Search');
-        expect(find.byTooltip('Search'), findsOneWidget);
+        expect(
+          find.descendant(of: row, matching: find.byTooltip('Search')),
+          findsOneWidget,
+        );
         expect(
           _innerTextField(
             tester,
