@@ -71,8 +71,12 @@ export function classifyTurnIntent(
   eligibleFriends: readonly EligibleFriend[],
 ): TurnIntentKind {
   const text = ownerMessage.trim();
+  const informationalQuestion = isInformationalOwnerQuestion(text);
 
-  if (ADD_PARTICIPANT_PATTERNS.some((pattern) => pattern.test(text))) {
+  if (
+    !informationalQuestion &&
+    ADD_PARTICIPANT_PATTERNS.some((pattern) => pattern.test(text))
+  ) {
     return "addParticipantProposal";
   }
   if (SEARCH_PATTERNS.some((pattern) => pattern.test(text))) {
@@ -87,7 +91,10 @@ export function classifyTurnIntent(
   ) {
     return "memoryProposal";
   }
-  if (FRIEND_THREAD_EXPLICIT_PATTERNS.some((pattern) => pattern.test(text))) {
+  if (
+    !informationalQuestion &&
+    FRIEND_THREAD_EXPLICIT_PATTERNS.some((pattern) => pattern.test(text))
+  ) {
     return "friendThreadProposal";
   }
   const lower = text.toLowerCase();
@@ -99,6 +106,7 @@ export function classifyTurnIntent(
     );
   });
   if (
+    !informationalQuestion &&
     mentionsEligibleFriend &&
     COORDINATION_VERBS.some((pattern) => pattern.test(text))
   ) {
@@ -116,21 +124,111 @@ export interface RequestedPolicyAction {
   readonly counterparty: EligibleFriend | null;
 }
 
+/**
+ * Prefixes that frame an explicit owner action request (imperative, polite
+ * question, or stated intent) rather than an informational question
+ * (FEAT-003, FEAT-006, C-027).
+ */
+const REQUEST_LEAD_IN_PATTERN =
+  "(?:(?:can|could|would|will)\\s+you\\s+(?:please\\s+)?(?:help\\s+me\\s+)?" +
+  "|(?:i(?:'d|\\s+would)\\s+like|i\\s+(?:want|need))\\s+you\\s+to\\s+(?:help\\s+me\\s+)?" +
+  "|(?:i(?:'d|\\s+would)\\s+like|i\\s+(?:want|need))\\s+to\\s+" +
+  "|go\\s+ahead\\s+and\\s+" +
+  "|(?:please|kindly)\\s+(?:help\\s+me\\s+)?" +
+  "|help\\s+me\\s+)";
+
+const GREETING_PATTERN = "(?:(?:hi|hey|hello|ok|okay)[,!\\s]+)?";
+
+function buildOwnerRequestPattern(phrases: string): RegExp {
+  return new RegExp(
+    `^${GREETING_PATTERN}(?:${REQUEST_LEAD_IN_PATTERN})?(?:${phrases})\\b`,
+    "i",
+  );
+}
+
+const POLICY_ACTION_PHRASES: Readonly<Record<PolicyActionCategory, string>> = {
+  purchases:
+    "buy|purchase|pay|paying|checkout|check\\s+out|place\\s+an\\s+order",
+  scheduling: "schedule|reschedule|book|make\\s+a\\s+booking",
+  dataSharing:
+    "share|sharing|disclose|forward|export|send\\s+(?:my|their|the)\\s+(?:data|info|information|file)",
+  messaging:
+    "message|text|email|dm|send\\s+(?:a\\s+|an\\s+)?(?:message|note|text|email)",
+};
+
 const ACTION_PATTERNS: ReadonlyArray<{
   readonly category: PolicyActionCategory;
   readonly pattern: RegExp;
-}> = [
-  { category: "purchases", pattern: /\b(buy|purchase|pay|paying|checkout|place an order)\b/i },
-  { category: "scheduling", pattern: /\b(schedule|reschedule|book|booking|appointment)\b/i },
-  {
-    category: "dataSharing",
-    pattern: /\b(share|sharing|disclose|forward|send (?:my|their|the) (?:data|info|information|file)|export)\b/i,
-  },
-  {
-    category: "messaging",
-    pattern: /\b(message|text|email|dm|send (?:a |an )?(?:message|note|text|email))\b/i,
-  },
-];
+}> = (
+  ["purchases", "scheduling", "dataSharing", "messaging"] as const
+).map((category) => ({
+  category,
+  pattern: buildOwnerRequestPattern(POLICY_ACTION_PHRASES[category]),
+}));
+
+/** Verbs that start an owner instruction to the agent rather than a question. */
+const OWNER_INSTRUCTION_PATTERN = buildOwnerRequestPattern(
+  [
+    POLICY_ACTION_PHRASES.purchases,
+    POLICY_ACTION_PHRASES.scheduling,
+    POLICY_ACTION_PHRASES.dataSharing,
+    POLICY_ACTION_PHRASES.messaging,
+    "send",
+    "plan|planning|coordinate|organize|organise|arrange|meet|meeting",
+    "create|start|open|set\\s+up|propose|add|include|invite",
+    "remember|note|save|keep\\s+in\\s+mind",
+  ].join("|"),
+);
+
+const INFORMATIONAL_QUESTION_START = new RegExp(
+  `^${GREETING_PATTERN}(?:what|when|where|who|whom|whose|which|why|how|do|does|did|is|are|was|were|am|have|has|had|can|could|would|will|should|may|might)\\b`,
+  "i",
+);
+
+const REPORT_QUESTION_START = new RegExp(
+  `^${GREETING_PATTERN}(?:(?:please|kindly)\\s+)?(?:(?:can|could|would|will)\\s+you\\s+(?:please\\s+)?)?(?:tell|show|remind|explain)\\s+me\\b`,
+  "i",
+);
+
+const LET_ME_KNOW_START = new RegExp(
+  `^${GREETING_PATTERN}(?:please\\s+)?let\\s+me\\s+know\\b`,
+  "i",
+);
+
+function isOwnerInstruction(text: string): boolean {
+  return OWNER_INSTRUCTION_PATTERN.test(text.trim());
+}
+
+/**
+ * True when the owner asks for information (`When is my dentist
+ * appointment?`, `What did I pay?`) rather than instructing an action
+ * (`Book a dentist appointment`, `Pay the invoice`) (FEAT-003, FEAT-006).
+ * Informational questions are model-answered and never policy-gated as
+ * actions; explicit action requests are not informational questions.
+ */
+export function isInformationalOwnerQuestion(text: string): boolean {
+  const trimmed = text.trim();
+  if (trimmed.length === 0 || isOwnerInstruction(trimmed)) {
+    return false;
+  }
+  if (/\?\s*$/u.test(trimmed)) {
+    return true;
+  }
+  return (
+    INFORMATIONAL_QUESTION_START.test(trimmed) ||
+    REPORT_QUESTION_START.test(trimmed) ||
+    LET_ME_KNOW_START.test(trimmed)
+  );
+}
+
+function detectPolicyActionCategory(text: string): PolicyActionCategory | null {
+  for (const candidate of ACTION_PATTERNS) {
+    if (candidate.pattern.test(text)) {
+      return candidate.category;
+    }
+  }
+  return null;
+}
 
 export function findMentionedFriend(
   text: string,
@@ -157,25 +255,25 @@ export function findMentionedFriend(
 
 /**
  * Detect an explicit owner request to perform a policy-governed action
- * (FEAT-003 policy conflict edge case; FEAT-006). Questions about policy
- * itself are ignored.
+ * (FEAT-003 policy conflict edge case; FEAT-006). Informational questions and
+ * policy questions are ignored; only request-framed actions are policy-gated.
  */
 export function detectRequestedPolicyAction(
   text: string,
   eligibleFriends: readonly EligibleFriend[],
 ): RequestedPolicyAction | null {
-  if (/\b(policy|permission|permissions|allowed)\b/i.test(text) && /\?\s*$/u.test(text)) {
+  const trimmed = text.trim();
+  if (trimmed.length === 0 || isInformationalOwnerQuestion(trimmed)) {
     return null;
   }
-  for (const candidate of ACTION_PATTERNS) {
-    if (candidate.pattern.test(text)) {
-      return {
-        category: candidate.category,
-        counterparty: findMentionedFriend(text, eligibleFriends),
-      };
-    }
+  const category = detectPolicyActionCategory(trimmed);
+  if (category === null) {
+    return null;
   }
-  return null;
+  return {
+    category,
+    counterparty: findMentionedFriend(trimmed, eligibleFriends),
+  };
 }
 
 export interface MemoryRecallQuery {

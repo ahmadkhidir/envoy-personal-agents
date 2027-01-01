@@ -47,6 +47,7 @@ import {
   classifyTurnIntent,
   detectMemoryRecall,
   detectRequestedPolicyAction,
+  isInformationalOwnerQuestion,
   memoryMatchesRecall,
   searchTerms,
 } from "./intent.js";
@@ -286,14 +287,20 @@ export class OwnerSessionTurnProcessorService
     });
     const eligibleFriends = await loadEligibleFriends(this.db, input.accountId);
     const intent = classifyTurnIntent(input.ownerMessage.body, eligibleFriends);
+    const informationalQuestion = isInformationalOwnerQuestion(
+      input.ownerMessage.body,
+    );
     const recallQuery =
       intent === "turnAnswer" ? detectMemoryRecall(input.ownerMessage.body) : null;
 
     // Deterministic policy gate for explicit action requests (FEAT-003 policy
-    // conflict edge case, FEAT-006, NFR-016). Search and memory proposals are
-    // not agent actions; proposals for a thread still pass this gate before
-    // any thread proposal is presented.
+    // conflict edge case, FEAT-006, NFR-016). Informational questions that
+    // merely mention an appointment, book, message, email, sharing, payment,
+    // or purchase stay model-answered; search and memory proposals are not
+    // agent actions; proposals for a thread still pass this gate before any
+    // thread proposal is presented.
     if (
+      !informationalQuestion &&
       recallQuery === null &&
       intent !== "currentSessionSearch" &&
       intent !== "memoryProposal"
