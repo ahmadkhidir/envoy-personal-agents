@@ -107,7 +107,7 @@ describe("Phase 1 schema migration and legal seed (schema.md, FEAT-012, NFR-039)
 
       const first = await runMigrations(config, { logger: logs.logger });
       expect(first.target.database).toBe(database.name);
-      expect(first.migrations.map((migration) => migration.id)).toEqual([1, 2, 3]);
+      expect(first.migrations.map((migration) => migration.id)).toEqual([1, 2, 3, 4]);
       expect(first.legalDocuments).toHaveLength(3);
 
       const second = await runMigrations(config, { logger: logs.logger });
@@ -144,7 +144,7 @@ describe("Phase 1 schema migration and legal seed (schema.md, FEAT-012, NFR-039)
       });
 
       expect(state.tables).toEqual(expectedTables);
-      expect(state.applied).toBe(3);
+      expect(state.applied).toBe(4);
       expect(state.documents).toHaveLength(3);
 
       for (const seed of seeds) {
@@ -168,7 +168,7 @@ describe("Phase 1 schema migration and legal seed (schema.md, FEAT-012, NFR-039)
         (entry) => entry["event"] === "db.migrations.applied",
       );
       expect(appliedLogs).toHaveLength(2);
-      expect(appliedLogs[0]).toMatchObject({ applied: 3, legalDocuments: 3 });
+      expect(appliedLogs[0]).toMatchObject({ applied: 4, legalDocuments: 3 });
       expect(logs.raw.join("")).not.toContain(secretValue(database.url));
     },
     30_000,
