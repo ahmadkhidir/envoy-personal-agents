@@ -1,0 +1,59 @@
+{
+  "@@locale": "en",
+
+  "profileTitle": "Owner profile",
+  "profileLead": "Tell your personal agent when you're free, what you prefer, and where your boundaries are.",
+  "profileLoading": "Loading your owner profile…",
+  "profileLoadErrorTitle": "We couldn't load your owner profile",
+  "profileRefreshErrorTitle": "We couldn't refresh your owner profile",
+
+  "profileOfflineTitle": "You're offline",
+  "profileOfflineMessage": "Showing the owner profile saved on this device. Reconnect to save changes.",
+  "profileOfflineNoCacheMessage": "Reconnect to load and edit your owner profile.",
+  "profileOfflineBlockedReason": "Saving your owner profile is unavailable until you reconnect.",
+
+  "profileIssueNetwork": "Couldn't connect to Envoy. Check your connection and try again.",
+  "profileIssueService": "Envoy is having trouble right now. Try again in a moment.",
+  "profileIssueUnexpected": "Envoy returned an unexpected response. Try again.",
+  "profileIssueUnauthorized": "Your session ended. Sign in again to continue.",
+  "profileIssuePermission": "Your account can't make that change right now.",
+  "profileIssueNotFound": "That owner profile is no longer available.",
+  "profileIssueConflict": "That change conflicts with your latest owner profile. Refresh and try again.",
+  "profileIssueThrottled": "Too many requests. Try again in {seconds} seconds.",
+  "@profileIssueThrottled": {
+    "description": "Owner profile save or load throttled with a server retry-after delay.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "profileIssueThrottledNoWait": "Too many requests. Wait a moment and try again.",
+  "profileIssueBusy": "An action is already in progress. Wait for it to finish.",
+  "profileIssueOffline": "Reconnect to save your owner profile.",
+  "profileIssueAwaitingRefresh": "Waiting for your latest owner profile before this can be saved.",
+  "profileIssueReconciliationFailed": "Your latest owner profile couldn't be refreshed. Try again before saving.",
+  "profileIssueAvailabilityTooLong": "Availability must be 2,000 characters or fewer.",
+  "profileIssuePreferencesTooLong": "Preferences must be 2,000 characters or fewer.",
+  "profileIssueBoundariesTooLong": "Boundaries must be 2,000 characters or fewer.",
+  "profileIssueNotLoaded": "Reload your owner profile before saving.",
+  "profileIssueGeneric": "We couldn't complete that. Try again.",
+
+  "profileAvailabilityLabel": "Availability",
+  "profileAvailabilityHelper": "When you're generally free, and how your personal agent should schedule around it.",
+  "profilePreferencesLabel": "Preferences",
+  "profilePreferencesHelper": "How you like plans, messages, and suggestions handled.",
+  "profileBoundariesLabel": "Boundaries",
+  "profileBoundariesHelper": "What your personal agent should never decide or share on your behalf.",
+  "profileSaveAction": "Save profile",
+  "profileSaving": "Saving profile…",
+  "profileSaved": "Owner profile saved.",
+  "profileSaveErrorTitle": "We couldn't save your owner profile",
+
+  "profileEmptyTitle": "No profile details yet",
+  "profileEmptyMessage": "Availability, preferences, and boundaries shape how your personal agent coordinates. Start with when you're available.",
+  "profileEmptyAction": "Fill in availability",
+
+  "profilePolicyNote": "Saved details stay available to your personal agent only inside the policy you set.",
+  "profilePolicyLink": "Review policy limits"
+}
