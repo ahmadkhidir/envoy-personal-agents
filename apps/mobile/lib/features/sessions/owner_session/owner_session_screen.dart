@@ -207,7 +207,7 @@ class _OwnerSessionScreenState extends ConsumerState<OwnerSessionScreen> {
               : null,
         ),
       ],
-      child: _buildShellBody(context, l10n, sharedL10n, displayTitle),
+      child: _buildShellBody(context, l10n, sharedL10n),
     );
   }
 
@@ -218,7 +218,6 @@ class _OwnerSessionScreenState extends ConsumerState<OwnerSessionScreen> {
     BuildContext context,
     OwnerSessionLocalizations l10n,
     EnvoyLocalizations sharedL10n,
-    String displayTitle,
   ) {
     final EnvoySpacing spacing = context.spacing;
     final bool hasLoaded = _controller.hasLoaded;
@@ -237,12 +236,7 @@ class _OwnerSessionScreenState extends ConsumerState<OwnerSessionScreen> {
                   children: <Widget>[
                     ..._buildNotices(context, l10n, sharedL10n),
                     if (hasLoaded)
-                      _buildLoadedContent(
-                        context,
-                        l10n,
-                        sharedL10n,
-                        displayTitle,
-                      )
+                      _buildLoadedContent(context, l10n, sharedL10n)
                     else
                       _buildUnloadedBody(context, l10n, sharedL10n),
                   ],
@@ -364,7 +358,6 @@ class _OwnerSessionScreenState extends ConsumerState<OwnerSessionScreen> {
     BuildContext context,
     OwnerSessionLocalizations l10n,
     EnvoyLocalizations sharedL10n,
-    String displayTitle,
   ) {
     final EnvoySpacing spacing = context.spacing;
     return Column(
@@ -383,7 +376,6 @@ class _OwnerSessionScreenState extends ConsumerState<OwnerSessionScreen> {
           ),
           SizedBox(height: spacing.space3),
         ],
-        _buildTitleHeader(context, displayTitle),
         if (_controller.isRenamingTitle) ...<Widget>[
           SizedBox(height: spacing.space3),
           _buildRenameEditor(context, l10n, sharedL10n),
@@ -441,19 +433,6 @@ class _OwnerSessionScreenState extends ConsumerState<OwnerSessionScreen> {
   /// Body title header. The rename action lives in the app bar actions so the
   /// header itself shows only the session title, using the same capitalised
   /// display as the app bar.
-  Widget _buildTitleHeader(BuildContext context, String displayTitle) {
-    final EnvoyColors colors = context.colors;
-    return Semantics(
-      key: const ValueKey<String>('owner-session-title-header'),
-      header: true,
-      child: Text(
-        displayTitle,
-        key: const ValueKey<String>('owner-session-title'),
-        style: context.typography.title.copyWith(color: colors.textPrimary),
-      ),
-    );
-  }
-
   Widget _buildRenameEditor(
     BuildContext context,
     OwnerSessionLocalizations l10n,

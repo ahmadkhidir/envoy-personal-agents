@@ -268,12 +268,12 @@ void main() {
         );
 
         expect(backend.sessions['os_1']!['title'], 'Plan my week');
-        final Text title = tester.widget<Text>(
-          find.byKey(const ValueKey<String>('owner-session-title')),
-        );
         expect(
-          title.data,
-          'Plan my week',
+          find.descendant(
+            of: find.byType(AppBar),
+            matching: find.text('Plan my week'),
+          ),
+          findsOneWidget,
           reason:
               'C-027 turn defaulted the session title server-side; Screen 3 '
               'should show that defaulted title after the first message.',
