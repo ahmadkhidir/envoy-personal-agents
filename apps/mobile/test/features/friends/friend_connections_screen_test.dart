@@ -912,22 +912,7 @@ void main() {
       'friend groups: empty prompt, create with name validation and members, '
       'update, and delete confirmation naming each scoped policy rule',
       (WidgetTester tester) async {
-        final FriendsTestHarness harness = FriendsTestHarness(
-          scopedPolicyLoader: (String friendGroupId) async {
-            return const <ScopedPolicyRule>[
-              ScopedPolicyRule(
-                id: 'pr_1',
-                actionCategory: 'messaging',
-                effect: 'deny',
-              ),
-              ScopedPolicyRule(
-                id: 'pr_2',
-                actionCategory: 'scheduling',
-                effect: 'approvalRequired',
-              ),
-            ];
-          },
-        );
+        final FriendsTestHarness harness = FriendsTestHarness();
         addTearDown(harness.dispose);
         await harness.loadInitial(
           friendships: <Map<String, Object?>>[
@@ -1001,6 +986,34 @@ void main() {
         await _settle(tester);
         expect(find.text('Close friends'), findsOneWidget);
 
+        harness.transport.enqueueJson(
+          200,
+          body: <String, Object?>{
+            'items': <Object?>[
+              policyRuleJson(
+                id: 'pr_1',
+                actionCategory: 'messaging',
+                scopeType: 'friendGroup',
+                scopeFriendGroupId: 'fg_1',
+                effect: 'deny',
+              ),
+              policyRuleJson(
+                id: 'pr_2',
+                actionCategory: 'scheduling',
+                scopeType: 'friendGroup',
+                scopeFriendGroupId: 'fg_1',
+                effect: 'approvalRequired',
+              ),
+              policyRuleJson(
+                id: 'pr_other_group',
+                actionCategory: 'purchases',
+                scopeType: 'friendGroup',
+                scopeFriendGroupId: 'fg_other',
+                effect: 'allow',
+              ),
+            ],
+          },
+        );
         await _tap(tester, _textButton('Delete group'));
         await _settle(tester);
         expect(find.text('Delete Close friends?'), findsOneWidget);
@@ -1020,6 +1033,7 @@ void main() {
           find.textContaining('• Scheduling: Approval required'),
           findsOneWidget,
         );
+        expect(find.textContaining('• Purchases: Allow'), findsNothing);
         expect(
           find.textContaining(
             'Actions those rules covered fall back to the next matching rule '
@@ -1027,6 +1041,14 @@ void main() {
           ),
           findsOneWidget,
         );
+        expect(harness.transport.requests.last.uri.path, '/v1/policy-rules');
+        final int policyRuleRequests = harness.transport.requests
+            .where(
+              (CoreHttpRequest request) =>
+                  request.uri.path == '/v1/policy-rules',
+            )
+            .length;
+        expect(policyRuleRequests, 1);
 
         harness.transport.enqueueJson(500, body: friendsCoreErrorBody(500));
         await _tap(tester, _destructiveButton('Delete friend group'));
@@ -1036,6 +1058,7 @@ void main() {
           findsOneWidget,
         );
         expect(find.text('Close friends'), findsWidgets);
+        expect(find.text('Members: Zoe'), findsOneWidget);
 
         harness.transport.enqueue(
           CoreHttpResponse(
@@ -1053,23 +1076,28 @@ void main() {
           find.text('Deleted friend group "Close friends".'),
           findsOneWidget,
         );
+        expect(
+          harness.transport.requests
+              .where(
+                (CoreHttpRequest request) =>
+                    request.uri.path == '/v1/policy-rules',
+              )
+              .length,
+          1,
+        );
+        expect(harness.transport.requests.last.method, CoreHttpMethod.delete);
+        expect(
+          harness.transport.requests.last.uri.path,
+          '/v1/friend-groups/fg_1',
+        );
       },
     );
 
     testWidgets(
-      'delete friend group confirmation shows offline disabled state with no '
-      'request, and scoped rule load failure stays inline',
+      'delete friend group with no scoped policy rules names none and '
+      'proceeds with C-024',
       (WidgetTester tester) async {
-        int calls = 0;
-        final FriendsTestHarness harness = FriendsTestHarness(
-          scopedPolicyLoader: (String friendGroupId) async {
-            calls++;
-            if (calls == 1) {
-              throw const CoreTransportException(message: 'down');
-            }
-            return const <ScopedPolicyRule>[];
-          },
-        );
+        final FriendsTestHarness harness = FriendsTestHarness();
         addTearDown(harness.dispose);
         await harness.loadInitial(
           groups: <Map<String, Object?>>[
@@ -1078,12 +1106,138 @@ void main() {
         );
         await _pumpScreen(tester, harness);
 
+        harness.transport.enqueueJson(
+          200,
+          body: <String, Object?>{
+            'items': <Object?>[
+              policyRuleJson(
+                id: 'pr_other_group',
+                actionCategory: 'messaging',
+                scopeType: 'friendGroup',
+                scopeFriendGroupId: 'fg_other',
+                effect: 'deny',
+              ),
+            ],
+          },
+        );
+        await _tap(tester, _textButton('Delete group'));
+        await _settle(tester);
+        expect(find.text('Delete Crew?'), findsOneWidget);
+        expect(
+          find.textContaining('No policy rules are scoped to this group.'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('• Messaging: Deny'), findsNothing);
+        expect(
+          tester
+              .widget<EnvoyDestructiveButton>(
+                _destructiveButton('Delete friend group'),
+              )
+              .onPressed,
+          isNotNull,
+        );
+
+        harness.transport.enqueue(
+          CoreHttpResponse(
+            statusCode: 204,
+            headers: const <String, String>{},
+            body: '',
+          ),
+        );
+        await _tap(tester, _destructiveButton('Delete friend group'));
+        await _settle(tester);
+        expect(find.text('Delete Crew?'), findsNothing);
+        expect(find.text('No friend groups yet'), findsOneWidget);
+        expect(harness.transport.requests.last.method, CoreHttpMethod.delete);
+        expect(
+          harness.transport.requests.last.uri.path,
+          '/v1/friend-groups/fg_1',
+        );
+      },
+    );
+
+    testWidgets(
+      'scoped policy rule load failure shows inline retry, prevents deletion, '
+      'and retry opens confirmation with the server rules',
+      (WidgetTester tester) async {
+        final FriendsTestHarness harness = FriendsTestHarness();
+        addTearDown(harness.dispose);
+        await harness.loadInitial(
+          groups: <Map<String, Object?>>[
+            friendGroupViewFixture(id: 'fg_1', name: 'Crew'),
+          ],
+        );
+        await _pumpScreen(tester, harness);
+
+        harness.transport.enqueueJson(500, body: friendsCoreErrorBody(500));
         await _tap(tester, _textButton('Delete group'));
         await _settle(tester);
         expect(find.text('Delete Crew?'), findsNothing);
         expect(find.text("We couldn't finish that change"), findsOneWidget);
+        expect(
+          find.text(
+            "Envoy is having trouble right now. Try again in a moment.",
+          ),
+          findsOneWidget,
+        );
         expect(find.text('Retry'), findsOneWidget);
+        expect(
+          harness.transport.requests.where(
+            (CoreHttpRequest request) =>
+                request.uri.path == '/v1/friend-groups/fg_1' &&
+                request.method == CoreHttpMethod.delete,
+          ),
+          isEmpty,
+        );
 
+        harness.transport.enqueueJson(
+          200,
+          body: <String, Object?>{
+            'items': <Object?>[
+              policyRuleJson(
+                id: 'pr_1',
+                actionCategory: 'dataSharing',
+                scopeType: 'friendGroup',
+                scopeFriendGroupId: 'fg_1',
+                effect: 'approvalRequired',
+              ),
+            ],
+          },
+        );
+        await _tap(tester, _rawTextButton('Retry'));
+        await _settle(tester);
+        expect(find.text("We couldn't finish that change"), findsNothing);
+        expect(find.text('Delete Crew?'), findsOneWidget);
+        expect(
+          find.textContaining('• Data sharing: Approval required'),
+          findsOneWidget,
+        );
+        expect(
+          tester
+              .widget<EnvoyDestructiveButton>(
+                _destructiveButton('Delete friend group'),
+              )
+              .onPressed,
+          isNotNull,
+        );
+        await _tap(tester, _rawTextButton('Cancel'));
+        await _settle(tester);
+        expect(find.text('Crew'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'delete friend group confirmation is offline-disabled with a reason and '
+      'makes no C-035 or C-024 request',
+      (WidgetTester tester) async {
+        final FriendsTestHarness harness = FriendsTestHarness();
+        addTearDown(harness.dispose);
+        await harness.loadInitial(
+          groups: <Map<String, Object?>>[
+            friendGroupViewFixture(id: 'fg_1', name: 'Crew'),
+          ],
+        );
+        await _pumpScreen(tester, harness);
         harness.connectivity.setStatus(ConnectionStatus.offline);
         await tester.pump();
         final int requests = harness.transport.requests.length;
@@ -1092,7 +1246,7 @@ void main() {
         expect(find.text('Delete Crew?'), findsOneWidget);
         expect(
           find.textContaining('No policy rules are scoped to this group.'),
-          findsOneWidget,
+          findsNothing,
         );
         expect(
           find.text("You're offline. Reconnect to delete a friend group."),
