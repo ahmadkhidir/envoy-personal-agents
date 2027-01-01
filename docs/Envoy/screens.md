@@ -7,27 +7,29 @@
 
 ## Screen Inventory
 
-| # | Screen Name | File | Route | Interfaces | Related Features |
-|---|---|---|---|---|---|
-| 1 | Sign In | [01-sign-in](screens/01-sign-in.md) | `/sign-in` | Mobile (iOS/Android) | `FEAT-001`, `FEAT-012`, `FEAT-014` |
-| 2 | Owner Sessions | [02-owner-sessions](screens/02-owner-sessions.md) | `/sessions` | Mobile (iOS/Android) | `FEAT-003` |
-| 3 | Owner Session | [03-owner-session](screens/03-owner-session.md) | `/sessions/:id` | Mobile (iOS/Android) | `FEAT-003`, `FEAT-004`, `FEAT-010` |
-| 4 | Friend Connections | [04-friend-connections](screens/04-friend-connections.md) | `/friends` | Mobile (iOS/Android) | `FEAT-002`, `FEAT-004`, `FEAT-011` |
-| 5 | Friend Thread | [05-friend-thread](screens/05-friend-thread.md) | `/threads/:id` | Mobile (iOS/Android) | `FEAT-004`, `FEAT-005`, `FEAT-011` |
-| 6 | Agent Controls | [06-agent-controls](screens/06-agent-controls.md) | `/agent-controls` | Mobile (iOS/Android) | `FEAT-006`, `FEAT-008` |
-| 7 | Memory | [07-memory](screens/07-memory.md) | `/memory` | Mobile (iOS/Android) | `FEAT-010` |
-| 8 | Approvals | [08-approvals](screens/08-approvals.md) | `/approvals` | Mobile (iOS/Android) | `FEAT-007`, `FEAT-008` |
-| 9 | Action Log | [09-action-log](screens/09-action-log.md) | `/action-log` | Mobile (iOS/Android) | `FEAT-008`, `FEAT-009`, `FEAT-011` |
-| 10 | Sign Up | [10-sign-up](screens/10-sign-up.md) | `/sign-up` | Mobile (iOS/Android) | `FEAT-012` |
-| 11 | Onboarding | [11-onboarding](screens/11-onboarding.md) | `/onboarding` | Mobile (iOS/Android) | `FEAT-012` |
-| 12 | Notifications | [12-notifications](screens/12-notifications.md) | `/notifications` | Mobile (iOS/Android) | `FEAT-013` |
-| 13 | Settings | [13-settings](screens/13-settings.md) | `/settings` | Mobile (iOS/Android) | `FEAT-014` |
-| 14 | Owner Profile | [14-owner-profile](screens/14-owner-profile.md) | `/profile` | Mobile (iOS/Android) | `FEAT-006` |
-| 15 | Payment Methods | [15-payment-methods](screens/15-payment-methods.md) | `/payments` | Mobile (iOS/Android) | `FEAT-008` |
-| 16 | Safety & Help | [16-safety-help](screens/16-safety-help.md) | `/safety` | Mobile (iOS/Android) | `FEAT-011` |
-| 17 | Recover Access | [17-recover-access](screens/17-recover-access.md) | `/recover-access` | Mobile (iOS/Android) | `FEAT-014` |
+| # | Screen Name | File | Route | Interfaces | Related Features | Placement |
+|---|---|---|---|---|---|---|
+| 1 | Sign In | [01-sign-in](screens/01-sign-in.md) | `/sign-in` | Mobile (iOS/Android) | `FEAT-001`, `FEAT-012`, `FEAT-014` | Outside shell |
+| 2 | Owner Sessions | [02-owner-sessions](screens/02-owner-sessions.md) | `/sessions` | Mobile (iOS/Android) | `FEAT-003` | Main shell |
+| 3 | Owner Session | [03-owner-session](screens/03-owner-session.md) | `/sessions/:id` | Mobile (iOS/Android) | `FEAT-003`, `FEAT-004`, `FEAT-010` | Nested |
+| 4 | Friend Connections | [04-friend-connections](screens/04-friend-connections.md) | `/friends` | Mobile (iOS/Android) | `FEAT-002`, `FEAT-004`, `FEAT-011` | Main shell |
+| 5 | Friend Thread | [05-friend-thread](screens/05-friend-thread.md) | `/threads/:id` | Mobile (iOS/Android) | `FEAT-004`, `FEAT-005`, `FEAT-011` | Nested |
+| 6 | Agent Controls | [06-agent-controls](screens/06-agent-controls.md) | `/agent-controls` | Mobile (iOS/Android) | `FEAT-006`, `FEAT-008` | Nested |
+| 7 | Memory | [07-memory](screens/07-memory.md) | `/memory` | Mobile (iOS/Android) | `FEAT-010` | Nested |
+| 8 | Approvals | [08-approvals](screens/08-approvals.md) | `/approvals` | Mobile (iOS/Android) | `FEAT-007`, `FEAT-008` | Main shell |
+| 9 | Action Log | [09-action-log](screens/09-action-log.md) | `/action-log` | Mobile (iOS/Android) | `FEAT-008`, `FEAT-009`, `FEAT-011` | Main shell |
+| 10 | Sign Up | [10-sign-up](screens/10-sign-up.md) | `/sign-up` | Mobile (iOS/Android) | `FEAT-012` | Outside shell |
+| 11 | Onboarding | [11-onboarding](screens/11-onboarding.md) | `/onboarding` | Mobile (iOS/Android) | `FEAT-012` | Outside shell |
+| 12 | Notifications | [12-notifications](screens/12-notifications.md) | `/notifications` | Mobile (iOS/Android) | `FEAT-013` | Main shell |
+| 13 | Settings | [13-settings](screens/13-settings.md) | `/settings` | Mobile (iOS/Android) | `FEAT-014` | Main shell |
+| 14 | Owner Profile | [14-owner-profile](screens/14-owner-profile.md) | `/profile` | Mobile (iOS/Android) | `FEAT-006` | Nested |
+| 15 | Payment Methods | [15-payment-methods](screens/15-payment-methods.md) | `/payments` | Mobile (iOS/Android) | `FEAT-008` | Nested |
+| 16 | Safety & Help | [16-safety-help](screens/16-safety-help.md) | `/safety` | Mobile (iOS/Android) | `FEAT-011` | Main shell |
+| 17 | Recover Access | [17-recover-access](screens/17-recover-access.md) | `/recover-access` | Mobile (iOS/Android) | `FEAT-014` | Outside shell |
 
 ## Navigation Map
+
+The main navigation shell contains [Owner Sessions](screens/02-owner-sessions.md), [Friend Connections](screens/04-friend-connections.md), [Approvals](screens/08-approvals.md), [Action Log](screens/09-action-log.md), [Notifications](screens/12-notifications.md), [Settings](screens/13-settings.md), and [Safety & Help](screens/16-safety-help.md). [Owner Session](screens/03-owner-session.md), [Friend Thread](screens/05-friend-thread.md), [Agent Controls](screens/06-agent-controls.md), [Memory](screens/07-memory.md), [Owner Profile](screens/14-owner-profile.md), and [Payment Methods](screens/15-payment-methods.md) are nested outside the shell and show a nested app bar with back navigation to the previous screen, or to the logical parent when opened directly: Owner Sessions for Owner Session, Friend Connections for Friend Thread, and Settings for Agent Controls, Memory, Owner Profile, and Payment Methods. [Sign In](screens/01-sign-in.md), [Sign Up](screens/10-sign-up.md), [Onboarding](screens/11-onboarding.md), and [Recover Access](screens/17-recover-access.md) sit outside the shell. [Onboarding](screens/11-onboarding.md) has no back button during first-run and returns to [Settings](screens/13-settings.md) when reopened from Settings.
 
 ```mermaid
 flowchart TD
@@ -69,6 +71,7 @@ flowchart TD
     S10[Sign Up] --> S01[Sign In]
     S10[Sign Up] --> S11[Onboarding]
     S11[Onboarding] --> S02[Owner Sessions]
+    S11[Onboarding] --> S13[Settings]
     S11[Onboarding] --> S04[Friend Connections]
     S11[Onboarding] --> S06[Agent Controls]
     S11[Onboarding] --> S07[Memory]
