@@ -1,0 +1,187 @@
+{
+  "@@locale": "en",
+
+  "agentControlsTitle": "Agent Controls",
+  "agentControlsLoading": "Loading your agent controls…",
+  "agentControlsLoadErrorTitle": "We couldn't load your agent controls",
+  "agentControlsRefreshErrorTitle": "We couldn't refresh your agent controls",
+
+  "agentControlsOfflineTitle": "You're offline",
+  "agentControlsOfflineMessage": "Showing saved policy rules, spend limit, and response design. Reconnect to make changes.",
+  "agentControlsOfflineNoCacheMessage": "Reconnect to load your agent controls.",
+  "agentControlsOfflineBlockedReason": "Saving rules and controls is unavailable until you reconnect.",
+  "agentControlsRefreshBlockedReason": "Waiting for your latest controls before changes can be saved.",
+  "agentControlsReconcileFailedBlockedReason": "Your latest controls couldn't be refreshed. Try again before saving.",
+
+  "agentControlsIssueNetwork": "Couldn't connect to Envoy. Check your connection and try again.",
+  "agentControlsIssueService": "Envoy is having trouble right now. Try again in a moment.",
+  "agentControlsIssueUnexpected": "Envoy returned an unexpected response. Try again.",
+  "agentControlsIssueUnauthorized": "Your session ended. Sign in again to continue.",
+  "agentControlsIssuePermission": "Your account can't make that change right now.",
+  "agentControlsIssueNotFound": "That item is no longer available.",
+  "agentControlsIssueConflict": "That change isn't allowed right now.",
+  "agentControlsIssueThrottled": "Too many requests. Wait a moment and try again.",
+  "agentControlsIssueBusy": "An action is already in progress. Wait for it to finish.",
+  "agentControlsIssueOffline": "Reconnect to continue.",
+  "agentControlsIssueAwaitingRefresh": "Waiting for your latest controls before this can be saved.",
+  "agentControlsIssueGeneric": "We couldn't complete that. Try again.",
+
+  "agentControlsSpendLimitRequired": "Enter a spend limit to pair with this currency.",
+  "agentControlsSpendLimitInvalid": "Enter a limit of 0 or more with up to two decimal places, like 25.00.",
+  "agentControlsSpendCurrencyRequired": "Enter a currency to pair with this spend limit.",
+  "agentControlsSpendCurrencyInvalid": "Use a three-letter currency code, like USD.",
+  "agentControlsResponseDesignTooLong": "Keep your response design to 2,000 characters or fewer.",
+  "agentControlsRuleFriendRequired": "Choose a friend for this rule.",
+  "agentControlsRuleFriendGroupRequired": "Choose a friend group for this rule.",
+
+  "agentControlsFormTitle": "Spend limit and response design",
+  "agentControlsFormDescription": "Set a per-purchase limit for purchases and how your personal agent responds. Missing permission still denies any action you haven't allowed.",
+  "agentControlsSpendLimitHeading": "Purchases",
+  "agentControlsSpendLimitLabel": "Per-purchase spend limit",
+  "agentControlsSpendLimitHelper": "Enter an amount in major units, like 25.00. Leave both fields empty to clear the limit.",
+  "agentControlsSpendCurrencyLabel": "Currency",
+  "agentControlsSpendCurrencyHelper": "Three-letter currency code, like USD.",
+  "agentControlsResponseDesignHeading": "Response design",
+  "agentControlsResponseDesignLabel": "How your personal agent responds",
+  "agentControlsResponseDesignHelper": "Describe the tone and structure you want in replies.",
+  "agentControlsDisclosureNote": "Envoy disclosure rules still apply. Your personal agent always identifies itself as an agent and marks its messages as AI.",
+  "agentControlsSaveControlsAction": "Save controls",
+  "agentControlsSavingControls": "Saving controls…",
+  "agentControlsControlsErrorTitle": "We couldn't save your controls",
+  "agentControlsControlsSaved": "Controls saved.",
+
+  "agentControlsPolicyHeading": "Policy rules",
+  "agentControlsPolicyDescription": "Set what your personal agent may do for each action category and scope. When no rule permits an action, your personal agent does not take it.",
+  "agentControlsAddRuleAction": "Add rule",
+  "agentControlsRulesEmptyTitle": "No policy rules yet",
+  "agentControlsRulesEmptyMessage": "No rule is saved, so missing permission denies every action. Add a rule to allow, deny, or require approval for a category.",
+  "agentControlsCategoryNoRule": "No rule for {category}. Missing permission denies this action.",
+  "@agentControlsCategoryNoRule": {
+    "description": "Deny-by-default statement shown beside an action category with no policy rule.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+
+  "agentControlsActionMessaging": "Messaging",
+  "agentControlsActionScheduling": "Scheduling",
+  "agentControlsActionDataSharing": "Data sharing",
+  "agentControlsActionPurchases": "Purchases",
+  "agentControlsEffectAllow": "Allow",
+  "agentControlsEffectDeny": "Deny",
+  "agentControlsEffectApprovalRequired": "Approval required",
+  "agentControlsScopeAllFriends": "All friends",
+  "agentControlsScopeFriend": "One friend",
+  "agentControlsScopeFriendGroup": "Friend group",
+  "agentControlsScopeAllFriendsDetail": "All friends",
+  "agentControlsScopeFriendNamed": "Friend: {name}",
+  "@agentControlsScopeFriendNamed": {
+    "description": "Rule scope naming one friend.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "agentControlsScopeFriendGroupNamed": "Group: {name}",
+  "@agentControlsScopeFriendGroupNamed": {
+    "description": "Rule scope naming one friend group.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "agentControlsUnknownFriend": "Selected friend",
+  "agentControlsUnknownGroup": "Selected friend group",
+  "agentControlsRuleSummary": "{action} for {scope}: {effect}",
+  "@agentControlsRuleSummary": {
+    "description": "One policy rule summary naming its action category, scope, and effect.",
+    "placeholders": {
+      "action": {
+        "type": "String"
+      },
+      "scope": {
+        "type": "String"
+      },
+      "effect": {
+        "type": "String"
+      }
+    }
+  },
+  "agentControlsEditRuleSemantics": "Edit rule: {rule}",
+  "@agentControlsEditRuleSemantics": {
+    "description": "Accessible label for the edit button on one policy rule row.",
+    "placeholders": {
+      "rule": {
+        "type": "String"
+      }
+    }
+  },
+  "agentControlsDeleteRuleSemantics": "Delete rule: {rule}",
+  "@agentControlsDeleteRuleSemantics": {
+    "description": "Accessible label for the delete button on one policy rule row.",
+    "placeholders": {
+      "rule": {
+        "type": "String"
+      }
+    }
+  },
+
+  "agentControlsConflictTitle": "Policy rules conflict",
+  "agentControlsConflictMessage": "Broader rule: {broader}\nNarrower rule: {narrower}\nThe narrower rule governs until you resolve the conflict.",
+  "@agentControlsConflictMessage": {
+    "description": "Conflict warning naming both overlapping rules and stating that the narrower rule governs until resolved.",
+    "placeholders": {
+      "broader": {
+        "type": "String"
+      },
+      "narrower": {
+        "type": "String"
+      }
+    }
+  },
+
+  "agentControlsCreateRuleTitle": "Add policy rule",
+  "agentControlsEditRuleTitle": "Edit policy rule",
+  "agentControlsRuleActionLabel": "Action category",
+  "agentControlsRuleScopeLabel": "Scope",
+  "agentControlsRuleFriendLabel": "Friend",
+  "agentControlsRuleFriendHelper": "Choose a friend who has consented to personal agent contact.",
+  "agentControlsRuleFriendPlaceholder": "Choose a friend",
+  "agentControlsRuleFriendGroupLabel": "Friend group",
+  "agentControlsRuleFriendGroupHelper": "Choose a friend group you own.",
+  "agentControlsRuleFriendGroupPlaceholder": "Choose a friend group",
+  "agentControlsRuleAllFriendsNote": "Applies to every friend without a narrower rule.",
+  "agentControlsRuleEffectLabel": "Effect",
+  "agentControlsSaveRuleAction": "Save rule",
+  "agentControlsSaveRuleAnywayAction": "Save anyway",
+  "agentControlsSavingRule": "Saving rule…",
+  "agentControlsRuleErrorTitle": "We couldn't save this rule",
+  "agentControlsRuleCreated": "Policy rule added.",
+  "agentControlsRuleUpdated": "Policy rule updated.",
+  "agentControlsRuleDeleted": "Policy rule deleted.",
+
+  "agentControlsDeleteRuleTitle": "Delete this rule?",
+  "agentControlsDeleteRuleMessage": "This removes {rule}. Actions it covered fall back to the next matching rule or are denied.",
+  "@agentControlsDeleteRuleMessage": {
+    "description": "Delete policy rule confirmation message naming the rule.",
+    "placeholders": {
+      "rule": {
+        "type": "String"
+      }
+    }
+  },
+  "agentControlsDeleteRuleConfirm": "Delete rule",
+  "agentControlsDeleteErrorTitle": "We couldn't delete that rule",
+  "agentControlsDeleteRuleError": "We couldn't delete that rule. Try again.",
+  "agentControlsDeleteRuleOfflineReason": "You're offline. Reconnect to delete a rule.",
+
+  "agentControlsRelatedHeading": "Related destinations",
+  "agentControlsOwnerProfileTitle": "Owner Profile",
+  "agentControlsOwnerProfileSubtitle": "Availability, preferences, and boundaries your personal agent carries.",
+  "agentControlsPaymentMethodsTitle": "Payment Methods",
+  "agentControlsPaymentMethodsSubtitle": "Purchase funding and the default payment method."
+}
