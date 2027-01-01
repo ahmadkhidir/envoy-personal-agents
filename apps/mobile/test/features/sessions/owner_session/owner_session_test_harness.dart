@@ -98,6 +98,8 @@ class OwnerSessionTestHarness {
         ),
       ),
     );
+    // C-026 refresh issued after the completed C-027 turn.
+    transport.enqueueJson(200, body: ownerSessionJson(id: sessionId));
     await controller.submitTurn();
   }
 

@@ -408,8 +408,21 @@ void main() {
       harness.controller.updateComposerDraft('Plan dinner for Saturday.');
 
       final Completer<CoreHttpResponse> gate = Completer<CoreHttpResponse>();
-      harness.transport.handler = (CoreHttpRequest request, int _) =>
-          gate.future;
+      harness.transport.handler = (CoreHttpRequest request, int _) {
+        if (request.method == CoreHttpMethod.post) {
+          return gate.future;
+        }
+        return Future<CoreHttpResponse>.value(
+          ownerSessionJsonResponse(
+            200,
+            ownerSessionJson(
+              id: 'os_1',
+              title: 'Plan dinner for Saturday.',
+              previewText: 'Here is a plan for Saturday.',
+            ),
+          ),
+        );
+      };
       final Future<OwnerSessionActionResult> first = harness.controller
           .submitTurn();
       await Future<void>.delayed(Duration.zero);
@@ -491,7 +504,136 @@ void main() {
         'Prefers vegetarian restaurants.',
       );
       expect(harness.controller.memorySavedNotice, isFalse);
-      expect(harness.transport.requests, hasLength(3));
+      expect(harness.controller.sessionTitle, 'Plan dinner for Saturday.');
+      expect(
+        harness.controller.session?.previewText,
+        'Here is a plan for Saturday.',
+      );
+      expect(harness.transport.requests, hasLength(4));
+      expect(harness.transport.requests.last.method, CoreHttpMethod.get);
+      expect(
+        harness.transport.requests.last.uri.path,
+        '/v1/owner-sessions/os_1',
+      );
+    });
+
+    test('first completed turn refreshes the C-026 session so the server-defaulted '
+        'title and preview appear without reload and persist in the offline cache', () async {
+      final InMemoryOfflineCacheStore store = InMemoryOfflineCacheStore();
+      final OwnerSessionTestHarness online = OwnerSessionTestHarness(
+        cacheStore: store,
+      );
+      await online.loadInitial(
+        session: ownerSessionJson(id: 'os_1', title: '', previewText: ''),
+      );
+      expect(online.controller.sessionTitle, isEmpty);
+
+      online.controller.updateComposerDraft('Plan my week');
+      online.transport.enqueueJson(
+        201,
+        body: sessionTurnResultJson(
+          ownerSessionId: 'os_1',
+          ownerMessage: sessionMessageJson(
+            id: 'sm_turn_owner',
+            ownerSessionId: 'os_1',
+            body: 'Plan my week',
+          ),
+          agentMessage: sessionMessageJson(
+            id: 'sm_turn_agent',
+            ownerSessionId: 'os_1',
+            senderKind: 'personalAgent',
+            senderAccountId: 'acc_1',
+            senderPersonalAgentId: 'pa_1',
+            body: 'Here is a calm plan for your week.',
+          ),
+        ),
+      );
+      online.transport.enqueueJson(
+        200,
+        body: ownerSessionJson(
+          id: 'os_1',
+          title: 'Plan my week',
+          previewText: 'Here is a calm plan for your week.',
+        ),
+      );
+      final OwnerSessionActionResult result = await online.controller
+          .submitTurn();
+
+      expect(result.isSuccess, isTrue);
+      expect(online.controller.sessionTitle, 'Plan my week');
+      expect(
+        online.controller.session?.previewText,
+        'Here is a calm plan for your week.',
+      );
+      expect(online.transport.requests, hasLength(4));
+      expect(online.transport.requests[2].method, CoreHttpMethod.post);
+      expect(online.transport.requests[3].method, CoreHttpMethod.get);
+      expect(online.transport.requests[3].uri.path, '/v1/owner-sessions/os_1');
+      await online.dispose();
+
+      final OwnerSessionTestHarness offline = OwnerSessionTestHarness(
+        connection: ConnectionStatus.offline,
+        cacheStore: store,
+      );
+      addTearDown(offline.dispose);
+      await offline.controller.initialize();
+      expect(offline.controller.sessionTitle, 'Plan my week');
+      expect(
+        offline.controller.session?.previewText,
+        'Here is a calm plan for your week.',
+      );
+      expect(offline.controller.messages, hasLength(2));
+      expect(offline.transport.requests, isEmpty);
+
+      offline.controller.updateComposerDraft('Offline draft');
+      final OwnerSessionActionResult blocked = await offline.controller
+          .submitTurn();
+      expect(blocked.isSuccess, isFalse);
+      expect(blocked.issue?.kind, OwnerSessionIssueKind.offline);
+      expect(offline.controller.sessionTitle, 'Plan my week');
+      expect(offline.controller.composerDraft, 'Offline draft');
+    });
+
+    test('rename failure keeps the server-authoritative title after the first '
+        'turn refresh', () async {
+      final OwnerSessionTestHarness harness = OwnerSessionTestHarness();
+      addTearDown(harness.dispose);
+      await harness.loadInitial(
+        session: ownerSessionJson(id: 'os_1', title: '', previewText: ''),
+      );
+      harness.controller.updateComposerDraft('Plan my week');
+      harness.transport.enqueueJson(
+        201,
+        body: sessionTurnResultJson(
+          ownerSessionId: 'os_1',
+          ownerMessage: sessionMessageJson(
+            id: 'sm_turn_owner',
+            ownerSessionId: 'os_1',
+            body: 'Plan my week',
+          ),
+        ),
+      );
+      harness.transport.enqueueJson(
+        200,
+        body: ownerSessionJson(
+          id: 'os_1',
+          title: 'Plan my week',
+          previewText: 'Plan my week',
+        ),
+      );
+      await harness.controller.submitTurn();
+      expect(harness.controller.sessionTitle, 'Plan my week');
+
+      harness.controller.startRenameTitle();
+      harness.controller.updateTitleDraft('Weekend plans');
+      harness.transport.enqueueJson(500, body: errorJson(code: 'error'));
+      final OwnerSessionActionResult failed = await harness.controller
+          .saveTitle();
+      expect(failed.isSuccess, isFalse);
+      expect(failed.issue?.kind, OwnerSessionIssueKind.serviceUnavailable);
+      expect(harness.controller.sessionTitle, 'Plan my week');
+      expect(harness.controller.isRenamingTitle, isTrue);
+      expect(harness.controller.titleDraft, 'Weekend plans');
     });
 
     test('turn failure keeps the draft and sends no duplicate on retry, and a '
@@ -532,19 +674,24 @@ void main() {
           ),
         ),
       );
+      harness.transport.enqueueJson(
+        200,
+        body: ownerSessionJson(id: 'os_1', previewText: 'That worked.'),
+      );
       final OwnerSessionActionResult retried = await harness.controller
           .retryTurn();
       expect(retried.isSuccess, isTrue);
       expect(harness.controller.composerDraft, isEmpty);
       expect(harness.controller.turnIssue, isNull);
       expect(harness.controller.messages, hasLength(2));
-      expect(harness.transport.requests, hasLength(4));
+      expect(harness.transport.requests, hasLength(5));
       expect(jsonBodyOf(harness.transport.requests[2]), <String, Object?>{
         'body': 'Try this turn',
       });
       expect(jsonBodyOf(harness.transport.requests[3]), <String, Object?>{
         'body': 'Try this turn',
       });
+      expect(harness.transport.requests[4].method, CoreHttpMethod.get);
 
       harness.controller.updateComposerDraft('Something unclear');
       harness.transport.enqueueJson(
@@ -712,7 +859,7 @@ void main() {
       await harness.loadInitial();
       await harness.showMemoryProposal();
 
-      expect(harness.transport.requests, hasLength(3));
+      expect(harness.transport.requests, hasLength(4));
       expect(harness.controller.hasMemoryPrompt, isTrue);
       expect(harness.controller.memoryLabelDraft, 'Dinner preference');
       expect(
@@ -731,7 +878,7 @@ void main() {
         harness.controller.memoryLabelIssue?.kind,
         OwnerSessionIssueKind.memoryLabelRequired,
       );
-      expect(harness.transport.requests, hasLength(3));
+      expect(harness.transport.requests, hasLength(4));
 
       harness.controller.updateMemoryLabelDraft('Corrected preference');
       harness.controller.updateMemoryDetailDraft('');
@@ -742,7 +889,7 @@ void main() {
         OwnerSessionIssueKind.memoryDetailRequired,
       );
       expect(harness.controller.hasMemoryPrompt, isTrue);
-      expect(harness.transport.requests, hasLength(3));
+      expect(harness.transport.requests, hasLength(4));
 
       harness.controller.updateMemoryDetailDraft(
         'Prefers quiet tables instead of vegetarian only.',
@@ -760,7 +907,7 @@ void main() {
       );
       expect(harness.controller.memorySavedNotice, isFalse);
       expect(harness.controller.memoryRetryAvailable, isTrue);
-      expect(harness.transport.requests, hasLength(4));
+      expect(harness.transport.requests, hasLength(5));
       expect(harness.transport.requests.last.uri.path, '/v1/memories');
 
       harness.transport.enqueueJson(
@@ -773,7 +920,7 @@ void main() {
       final OwnerSessionActionResult retried = await harness.controller
           .retrySaveMemory();
       expect(retried.isSuccess, isTrue);
-      expect(harness.transport.requests, hasLength(5));
+      expect(harness.transport.requests, hasLength(6));
       expect(jsonBodyOf(harness.transport.requests.last), <String, Object?>{
         'label': 'Corrected preference',
         'detailText': 'Prefers quiet tables instead of vegetarian only.',
@@ -848,11 +995,11 @@ void main() {
         final OwnerSessionActionResult duplicate = await harness.controller
             .saveMemory();
         expect(duplicate.issue?.kind, OwnerSessionIssueKind.busy);
-        expect(harness.transport.requests, hasLength(4));
+        expect(harness.transport.requests, hasLength(5));
 
         gate.complete(ownerSessionJsonResponse(201, confirmedMemoryJson()));
         expect((await first).isSuccess, isTrue);
-        expect(harness.transport.requests, hasLength(4));
+        expect(harness.transport.requests, hasLength(5));
         expect(harness.controller.hasMemoryPrompt, isFalse);
       },
     );

@@ -425,8 +425,21 @@ void main() {
           'Plan dinner',
         );
         final Completer<CoreHttpResponse> gate = Completer<CoreHttpResponse>();
-        harness.transport.handler = (CoreHttpRequest request, int _) =>
-            gate.future;
+        harness.transport.handler = (CoreHttpRequest request, int _) {
+          if (request.method == CoreHttpMethod.post) {
+            return gate.future;
+          }
+          return Future<CoreHttpResponse>.value(
+            ownerSessionJsonResponse(
+              200,
+              ownerSessionJson(
+                id: 'os_1',
+                title: 'Weekend plans',
+                previewText: 'Here is a dinner plan.',
+              ),
+            ),
+          );
+        };
         await _tap(
           tester,
           find.byKey(const ValueKey<String>('owner-session-send')),
@@ -499,10 +512,130 @@ void main() {
         );
         expect(find.textContaining('Join confirmation'), findsNothing);
         expect(find.textContaining('Add participant'), findsNothing);
-        expect(harness.transport.requests, hasLength(3));
+        expect(harness.transport.requests, hasLength(4));
         semantics.dispose();
       },
     );
+
+    testWidgets('first completed turn shows the server-defaulted session title on Screen 3 '
+        'without a reload', (WidgetTester tester) async {
+      final OwnerSessionTestHarness harness = OwnerSessionTestHarness();
+      addTearDown(harness.dispose);
+      await harness.loadInitial(
+        session: ownerSessionJson(id: 'os_1', title: '', previewText: ''),
+      );
+      await _pumpScreen(tester, harness);
+      expect(
+        _textByKey(tester, const ValueKey<String>('owner-session-title')).data,
+        isEmpty,
+      );
+
+      await _enterText(
+        tester,
+        find.byKey(const ValueKey<String>('owner-session-composer-field')),
+        'Plan my week',
+      );
+      harness.transport.enqueueJson(
+        201,
+        body: sessionTurnResultJson(
+          ownerSessionId: 'os_1',
+          ownerMessage: sessionMessageJson(
+            id: 'sm_turn_owner',
+            ownerSessionId: 'os_1',
+            body: 'Plan my week',
+          ),
+          agentMessage: sessionMessageJson(
+            id: 'sm_turn_agent',
+            ownerSessionId: 'os_1',
+            senderKind: 'personalAgent',
+            senderAccountId: 'acc_1',
+            senderPersonalAgentId: 'pa_1',
+            body: 'Here is a calm plan for your week.',
+          ),
+        ),
+      );
+      harness.transport.enqueueJson(
+        200,
+        body: ownerSessionJson(
+          id: 'os_1',
+          title: 'Plan my week',
+          previewText: 'Here is a calm plan for your week.',
+        ),
+      );
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('owner-session-send')),
+      );
+
+      expect(
+        _textByKey(tester, const ValueKey<String>('owner-session-title')).data,
+        'Plan my week',
+      );
+      expect(harness.transport.requests, hasLength(4));
+      expect(harness.transport.requests[2].method, CoreHttpMethod.post);
+      expect(harness.transport.requests[3].method, CoreHttpMethod.get);
+      expect(harness.transport.requests[3].uri.path, '/v1/owner-sessions/os_1');
+    });
+
+    testWidgets('rename failure keeps the server-authoritative title after the first turn '
+        'refresh', (WidgetTester tester) async {
+      final OwnerSessionTestHarness harness = OwnerSessionTestHarness();
+      addTearDown(harness.dispose);
+      await harness.loadInitial(
+        session: ownerSessionJson(id: 'os_1', title: '', previewText: ''),
+      );
+      harness.controller.updateComposerDraft('Plan my week');
+      harness.transport.enqueueJson(
+        201,
+        body: sessionTurnResultJson(
+          ownerSessionId: 'os_1',
+          ownerMessage: sessionMessageJson(
+            id: 'sm_turn_owner',
+            ownerSessionId: 'os_1',
+            body: 'Plan my week',
+          ),
+        ),
+      );
+      harness.transport.enqueueJson(
+        200,
+        body: ownerSessionJson(
+          id: 'os_1',
+          title: 'Plan my week',
+          previewText: 'Plan my week',
+        ),
+      );
+      await harness.controller.submitTurn();
+      await _pumpScreen(tester, harness);
+      expect(
+        _textByKey(tester, const ValueKey<String>('owner-session-title')).data,
+        'Plan my week',
+      );
+
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('owner-session-rename-open')),
+      );
+      await _enterText(
+        tester,
+        find.byKey(const ValueKey<String>('owner-session-title-field')),
+        'Saturday plans',
+      );
+      harness.transport.enqueueJson(500, body: errorJson(code: 'error'));
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('owner-session-title-save')),
+      );
+
+      expect(find.text("We couldn't rename this session"), findsOneWidget);
+      expect(
+        _textByKey(tester, const ValueKey<String>('owner-session-title')).data,
+        'Plan my week',
+      );
+      expect(
+        find.byKey(const ValueKey<String>('owner-session-rename-editor')),
+        findsOneWidget,
+      );
+    });
 
     testWidgets(
       'reduced motion replaces the working loop with a static indicator '
@@ -524,8 +657,14 @@ void main() {
           'Plan dinner',
         );
         final Completer<CoreHttpResponse> gate = Completer<CoreHttpResponse>();
-        harness.transport.handler = (CoreHttpRequest request, int _) =>
-            gate.future;
+        harness.transport.handler = (CoreHttpRequest request, int _) {
+          if (request.method == CoreHttpMethod.post) {
+            return gate.future;
+          }
+          return Future<CoreHttpResponse>.value(
+            ownerSessionJsonResponse(200, ownerSessionJson(id: 'os_1')),
+          );
+        };
         await _tap(
           tester,
           find.byKey(const ValueKey<String>('owner-session-send')),
@@ -629,10 +768,17 @@ void main() {
             ),
           ),
         );
+        harness.transport.enqueueJson(
+          200,
+          body: ownerSessionJson(
+            id: 'os_1',
+            previewText: 'Delivered after retry.',
+          ),
+        );
         await _tap(tester, find.text('Retry'));
         expect(find.text('My draft message'), findsOneWidget);
         expect(find.text('Delivered after retry.'), findsOneWidget);
-        expect(harness.transport.requests, hasLength(4));
+        expect(harness.transport.requests, hasLength(5));
         expect(
           harness.transport.requests
               .where(
@@ -696,7 +842,7 @@ void main() {
           ).enabled,
           isTrue,
         );
-        expect(harness.transport.requests, hasLength(3));
+        expect(harness.transport.requests, hasLength(4));
 
         await _enterText(
           tester,
@@ -726,7 +872,7 @@ void main() {
           'Corrected preference',
         );
         expect(harness.controller.memorySavedNotice, isFalse);
-        expect(harness.transport.requests, hasLength(4));
+        expect(harness.transport.requests, hasLength(5));
 
         harness.transport.enqueueJson(
           201,
@@ -741,7 +887,7 @@ void main() {
           findsNothing,
         );
         expect(find.text('Remembered detail saved'), findsOneWidget);
-        expect(harness.transport.requests, hasLength(5));
+        expect(harness.transport.requests, hasLength(6));
       },
     );
 
@@ -764,7 +910,7 @@ void main() {
           findsNothing,
         );
         expect(find.text('Remembered detail saved'), findsNothing);
-        expect(harness.transport.requests, hasLength(3));
+        expect(harness.transport.requests, hasLength(4));
 
         final OwnerSessionTestHarness offlineHarness =
             OwnerSessionTestHarness();

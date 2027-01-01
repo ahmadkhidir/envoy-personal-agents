@@ -706,6 +706,17 @@ class OwnerSessionController extends ChangeNotifier {
       // C-027 friend-thread and add-participant proposal drafts belong to
       // FEAT-004/Phase 3. They are intentionally not stored, rendered, or
       // confirmed here, and no invitation, message, or thread is created.
+      if (result.status == SessionTurnStatus.completed) {
+        // C-027 defaults the session title from the first owner message and
+        // its preview from the latest message server-side; C-026 refreshes
+        // that server-owned state so Screen 3 shares it without a reload.
+        await _refreshSessionAfterTurn();
+        if (_disposed) {
+          return const OwnerSessionActionResult.failure(
+            OwnerSessionIssue(OwnerSessionIssueKind.generic),
+          );
+        }
+      }
       _composerDraft = '';
       if (result.status == SessionTurnStatus.failed) {
         _turnIssue = const OwnerSessionIssue(OwnerSessionIssueKind.turnFailed);
@@ -773,6 +784,63 @@ class OwnerSessionController extends ChangeNotifier {
       _notify();
     }
     return OwnerSessionActionResult.failure(issue);
+  }
+
+  /// Re-reads this session after a completed `C-027` turn so the server-defaulted
+  /// title and latest-message preview replace the pre-turn values immediately.
+  Future<void> _refreshSessionAfterTurn() async {
+    try {
+      final OwnerSession refreshed = await coreClient.getOwnerSession(
+        sessionId,
+      );
+      if (_disposed) {
+        return;
+      }
+      if (refreshed.id != sessionId) {
+        _loadIssue = const OwnerSessionIssue(
+          OwnerSessionIssueKind.unexpectedResponse,
+        );
+        _reconciliationState = OfflineReconciliationState.failed;
+        return;
+      }
+      _session = refreshed;
+      _loadIssue = null;
+      _reconciliationState = OfflineReconciliationState.ready;
+    } on CoreApiException catch (error) {
+      if (_disposed) {
+        return;
+      }
+      _loadIssue = _issueForCore(error);
+      _reconciliationState = OfflineReconciliationState.failed;
+    } on CoreTransportException {
+      if (_disposed) {
+        return;
+      }
+      _loadIssue = const OwnerSessionIssue(OwnerSessionIssueKind.network);
+      _reconciliationState = OfflineReconciliationState.failed;
+    } on CoreProtocolException {
+      if (_disposed) {
+        return;
+      }
+      _loadIssue = const OwnerSessionIssue(
+        OwnerSessionIssueKind.unexpectedResponse,
+      );
+      _reconciliationState = OfflineReconciliationState.failed;
+    } on ContractValidationException {
+      if (_disposed) {
+        return;
+      }
+      _loadIssue = const OwnerSessionIssue(
+        OwnerSessionIssueKind.unexpectedResponse,
+      );
+      _reconciliationState = OfflineReconciliationState.failed;
+    } catch (_) {
+      if (_disposed) {
+        return;
+      }
+      _loadIssue = const OwnerSessionIssue(OwnerSessionIssueKind.generic);
+      _reconciliationState = OfflineReconciliationState.failed;
+    }
   }
 
   void _appendMessage(SessionMessage message) {
