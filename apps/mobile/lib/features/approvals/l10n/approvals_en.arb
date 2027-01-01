@@ -1,0 +1,112 @@
+{
+  "@@locale": "en",
+
+  "approvalsTitle": "Approvals",
+  "approvalsLoading": "Loading approval requests…",
+  "approvalsLoadErrorTitle": "We couldn't load your approval requests",
+  "approvalsRefreshErrorTitle": "We couldn't refresh your approval requests",
+
+  "approvalsOfflineTitle": "You're offline",
+  "approvalsOfflineMessage": "Showing approval requests saved on this device. Reconnect to record a decision.",
+  "approvalsOfflineNoCacheMessage": "Reconnect to load your approval requests.",
+  "approvalsOfflineBlockedReason": "Approving or denying is unavailable until you reconnect.",
+  "approvalsRefreshBlockedReason": "Waiting for your latest approval requests before a decision can be saved.",
+  "approvalsReconcileFailedBlockedReason": "Your latest approval requests couldn't be refreshed. Try again before recording a decision.",
+
+  "approvalsIssueOffline": "Reconnect to continue.",
+  "approvalsIssueAwaitingRefresh": "Waiting for your latest approval requests before this can continue.",
+  "approvalsIssueReconciliationFailed": "Your latest approval requests couldn't be refreshed. Try again before continuing.",
+  "approvalsIssueNetwork": "Couldn't connect to Envoy. Check your connection and try again.",
+  "approvalsIssueService": "Envoy is having trouble right now. Try again in a moment.",
+  "approvalsIssueUnexpected": "Envoy returned an unexpected response. Try again.",
+  "approvalsIssueUnauthorized": "Your session ended. Sign in again to continue.",
+  "approvalsIssuePermission": "Your account can't view or decide approval requests right now.",
+  "approvalsIssueNotFound": "That approval request is no longer available.",
+  "approvalsIssueAlreadyDecided": "This request was already decided. The latest decision is shown.",
+  "approvalsIssueThrottled": "Too many requests. Wait a moment and try again.",
+  "approvalsIssueBusy": "An action is already in progress. Wait for it to finish.",
+  "approvalsIssueGeneric": "We couldn't complete that. Try again.",
+
+  "approvalsEmptyTitle": "No approval requests",
+  "approvalsEmptyMessage": "High-risk actions from your personal agent will appear here before they proceed.",
+  "approvalsOpenActionLogAction": "Open Action Log",
+
+  "approvalsTabPending": "Pending",
+  "approvalsTabDecided": "Decided",
+  "approvalsTabEmptyPendingTitle": "Nothing is waiting for approval",
+  "approvalsTabEmptyPendingMessage": "High-risk actions from your personal agent will appear here before they proceed.",
+  "approvalsTabEmptyPendingAction": "View decided requests",
+  "approvalsTabEmptyDecidedTitle": "No decided requests",
+  "approvalsTabEmptyDecidedMessage": "Approvals and denials you record will show here with the decision time.",
+  "approvalsTabEmptyDecidedAction": "View pending requests",
+
+  "approvalsDecidedAt": "Decided {dateTime}",
+  "@approvalsDecidedAt": {
+    "description": "Decision time shown on a decided approval request.",
+    "placeholders": {
+      "dateTime": {
+        "type": "String"
+      }
+    }
+  },
+  "approvalsRequestedAt": "Requested {dateTime}",
+  "@approvalsRequestedAt": {
+    "description": "Request time shown on an approval request.",
+    "placeholders": {
+      "dateTime": {
+        "type": "String"
+      }
+    }
+  },
+
+  "approvalsStatusPending": "Pending",
+  "approvalsStatusApproved": "Approved",
+  "approvalsStatusDenied": "Denied",
+
+  "approvalsOverlayTitle": "Approval request",
+  "approvalsOverlayLoading": "Preparing this approval request…",
+  "approvalsOverlayLoadErrorTitle": "We couldn't load this approval request",
+  "approvalsOverlayDetailRetry": "Retry loading request",
+  "approvalsOverlayCancel": "Cancel",
+  "approvalsOverlayClose": "Close",
+  "approvalsApproveAction": "Approve",
+  "approvalsDenyAction": "Deny",
+  "approvalsDecisionErrorTitle": "We couldn't record your decision",
+
+  "approvalsDecisionOfflineBlockedReason": "Reconnect to approve or deny this request.",
+  "approvalsDecisionAwaitingBlockedReason": "Waiting for your latest approval requests before a decision can be saved.",
+  "approvalsDecisionReconcileFailedBlockedReason": "Your latest approval requests couldn't be refreshed. Try again before recording a decision.",
+  "approvalsDecisionAlreadyDecidedBlockedReason": "This request was already decided. The latest decision is shown.",
+  "approvalsDecisionNotPendingBlockedReason": "This request is no longer pending.",
+
+  "approvalsFieldAction": "Exact action",
+  "approvalsFieldCounterparty": "Counterparty",
+  "approvalsFieldRequester": "Requested by",
+  "approvalsFieldGateReason": "Gate reason",
+  "approvalsFieldAmount": "Amount",
+  "approvalsFieldSource": "Source",
+  "approvalsFieldOutcome": "Action outcome",
+  "approvalsFieldRequested": "Requested",
+  "approvalsFieldDecided": "Decided",
+
+  "approvalsGateReasonHighRisk": "Flagged as a high-risk action",
+  "approvalsGateReasonOverSpendLimit": "Over the spend limit you set",
+  "approvalsGateReasonContract": "Commits you to a contract",
+  "approvalsGateReasonFallback": "Your rules require a recorded decision before this can proceed",
+
+  "approvalsSourceOwnerSessionAction": "Open owner session",
+  "approvalsSourceFriendThreadAction": "Open friend thread",
+  "approvalsSourceUnavailableTitle": "Source no longer available",
+  "approvalsSourceUnavailableMessage": "The owner session or friend thread this request came from was deleted. This request can still be decided.",
+  "approvalsSourceNone": "No owner session or friend thread is linked to this request.",
+
+  "approvalsOutcomeProposed": "Proposed",
+  "approvalsOutcomeExecuted": "Executed",
+  "approvalsOutcomeFailed": "Failed",
+  "approvalsOutcomeDenied": "Denied",
+  "approvalsOutcomeUnknown": "Outcome unknown",
+  "approvalsOutcomeUnknownDetail": "The outcome couldn't be confirmed. It won't be retried automatically.",
+
+  "approvalsFeedbackApproved": "Approval recorded.",
+  "approvalsFeedbackDenied": "Denied. No action was taken."
+}
