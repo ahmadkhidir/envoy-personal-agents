@@ -21,7 +21,6 @@ import '../../core/network/fake_core_transport.dart';
 class FriendsTestHarness {
   FriendsTestHarness({
     ConnectionStatus connection = ConnectionStatus.online,
-    ScopedPolicyRuleLoader? scopedPolicyLoader,
     bool withOfflineCache = true,
     InMemoryOfflineCacheStore? cacheStore,
   }) : connectivity = ManualConnectivityMonitor(initial: connection),
@@ -39,7 +38,6 @@ class FriendsTestHarness {
       coreClient: client,
       connectivityMonitor: connectivity,
       offlineCache: offlineCache,
-      scopedPolicyLoader: scopedPolicyLoader,
     );
   }
 

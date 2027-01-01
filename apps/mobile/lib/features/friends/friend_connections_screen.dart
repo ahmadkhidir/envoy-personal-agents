@@ -1,6 +1,6 @@
 /// Screen 4: Friend Connections (`/friends`;
-/// `docs/Envoy/screens/04-friend-connections.md`; `FEAT-002`, `FEAT-011`;
-/// `C-019`–`C-024`, `C-054`).
+/// `docs/Envoy/screens/04-friend-connections.md`; `FEAT-002`, `FEAT-006`,
+/// `FEAT-011`; `C-019`–`C-024`, `C-035`, `C-054`).
 ///
 /// Implements the Phase 1 slice: the No friend connections route illustration,
 /// friendship tabs and consent-owned list rows, exact-email invitations,
@@ -64,6 +64,8 @@ class _FriendConnectionsScreenState
   late final bool _ownsController;
   bool _drainScheduled = false;
   String? _rulesLoadingGroupId;
+  String? _failedRuleGroupId;
+  FriendsIssue? _failedRuleIssue;
 
   @override
   void initState() {
@@ -107,6 +109,10 @@ class _FriendConnectionsScreenState
   void _onControllerChanged() {
     if (!mounted) {
       return;
+    }
+    if (_controller.inlineIssue == null) {
+      _failedRuleGroupId = null;
+      _failedRuleIssue = null;
     }
     _syncFields();
     setState(() {});
@@ -294,18 +300,41 @@ class _FriendConnectionsScreenState
     if (_rulesLoadingGroupId != null) {
       return;
     }
-    setState(() => _rulesLoadingGroupId = group.friendGroup.id);
-    final List<ScopedPolicyRule>? rules;
+    final String groupId = group.friendGroup.id;
+    if (_controller.isOffline) {
+      await _showDeleteGroupConfirmation(group, rules: null);
+      return;
+    }
+    setState(() {
+      _rulesLoadingGroupId = groupId;
+      _failedRuleGroupId = null;
+      _failedRuleIssue = null;
+    });
+    final List<PolicyRule>? rules;
     try {
-      rules = await _controller.loadScopedPolicyRules(group.friendGroup.id);
+      rules = await _controller.loadScopedPolicyRules(groupId);
     } finally {
       if (mounted) {
         setState(() => _rulesLoadingGroupId = null);
       }
     }
-    if (!mounted || rules == null) {
+    if (!mounted) {
       return;
     }
+    if (rules == null) {
+      setState(() {
+        _failedRuleGroupId = groupId;
+        _failedRuleIssue = _controller.inlineIssue;
+      });
+      return;
+    }
+    await _showDeleteGroupConfirmation(group, rules: rules);
+  }
+
+  Future<void> _showDeleteGroupConfirmation(
+    FriendGroupView group, {
+    required List<PolicyRule>? rules,
+  }) async {
     final FriendsLocalizations l10n = context.friendsL10n;
     final String name = group.friendGroup.name;
     final OfflineWriteDecision decision = _controller.writeDecision(
@@ -316,7 +345,7 @@ class _FriendConnectionsScreenState
       context,
       title: l10n.friendsGroupDeleteConfirmTitle(name),
       message: l10n.friendsGroupDeleteConfirmMessage(name),
-      consequence: _groupDeleteConsequence(l10n, rules),
+      consequence: rules == null ? null : _groupDeleteConsequence(l10n, rules),
       confirmLabel: l10n.friendsGroupDeleteConfirmAction,
       errorMessage: l10n.friendsGroupDeleteError(name),
       isOffline: !decision.isAllowed,
@@ -334,16 +363,45 @@ class _FriendConnectionsScreenState
     );
   }
 
+  Future<void> _retryInlineAction() async {
+    final bool retryingRules =
+        _failedRuleGroupId != null &&
+        _failedRuleIssue != null &&
+        identical(_failedRuleIssue, _controller.inlineIssue);
+    final String? failedGroupId = retryingRules ? _failedRuleGroupId : null;
+    if (failedGroupId == null) {
+      await _controller.retryInlineAction();
+      return;
+    }
+    FriendGroupView? group;
+    for (final FriendGroupView candidate in _controller.friendGroups) {
+      if (candidate.friendGroup.id == failedGroupId) {
+        group = candidate;
+        break;
+      }
+    }
+    _failedRuleGroupId = null;
+    _failedRuleIssue = null;
+    _controller.clearInlineIssue();
+    if (!mounted) {
+      return;
+    }
+    if (group == null) {
+      return;
+    }
+    await _confirmDeleteGroup(group);
+  }
+
   String _groupDeleteConsequence(
     FriendsLocalizations l10n,
-    List<ScopedPolicyRule> rules,
+    List<PolicyRule> rules,
   ) {
     final List<String> lines = <String>[];
     if (rules.isEmpty) {
       lines.add(l10n.friendsGroupDeleteNoRules);
     } else {
       lines.add(l10n.friendsGroupDeleteRulesIntro);
-      for (final ScopedPolicyRule rule in rules) {
+      for (final PolicyRule rule in rules) {
         lines.add(
           l10n.friendsGroupDeleteRuleLine(
             friendConnectionsRuleActionLabel(l10n, rule.actionCategory),
@@ -453,9 +511,7 @@ class _FriendConnectionsScreenState
           message: friendConnectionsIssueMessage(l10n, inlineIssue),
           tone: EnvoyStatusTone.danger,
           actionLabel: canRetry ? sharedL10n.commonRetry : null,
-          onAction: canRetry
-              ? () => unawaited(_controller.retryInlineAction())
-              : null,
+          onAction: canRetry ? () => unawaited(_retryInlineAction()) : null,
         ),
       );
       notices.add(SizedBox(height: spacing.space3));

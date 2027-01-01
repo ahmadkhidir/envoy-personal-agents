@@ -132,29 +132,27 @@ String friendConnectionsConsentLabel(
   };
 }
 
-/// Owner-readable policy rule action category.
+/// Owner-readable policy rule action category (`FEAT-006`, C-035).
 String friendConnectionsRuleActionLabel(
   FriendsLocalizations l10n,
-  String actionCategory,
+  PolicyActionCategory actionCategory,
 ) {
   return switch (actionCategory) {
-    'messaging' => l10n.friendsGroupActionMessaging,
-    'scheduling' => l10n.friendsGroupActionScheduling,
-    'dataSharing' => l10n.friendsGroupActionDataSharing,
-    'purchases' => l10n.friendsGroupActionPurchases,
-    _ => actionCategory,
+    PolicyActionCategory.messaging => l10n.friendsGroupActionMessaging,
+    PolicyActionCategory.scheduling => l10n.friendsGroupActionScheduling,
+    PolicyActionCategory.dataSharing => l10n.friendsGroupActionDataSharing,
+    PolicyActionCategory.purchases => l10n.friendsGroupActionPurchases,
   };
 }
 
-/// Owner-readable policy rule effect.
+/// Owner-readable policy rule effect (`FEAT-006`, C-035).
 String friendConnectionsRuleEffectLabel(
   FriendsLocalizations l10n,
-  String effect,
+  PolicyEffect effect,
 ) {
   return switch (effect) {
-    'allow' => l10n.friendsGroupEffectAllow,
-    'deny' => l10n.friendsGroupEffectDeny,
-    'approvalRequired' => l10n.friendsGroupEffectApprovalRequired,
-    _ => effect,
+    PolicyEffect.allow => l10n.friendsGroupEffectAllow,
+    PolicyEffect.deny => l10n.friendsGroupEffectDeny,
+    PolicyEffect.approvalRequired => l10n.friendsGroupEffectApprovalRequired,
   };
 }

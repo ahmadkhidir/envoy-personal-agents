@@ -1,6 +1,6 @@
 /// State controller for Screen 4 `/friends` Phase 1 slice
-/// (`docs/Envoy/screens/04-friend-connections.md`; `FEAT-002`, `FEAT-011`;
-/// `C-019`–`C-024`, `C-054`).
+/// (`docs/Envoy/screens/04-friend-connections.md`; `FEAT-002`, `FEAT-006`,
+/// `FEAT-011`; `C-019`–`C-024`, `C-035`, `C-054`).
 ///
 /// Owns the friendship list tabs, exact-email invitations, per-owner consent
 /// responses, pending invitation actions, safety controls, and friend group
@@ -91,33 +91,6 @@ class FriendsFeedback {
   final String? name;
 }
 
-/// One policy rule scoped to a friend group, named before group deletion
-/// (`FEAT-006`; C-024). Phase 1 friend groups can carry these through the
-/// scoped loader seam until the owner-controls contract is wired into the
-/// mobile client.
-@immutable
-class ScopedPolicyRule {
-  const ScopedPolicyRule({
-    required this.id,
-    required this.actionCategory,
-    required this.effect,
-  });
-
-  final String id;
-
-  /// Wire action category (`messaging`, `scheduling`, `dataSharing`,
-  /// `purchases`).
-  final String actionCategory;
-
-  /// Wire effect (`allow`, `deny`, `approvalRequired`).
-  final String effect;
-}
-
-/// Reads policy rules scoped to one friend group before deletion.
-typedef ScopedPolicyRuleLoader = Future<List<ScopedPolicyRule>> Function(
-  String friendGroupId,
-);
-
 /// Choice shown in the Report and block sheet; `noReason` files the report
 /// with no `reasonCode` (`FEAT-011` edge case).
 enum ReportReasonChoice {
@@ -157,7 +130,6 @@ class FriendConnectionsController extends ChangeNotifier {
     required this.coreClient,
     ConnectivityMonitor? connectivityMonitor,
     this.offlineCache,
-    this.scopedPolicyLoader,
   }) : _connection = connectivityMonitor?.current ?? ConnectionStatus.online,
        _reconciliationState =
            (connectivityMonitor?.current ?? ConnectionStatus.online) ==
@@ -173,7 +145,6 @@ class FriendConnectionsController extends ChangeNotifier {
 
   final CoreServiceClient coreClient;
   final OfflineCache? offlineCache;
-  final ScopedPolicyRuleLoader? scopedPolicyLoader;
   final OfflinePolicy _offlinePolicy = const OfflinePolicy();
 
   StreamSubscription<ConnectionStatus>? _connectivitySubscription;
@@ -1478,22 +1449,42 @@ class FriendConnectionsController extends ChangeNotifier {
     }
   }
 
-  /// Loads the policy rules scoped to [friendGroupId] for deletion confirmation.
+  /// Loads the policy rules scoped to [friendGroupId] for deletion
+  /// confirmation through `C-035` (`FEAT-006`).
   ///
-  /// Returns null and exposes an inline retry when the scoped rule read fails.
-  Future<List<ScopedPolicyRule>?> loadScopedPolicyRules(
-    String friendGroupId,
-  ) async {
-    final ScopedPolicyRuleLoader? loader = scopedPolicyLoader;
-    if (loader == null) {
-      return const <ScopedPolicyRule>[];
+  /// Returns only rules whose `PolicyRule.scopeFriendGroupId` equals
+  /// [friendGroupId]. Returns null and exposes an inline retry when the read
+  /// fails; no policy rule is inferred locally when the server read does not
+  /// complete.
+  Future<List<PolicyRule>?> loadScopedPolicyRules(String friendGroupId) async {
+    if (_disposed) {
+      return null;
     }
-    try {
-      return await loader(friendGroupId);
-    } on CoreApiException catch (error) {
-      final FriendsIssue issue = _issueForCore(error);
+    if (isOffline) {
+      const FriendsIssue issue = FriendsIssue(FriendsIssueKind.offline);
       _setInlineIssue(
         issue,
+        retry: () async {
+          await loadScopedPolicyRules(friendGroupId);
+        },
+      );
+      _notify();
+      return null;
+    }
+    try {
+      final List<PolicyRule> rules = await coreClient.listPolicyRules();
+      if (_disposed) {
+        return null;
+      }
+      final List<PolicyRule> scoped = rules
+          .where((PolicyRule rule) => rule.scopeFriendGroupId == friendGroupId)
+          .toList(growable: false);
+      _clearInlineIssue();
+      _notify();
+      return scoped;
+    } on CoreApiException catch (error) {
+      _setInlineIssue(
+        _issueForCore(error),
         retry: () async {
           await loadScopedPolicyRules(friendGroupId);
         },

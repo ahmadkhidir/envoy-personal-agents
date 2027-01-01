@@ -1091,36 +1091,132 @@ void main() {
         });
       });
 
-      test('scoped policy rule loader supplies rules for deletion and maps '
-          'loader failure to an inline retry', () async {
-        int calls = 0;
-        final FriendsTestHarness harness = FriendsTestHarness(
-          scopedPolicyLoader: (String friendGroupId) async {
-            calls++;
-            if (calls == 1) {
-              throw const CoreTransportException(message: 'down');
-            }
-            return const <ScopedPolicyRule>[
-              ScopedPolicyRule(
-                id: 'pr_1',
-                actionCategory: 'messaging',
-                effect: 'deny',
-              ),
-            ];
-          },
-        );
+      test('scoped policy rules read C-035 and filter to the selected friend '
+          'group', () async {
+        final FriendsTestHarness harness = FriendsTestHarness();
         addTearDown(harness.dispose);
         await harness.loadInitial(
           groups: <Map<String, Object?>>[friendGroupViewFixture()],
         );
-        expect(await harness.controller.loadScopedPolicyRules('fg_1'), isNull);
-        expect(harness.controller.inlineIssue?.kind, FriendsIssueKind.network);
-        final List<ScopedPolicyRule>? rules = await harness.controller
+        harness.transport.enqueueJson(
+          200,
+          body: <String, Object?>{
+            'items': <Object?>[
+              policyRuleJson(
+                id: 'pr_group_1',
+                actionCategory: 'messaging',
+                scopeType: 'friendGroup',
+                scopeFriendGroupId: 'fg_1',
+                effect: 'deny',
+              ),
+              policyRuleJson(
+                id: 'pr_group_1_scheduling',
+                actionCategory: 'scheduling',
+                scopeType: 'friendGroup',
+                scopeFriendGroupId: 'fg_1',
+                effect: 'approvalRequired',
+              ),
+              policyRuleJson(
+                id: 'pr_other_group',
+                actionCategory: 'dataSharing',
+                scopeType: 'friendGroup',
+                scopeFriendGroupId: 'fg_other',
+                effect: 'allow',
+              ),
+              policyRuleJson(
+                id: 'pr_friend',
+                actionCategory: 'purchases',
+                scopeType: 'friend',
+                scopeAccountId: 'acc_2',
+                effect: 'allow',
+              ),
+              policyRuleJson(
+                id: 'pr_all',
+                actionCategory: 'messaging',
+                scopeType: 'allFriends',
+                effect: 'allow',
+              ),
+            ],
+          },
+        );
+        final List<PolicyRule>? rules = await harness.controller
             .loadScopedPolicyRules('fg_1');
-        expect(rules, hasLength(1));
-        expect(rules!.single.actionCategory, 'messaging');
-        expect(rules.single.effect, 'deny');
-        expect(calls, 2);
+        expect(rules, isNotNull);
+        expect(rules!.map((PolicyRule rule) => rule.id), <String>[
+          'pr_group_1',
+          'pr_group_1_scheduling',
+        ]);
+        expect(rules[0].actionCategory, PolicyActionCategory.messaging);
+        expect(rules[0].effect, PolicyEffect.deny);
+        expect(rules[1].actionCategory, PolicyActionCategory.scheduling);
+        expect(rules[1].effect, PolicyEffect.approvalRequired);
+        expect(harness.controller.inlineIssue, isNull);
+        final CoreHttpRequest request = harness.transport.requests.last;
+        expect(request.method, CoreHttpMethod.get);
+        expect(request.uri.path, '/v1/policy-rules');
+        expect(request.headers['X-Correlation-Id'], 'corr-friends-test');
+        expect(request.headers['Authorization'], 'Bearer access-friends');
+      });
+
+      test('scoped policy rule read failure exposes an inline retry and '
+          'recovers without inventing rules locally', () async {
+        final FriendsTestHarness harness = FriendsTestHarness();
+        addTearDown(harness.dispose);
+        await harness.loadInitial(
+          groups: <Map<String, Object?>>[friendGroupViewFixture()],
+        );
+        harness.transport.enqueueJson(500, body: friendsCoreErrorBody(500));
+        expect(await harness.controller.loadScopedPolicyRules('fg_1'), isNull);
+        expect(
+          harness.controller.inlineIssue?.kind,
+          FriendsIssueKind.serviceUnavailable,
+        );
+        expect(harness.controller.canRetryInlineIssue, isTrue);
+
+        harness.transport.enqueueJson(
+          200,
+          body: <String, Object?>{'items': <Object?>[]},
+        );
+        await harness.controller.retryInlineAction();
+        expect(harness.controller.inlineIssue, isNull);
+        expect(harness.transport.requests.last.uri.path, '/v1/policy-rules');
+
+        harness.connectivity.setStatus(ConnectionStatus.offline);
+        await Future<void>.delayed(Duration.zero);
+        final int requests = harness.transport.requests.length;
+        expect(await harness.controller.loadScopedPolicyRules('fg_1'), isNull);
+        expect(harness.controller.inlineIssue?.kind, FriendsIssueKind.offline);
+        expect(harness.transport.requests, hasLength(requests));
+      });
+
+      test('scoped policy rule read rejects malformed C-035 payloads and '
+          'keeps deletion blocked with an inline retry', () async {
+        final FriendsTestHarness harness = FriendsTestHarness();
+        addTearDown(harness.dispose);
+        await harness.loadInitial(
+          groups: <Map<String, Object?>>[friendGroupViewFixture()],
+        );
+        harness.transport.enqueueJson(
+          200,
+          body: <String, Object?>{
+            'items': <Object?>[
+              <String, Object?>{
+                ...policyRuleJson(
+                  id: 'pr_group',
+                  scopeType: 'friendGroup',
+                  scopeFriendGroupId: 'fg_1',
+                ),
+                'unexpectedField': true,
+              },
+            ],
+          },
+        );
+        expect(await harness.controller.loadScopedPolicyRules('fg_1'), isNull);
+        expect(
+          harness.controller.inlineIssue?.kind,
+          FriendsIssueKind.unexpectedResponse,
+        );
+        expect(harness.controller.canRetryInlineIssue, isTrue);
       });
 
       test('delete friend group uses C-024, keeps group on failure, blocks '
@@ -1137,6 +1233,15 @@ void main() {
             .deleteFriendGroup('fg_1');
         expect(failed.issue?.kind, FriendsIssueKind.serviceUnavailable);
         expect(harness.controller.friendGroups, hasLength(1));
+        expect(
+          harness.controller.friendGroups.single.members
+              .map(
+                (FriendGroupMemberView member) =>
+                    member.membership.memberAccountId,
+              )
+              .toList(),
+          <String>['acc_2'],
+        );
 
         harness.transport.enqueue(_noContent());
         final FriendActionResult success = await harness.controller

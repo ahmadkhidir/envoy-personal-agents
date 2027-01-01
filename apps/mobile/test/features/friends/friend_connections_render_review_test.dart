@@ -7,6 +7,7 @@ import 'package:envoy/widgets/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/network/fake_core_transport.dart';
 import 'friends_test_harness.dart';
 
 const List<Size> _targets = <Size>[Size(320, 640), Size(430, 932)];
@@ -235,16 +236,7 @@ void main() {
             for (final double scale in _scales) {
               final String reason =
                   '$state @ ${size.width.toInt()}px ${mode.name} x$scale';
-              final FriendsTestHarness harness = FriendsTestHarness(
-                scopedPolicyLoader: (String friendGroupId) async =>
-                    const <ScopedPolicyRule>[
-                      ScopedPolicyRule(
-                        id: 'pr_1',
-                        actionCategory: 'messaging',
-                        effect: 'deny',
-                      ),
-                    ],
-              );
+              final FriendsTestHarness harness = FriendsTestHarness();
               if (state == 'resendError') {
                 await harness.loadInitial(
                   friendships: <Map<String, Object?>>[
@@ -261,6 +253,22 @@ void main() {
                           friendGroupViewFixture(id: 'fg_1', name: 'Crew'),
                         ]
                       : const <Map<String, Object?>>[],
+                );
+              }
+              if (state == 'deleteGroup') {
+                harness.transport.enqueueJson(
+                  200,
+                  body: <String, Object?>{
+                    'items': <Object?>[
+                      policyRuleJson(
+                        id: 'pr_1',
+                        actionCategory: 'messaging',
+                        scopeType: 'friendGroup',
+                        scopeFriendGroupId: 'fg_1',
+                        effect: 'deny',
+                      ),
+                    ],
+                  },
                 );
               }
               if (state == 'blockWithdrawOffline' ||
