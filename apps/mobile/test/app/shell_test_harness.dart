@@ -65,8 +65,11 @@ class ShellHarness {
   int legalStatus = 200;
   int agentStatusCode = 200;
   int notificationsStatus = 200;
+  int approvalsStatus = 200;
   int unreadCount = 0;
   int notificationItems = 0;
+  int pendingApprovalsCount = 0;
+  List<Map<String, Object?>> approvalItems = const <Map<String, Object?>>[];
   List<Map<String, Object?>>? notificationItemsOverride;
   String? onboardingCompletedAt = '2026-12-29T09:00:00.000Z';
   List<Map<String, Object?>>? legalStatuses;
@@ -76,6 +79,14 @@ class ShellHarness {
   Future<CoreHttpResponse?> Function(CoreHttpRequest request, int index)?
   extraHandler;
   int requestCount = 0;
+
+  int get approvalsRequests => transport.requests
+      .where(
+        (CoreHttpRequest request) =>
+            request.method == CoreHttpMethod.get &&
+            request.uri.path.endsWith('/approvals'),
+      )
+      .length;
 
   CoreSession testSession() {
     return CoreSession(
@@ -166,6 +177,22 @@ class ShellHarness {
             ],
         'unreadCount': unreadCount,
       });
+    }
+    if (request.method == CoreHttpMethod.get && path.endsWith('/approvals')) {
+      if (approvalsStatus != 200) {
+        return errorResponse(approvalsStatus);
+      }
+      return jsonResponse(
+        200,
+        approvalPageJson(
+          items: approvalItems,
+          pendingCount: pendingApprovalsCount,
+        ),
+      );
+    }
+    if (request.method == CoreHttpMethod.get &&
+        path.endsWith('/owner-sessions')) {
+      return jsonResponse(200, <String, Object?>{'items': <Object?>[]});
     }
     if (path.endsWith('/auth/session')) {
       return errorResponse(401);
