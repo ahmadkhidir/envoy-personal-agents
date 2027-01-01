@@ -128,6 +128,7 @@ equivalent Makefile shortcuts.
 | Test evaluations | `npm test -w evaluations` |
 | Run evaluations | `npm run eval -w evaluations` |
 | Dev server | `npm run dev -w services/core` |
+| Stop dev server | `make dev-stop` |
 | Dev worker | `npm run worker -w services/core` |
 | Dev mobile | `make dev-mobile` (runs `flutter run --dart-define-from-file=../../.env` in `apps/mobile/`) |
 
