@@ -1,4 +1,6 @@
-import { readFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
@@ -125,12 +127,16 @@ describe("Model Gateway configuration (NFR-015, NFR-020)", () => {
   });
 
   it("fails closed when the pinned model file is missing or malformed", async () => {
-    expect(() => loadPinnedModelConfig("/tmp/opencode/missing-pinned-model.json")).toThrow(
-      /PINNED_MODEL_CONFIGURATION/,
-    );
-    const malformedPath = "/tmp/opencode/malformed-pinned-model.json";
-    const { writeFile } = await import("node:fs/promises");
-    await writeFile(malformedPath, JSON.stringify({ provider: "OpenCode Go" }), "utf8");
-    expect(() => loadPinnedModelConfig(malformedPath)).toThrow(/PINNED_MODEL_CONFIGURATION/);
+    const directory = await mkdtemp(join(tmpdir(), "envoy-model-pin-"));
+    try {
+      const missingPath = join(directory, "missing-pinned-model.json");
+      expect(() => loadPinnedModelConfig(missingPath)).toThrow(/PINNED_MODEL_CONFIGURATION/);
+
+      const malformedPath = join(directory, "malformed-pinned-model.json");
+      await writeFile(malformedPath, JSON.stringify({ provider: "OpenCode Go" }), "utf8");
+      expect(() => loadPinnedModelConfig(malformedPath)).toThrow(/PINNED_MODEL_CONFIGURATION/);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
   });
 });
