@@ -68,6 +68,16 @@ Finder _primaryButton(String label) =>
 Finder _secondaryButton(String label) =>
     find.widgetWithText(EnvoySecondaryButton, label);
 
+Future<void> _selectLocale(WidgetTester tester, String label) async {
+  await _tap(
+    tester,
+    find.byKey(const ValueKey<String>('settings-locale-field')),
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(label).last);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   group('Screen 13 Settings /settings (FEAT-014, FEAT-013, C-006–C-018)', () {
     testWidgets(
@@ -94,7 +104,10 @@ void main() {
 
         expect(find.text('Settings'), findsWidgets);
         expect(find.text('Account details'), findsOneWidget);
-        expect(find.text('Keep the name and locale your personal agent uses.'), findsOneWidget);
+        expect(
+          find.text('Keep the name and locale your personal agent uses.'),
+          findsOneWidget,
+        );
         expect(find.text('Current email'), findsOneWidget);
         expect(find.text('maya@example.com'), findsOneWidget);
         expect(find.text('Maya Chen'), findsWidgets);
@@ -112,7 +125,10 @@ void main() {
         expect(find.text('Platform: Android'), findsOneWidget);
         expect(find.text('Legal documents'), findsOneWidget);
         expect(find.text('Terms of Service'), findsWidgets);
-        expect(find.textContaining('Accepted version 1.0 on'), findsNWidgets(3));
+        expect(
+          find.textContaining('Accepted version 1.0 on'),
+          findsNWidgets(3),
+        );
         expect(find.text('Current published version 1.0'), findsNWidgets(3));
         expect(find.text('Privacy requests'), findsOneWidget);
         expect(find.text('No privacy requests yet'), findsOneWidget);
@@ -126,12 +142,7 @@ void main() {
         );
         expect(find.text('More settings'), findsOneWidget);
         expect(find.text('Account lifecycle'), findsOneWidget);
-        expect(
-          find.text(
-            'Last changed Dec 29, 2026, 12:00 PM',
-          ),
-          findsNothing,
-        );
+        expect(find.text('Last changed Dec 29, 2026, 12:00 PM'), findsNothing);
         expect(find.textContaining('Last changed'), findsOneWidget);
 
         final Map<String, String> expectedRoutes = <String, String>{
@@ -170,11 +181,8 @@ void main() {
         final Finder nameField = find.byKey(
           const ValueKey<String>('settings-display-name-field'),
         );
-        final Finder localeField = find.byKey(
-          const ValueKey<String>('settings-locale-field'),
-        );
         await tester.enterText(nameField, 'Maya Updated');
-        await tester.enterText(localeField, 'fr-FR');
+        await _selectLocale(tester, 'English (United Kingdom)');
         harness.transport.enqueueJson(500, body: errorJson());
         await _tap(tester, _primaryButton('Save profile'));
         await _settle(tester);
@@ -187,17 +195,17 @@ void main() {
           200,
           body: settingsAccountJson(
             displayName: 'Maya Updated',
-            locale: 'fr-FR',
+            locale: 'en-GB',
           ),
         );
         await _tap(tester, find.text('Retry'));
         await _settle(tester);
         expect(find.text("We couldn't save your profile"), findsNothing);
         expect(harness.controller.account?.displayName, 'Maya Updated');
-        expect(harness.controller.account?.locale, 'fr-FR');
+        expect(harness.controller.account?.locale, 'en-GB');
         expect(jsonBodyOf(harness.transport.requests.last), <String, Object?>{
           'displayName': 'Maya Updated',
-          'locale': 'fr-FR',
+          'locale': 'en-GB',
         });
 
         harness.connectivity.setStatus(ConnectionStatus.offline);
@@ -211,7 +219,9 @@ void main() {
           findsOneWidget,
         );
         expect(
-          tester.widget<EnvoyPrimaryButton>(_primaryButton('Save profile')).onPressed,
+          tester
+              .widget<EnvoyPrimaryButton>(_primaryButton('Save profile'))
+              .onPressed,
           isNull,
         );
         expect(
@@ -266,7 +276,9 @@ void main() {
 
         harness.transport.enqueueJson(409, body: errorJson());
         await tester.enterText(
-          find.byKey(const ValueKey<String>('settings-verification-code-field')),
+          find.byKey(
+            const ValueKey<String>('settings-verification-code-field'),
+          ),
           '000000',
         );
         await _tap(tester, _primaryButton('Verify new email'));
@@ -318,7 +330,10 @@ void main() {
         );
 
         harness.transport.enqueueJson(500, body: errorJson());
-        await _tap(tester, find.byKey(const ValueKey<String>('settings-mfa-switch')));
+        await _tap(
+          tester,
+          find.byKey(const ValueKey<String>('settings-mfa-switch')),
+        );
         await _settle(tester);
         expect(
           find.text("We couldn't update multi-factor authentication"),
@@ -326,21 +341,18 @@ void main() {
         );
         expect(harness.controller.isMfaEnabled, isFalse);
 
-        await _tap(tester, _secondaryButton('Update sign-in credential'));
+        await _tap(tester, _secondaryButton('Update password'));
         await _settle(tester);
-        expect(find.text('Enter a new sign-in credential.'), findsWidgets);
+        expect(find.text('Enter a new password.'), findsWidgets);
 
         await tester.enterText(
           find.byKey(const ValueKey<String>('settings-new-credential-field')),
           'new-secret',
         );
         harness.transport.enqueueJson(400, body: errorJson());
-        await _tap(tester, _secondaryButton('Update sign-in credential'));
+        await _tap(tester, _secondaryButton('Update password'));
         await _settle(tester);
-        expect(
-          find.text("We couldn't update your sign-in credential"),
-          findsOneWidget,
-        );
+        expect(find.text("We couldn't update your password"), findsOneWidget);
 
         harness.transport.enqueueJson(
           200,
@@ -388,7 +400,9 @@ void main() {
           findsOneWidget,
         );
         expect(
-          tester.widget<EnvoyPrimaryButton>(_primaryButton('Save profile')).onPressed,
+          tester
+              .widget<EnvoyPrimaryButton>(_primaryButton('Save profile'))
+              .onPressed,
           isNull,
         );
 
@@ -433,12 +447,17 @@ void main() {
 
         harness.transport.enqueueJson(
           201,
-          body: settingsPrivacyRequestJson(id: 'pr_export', requestType: 'export'),
+          body: settingsPrivacyRequestJson(
+            id: 'pr_export',
+            requestType: 'export',
+          ),
         );
         await _tap(tester, _primaryButton('Request data export'));
         await _settle(tester);
         expect(
-          find.byKey(const ValueKey<String>('settings-privacy-request-pr_export')),
+          find.byKey(
+            const ValueKey<String>('settings-privacy-request-pr_export'),
+          ),
           findsOneWidget,
         );
         expect(find.text('Data export'), findsOneWidget);
@@ -460,10 +479,7 @@ void main() {
         );
         await _pumpScreen(tester, downloadHarness);
         downloadHarness.transport.enqueue(
-          settingsExportResponse(
-            'pr_done',
-            settingsPrivacyExportJson(),
-          ),
+          settingsExportResponse('pr_done', settingsPrivacyExportJson()),
         );
         await _tap(
           tester,
@@ -524,7 +540,10 @@ void main() {
         await _tap(tester, _secondaryButton('Deactivate account'));
         await tester.pumpAndSettle();
         modalHarness.transport.enqueueJson(500, body: errorJson());
-        await _tap(tester, find.widgetWithText(EnvoyDestructiveButton, 'Deactivate account'));
+        await _tap(
+          tester,
+          find.widgetWithText(EnvoyDestructiveButton, 'Deactivate account'),
+        );
         await tester.pumpAndSettle();
         expect(
           find.text(
@@ -559,7 +578,10 @@ void main() {
         expect(
           tester
               .widget<EnvoyDestructiveButton>(
-                find.widgetWithText(EnvoyDestructiveButton, 'Deactivate account'),
+                find.widgetWithText(
+                  EnvoyDestructiveButton,
+                  'Deactivate account',
+                ),
               )
               .onPressed,
           isNull,
@@ -604,9 +626,7 @@ void main() {
         );
         errorHarness.transport.enqueueJson(
           200,
-          body: <String, Object?>{
-            'items': settingsCurrentLegalStatuses(),
-          },
+          body: <String, Object?>{'items': settingsCurrentLegalStatuses()},
         );
         errorHarness.transport.enqueueJson(
           200,
@@ -623,10 +643,7 @@ void main() {
         await offlineHarness.controller.initialize();
         await _pumpScreen(tester, offlineHarness);
         expect(find.text("You're offline"), findsWidgets);
-        expect(
-          find.text('Reconnect to load your settings.'),
-          findsWidgets,
-        );
+        expect(find.text('Reconnect to load your settings.'), findsWidgets);
         expect(find.text('Account details'), findsNothing);
       },
     );

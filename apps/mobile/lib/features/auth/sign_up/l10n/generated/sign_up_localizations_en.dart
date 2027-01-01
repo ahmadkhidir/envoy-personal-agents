@@ -26,7 +26,7 @@ class SignUpLocalizationsEn extends SignUpLocalizations {
   String get signUpEmailHint => 'you@example.com';
 
   @override
-  String get signUpCredentialLabel => 'Sign-in credential';
+  String get signUpCredentialLabel => 'Password';
 
   @override
   String get signUpCredentialHelper => 'You\'ll use this to sign in later.';
@@ -42,7 +42,8 @@ class SignUpLocalizationsEn extends SignUpLocalizations {
   String get signUpLocaleLabel => 'Locale';
 
   @override
-  String get signUpLocaleHelper => 'Language and region, like en-US.';
+  String get signUpLocaleHelper =>
+      'Choose the language and region Envoy uses for you.';
 
   @override
   String get signUpEmailRequired => 'Enter your email address.';
@@ -51,7 +52,7 @@ class SignUpLocalizationsEn extends SignUpLocalizations {
   String get signUpEmailInvalid => 'Enter a valid email address.';
 
   @override
-  String get signUpCredentialRequired => 'Enter your sign-in credential.';
+  String get signUpCredentialRequired => 'Enter a password.';
 
   @override
   String get signUpCredentialWeak =>
@@ -59,7 +60,7 @@ class SignUpLocalizationsEn extends SignUpLocalizations {
 
   @override
   String get signUpCredentialRejected =>
-      'That email and sign-in credential were rejected. Check them and try again.';
+      'That email and password were rejected. Check them and try again.';
 
   @override
   String get signUpDisplayNameRequired => 'Enter a display name.';

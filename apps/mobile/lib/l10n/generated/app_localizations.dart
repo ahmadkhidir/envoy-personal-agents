@@ -313,6 +313,24 @@ abstract class EnvoyLocalizations {
   /// **'Close'**
   String get legalDocumentClose;
 
+  /// No description provided for @localeOptionEnglishUnitedStates.
+  ///
+  /// In en, this message translates to:
+  /// **'English (United States)'**
+  String get localeOptionEnglishUnitedStates;
+
+  /// No description provided for @localeOptionEnglishUnitedKingdom.
+  ///
+  /// In en, this message translates to:
+  /// **'English (United Kingdom)'**
+  String get localeOptionEnglishUnitedKingdom;
+
+  /// No description provided for @localeOptionEnglishIreland.
+  ///
+  /// In en, this message translates to:
+  /// **'English (Ireland)'**
+  String get localeOptionEnglishIreland;
+
   /// No description provided for @commonCancel.
   ///
   /// In en, this message translates to:

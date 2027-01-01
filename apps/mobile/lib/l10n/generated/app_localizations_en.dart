@@ -158,6 +158,15 @@ class EnvoyLocalizationsEn extends EnvoyLocalizations {
   String get legalDocumentClose => 'Close';
 
   @override
+  String get localeOptionEnglishUnitedStates => 'English (United States)';
+
+  @override
+  String get localeOptionEnglishUnitedKingdom => 'English (United Kingdom)';
+
+  @override
+  String get localeOptionEnglishIreland => 'English (Ireland)';
+
+  @override
   String get commonCancel => 'Cancel';
 
   @override

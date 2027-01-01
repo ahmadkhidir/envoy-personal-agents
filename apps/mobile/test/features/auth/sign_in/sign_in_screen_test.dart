@@ -84,45 +84,36 @@ void main() {
       },
     );
 
-    testWidgets(
-      'validates empty and malformed email fields before calling the '
-      'Authentication Service',
-      (WidgetTester tester) async {
-        final SignInTestHarness harness = SignInTestHarness();
-        addTearDown(harness.dispose);
-        final List<String> navigated = <String>[];
-        await _pumpScreen(tester, harness, onNavigate: navigated.add);
+    testWidgets('validates empty and malformed email fields before calling the '
+        'Authentication Service', (WidgetTester tester) async {
+      final SignInTestHarness harness = SignInTestHarness();
+      addTearDown(harness.dispose);
+      final List<String> navigated = <String>[];
+      await _pumpScreen(tester, harness, onNavigate: navigated.add);
 
-        await tester.tap(find.text('Continue'));
-        await tester.pumpAndSettle();
-        expect(find.text('Enter your email address.'), findsOneWidget);
-        expect(find.text('Enter your sign-in credential.'), findsOneWidget);
-        expect(harness.auth.signInCount, 0);
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      expect(find.text('Enter your email address.'), findsOneWidget);
+      expect(find.text('Enter your password.'), findsOneWidget);
+      expect(harness.auth.signInCount, 0);
 
-        await tester.enterText(
-          find.byType(TextField).at(0),
-          'not-an-email',
-        );
-        await tester.enterText(
-          find.byType(TextField).at(1),
-          'correct horse battery staple',
-        );
-        await tester.tap(find.text('Continue'));
-        await tester.pumpAndSettle();
-        expect(find.text('Enter a valid email address.'), findsOneWidget);
-        expect(harness.auth.signInCount, 0);
+      await tester.enterText(find.byType(TextField).at(0), 'not-an-email');
+      await tester.enterText(
+        find.byType(TextField).at(1),
+        'correct horse battery staple',
+      );
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      expect(find.text('Enter a valid email address.'), findsOneWidget);
+      expect(harness.auth.signInCount, 0);
 
-        await tester.enterText(
-          find.byType(TextField).at(0),
-          'maya@example.com',
-        );
-        harness.transport.enqueueJson(200, body: signedInBody());
-        await tester.tap(find.text('Continue'));
-        await tester.pumpAndSettle();
-        expect(harness.auth.signInCount, 1);
-        expect(navigated, <String>[AppRoutes.ownerSessions]);
-      },
-    );
+      await tester.enterText(find.byType(TextField).at(0), 'maya@example.com');
+      harness.transport.enqueueJson(200, body: signedInBody());
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      expect(harness.auth.signInCount, 1);
+      expect(navigated, <String>[AppRoutes.ownerSessions]);
+    });
 
     testWidgets(
       'submitting disables the form with a progress indicator and prevents a '
@@ -142,7 +133,10 @@ void main() {
             .widgetList<TextField>(find.byType(TextField))
             .toList();
         expect(fields, hasLength(2));
-        expect(fields.every((TextField field) => field.enabled == false), isTrue);
+        expect(
+          fields.every((TextField field) => field.enabled == false),
+          isTrue,
+        );
         final FilledButton continueButton = tester.widget<FilledButton>(
           find.widgetWithText(FilledButton, 'Continue'),
         );
@@ -190,11 +184,10 @@ void main() {
         expect(navigated, <String>[AppRoutes.ownerSessions]);
         expect(harness.sessionManager.isAuthenticated, isTrue);
         expect(
-          harness.transport.requests
-              .where(
-                (CoreHttpRequest request) =>
-                    request.uri.path.contains('personal-agent'),
-              ),
+          harness.transport.requests.where(
+            (CoreHttpRequest request) =>
+                request.uri.path.contains('personal-agent'),
+          ),
           isEmpty,
         );
       },
@@ -315,7 +308,10 @@ void main() {
         await tester.tap(find.text('View document').first);
         await tester.pumpAndSettle();
         expect(requestedType, LegalDocumentType.terms);
-        expect(find.text('Updated terms body for version 2.0.'), findsOneWidget);
+        expect(
+          find.text('Updated terms body for version 2.0.'),
+          findsOneWidget,
+        );
         await tester.tap(find.byTooltip('Close'));
         await tester.pumpAndSettle();
         expect(find.text('Updated legal documents'), findsOneWidget);
@@ -432,7 +428,10 @@ void main() {
         await tester.tap(find.text('View document'));
         await tester.pump();
         expect(find.text('Loading legal document…'), findsOneWidget);
-        expect(find.text('Acceptance waits until the document loads.'), findsOneWidget);
+        expect(
+          find.text('Acceptance waits until the document loads.'),
+          findsOneWidget,
+        );
 
         gate!.completeError(
           const CoreApiException(
@@ -453,7 +452,10 @@ void main() {
         await tester.tap(find.text('Retry'));
         await tester.pumpAndSettle();
         expect(calls, 3);
-        expect(find.text('Updated terms body for version 2.0.'), findsOneWidget);
+        expect(
+          find.text('Updated terms body for version 2.0.'),
+          findsOneWidget,
+        );
 
         await tester.tap(find.byTooltip('Close'));
         await tester.pumpAndSettle();
@@ -463,12 +465,16 @@ void main() {
         await tester.tap(find.text('View document'));
         await tester.pumpAndSettle();
         expect(
-          find.text('Showing the saved title. The full text needs a connection.'),
+          find.text(
+            'Showing the saved title. The full text needs a connection.',
+          ),
           findsOneWidget,
         );
         expect(
-          find.text('The full document needs a connection to load. Retry once '
-              'you are back online.'),
+          find.text(
+            'The full document needs a connection to load. Retry once '
+            'you are back online.',
+          ),
           findsOneWidget,
         );
         final TextButton disabledRetry = tester.widget<TextButton>(
@@ -519,7 +525,10 @@ void main() {
         harness.transport.enqueueJson(500, body: coreErrorBody(500));
         await tester.tap(find.text('Reactivate account'));
         await tester.pumpAndSettle();
-        expect(find.text("Your account couldn't be reactivated"), findsOneWidget);
+        expect(
+          find.text("Your account couldn't be reactivated"),
+          findsOneWidget,
+        );
         expect(find.text('Retry'), findsOneWidget);
         expect(harness.sessionManager.isAuthenticated, isFalse);
 
@@ -568,10 +577,7 @@ void main() {
 
         expect(find.text('Personal agent setup'), findsOneWidget);
         expect(find.text('In progress'), findsOneWidget);
-        expect(
-          find.text('Personal agent setup needs a retry'),
-          findsOneWidget,
-        );
+        expect(find.text('Personal agent setup needs a retry'), findsOneWidget);
         expect(
           find.text(
             'Your account is signed in, but your personal agent could not be '
@@ -705,60 +711,57 @@ void main() {
       },
     );
 
-    testWidgets(
-      'sign-in with a from query parameter returns to the requested route '
-      'after authentication',
-      (WidgetTester tester) async {
-        final SignInTestHarness harness = SignInTestHarness();
-        addTearDown(harness.dispose);
-        final List<String> navigated = <String>[];
-        final GoRouter router = GoRouter(
-          initialLocation:
-              '${AppRoutes.signIn}?from=%2Fnotifications%3FnotificationId%3Dn_1',
-          routes: <RouteBase>[
-            GoRoute(
-              path: AppRoutes.signIn,
-              builder: (BuildContext context, GoRouterState state) =>
-                  SignInScreen(
-                    controller: harness.controller,
-                    onNavigate: navigated.add,
-                  ),
-            ),
-          ],
-        );
-        addTearDown(router.dispose);
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              authGatewayProvider.overrideWithValue(harness.auth),
-              coreServiceClientProvider.overrideWithValue(harness.client),
-              connectivityMonitorProvider.overrideWithValue(harness.connectivity),
-              offlineCacheProvider.overrideWithValue(null),
-            ],
-            child: MaterialApp.router(
-              theme: EnvoyTheme.light(),
-              darkTheme: EnvoyTheme.dark(),
-              themeMode: ThemeMode.light,
-              supportedLocales: envoySupportedLocales,
-              localizationsDelegates: <LocalizationsDelegate<dynamic>>[
-                ...envoyLocalizationsDelegates,
-                ...signInLocalizationsDelegates,
-              ],
-              routerConfig: router,
-            ),
+    testWidgets('sign-in with a from query parameter returns to the requested route '
+        'after authentication', (WidgetTester tester) async {
+      final SignInTestHarness harness = SignInTestHarness();
+      addTearDown(harness.dispose);
+      final List<String> navigated = <String>[];
+      final GoRouter router = GoRouter(
+        initialLocation:
+            '${AppRoutes.signIn}?from=%2Fnotifications%3FnotificationId%3Dn_1',
+        routes: <RouteBase>[
+          GoRoute(
+            path: AppRoutes.signIn,
+            builder: (BuildContext context, GoRouterState state) =>
+                SignInScreen(
+                  controller: harness.controller,
+                  onNavigate: navigated.add,
+                ),
           ),
-        );
-        await tester.pumpAndSettle();
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authGatewayProvider.overrideWithValue(harness.auth),
+            coreServiceClientProvider.overrideWithValue(harness.client),
+            connectivityMonitorProvider.overrideWithValue(harness.connectivity),
+            offlineCacheProvider.overrideWithValue(null),
+          ],
+          child: MaterialApp.router(
+            theme: EnvoyTheme.light(),
+            darkTheme: EnvoyTheme.dark(),
+            themeMode: ThemeMode.light,
+            supportedLocales: envoySupportedLocales,
+            localizationsDelegates: <LocalizationsDelegate<dynamic>>[
+              ...envoyLocalizationsDelegates,
+              ...signInLocalizationsDelegates,
+            ],
+            routerConfig: router,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-        expect(find.text('Sign in to continue'), findsOneWidget);
-        expect(find.text('Sign in to open Notifications.'), findsOneWidget);
+      expect(find.text('Sign in to continue'), findsOneWidget);
+      expect(find.text('Sign in to open Notifications.'), findsOneWidget);
 
-        harness.transport.enqueueJson(200, body: signedInBody());
-        await enterCredentialsAndContinue(tester);
-        await tester.pumpAndSettle();
-        expect(navigated, <String>['/notifications?notificationId=n_1']);
-      },
-    );
+      harness.transport.enqueueJson(200, body: signedInBody());
+      await enterCredentialsAndContinue(tester);
+      await tester.pumpAndSettle();
+      expect(navigated, <String>['/notifications?notificationId=n_1']);
+    });
 
     testWidgets(
       'feature localization delegate falls back to English copy for an '
@@ -770,7 +773,10 @@ void main() {
           signInLocalizationsDelegates,
           contains(SignInLocalizations.delegate),
         );
-        expect(SignInLocalizations.supportedLocales, contains(const Locale('en')));
+        expect(
+          SignInLocalizations.supportedLocales,
+          contains(const Locale('en')),
+        );
         await tester.pumpWidget(
           wrapSignInWidget(
             harness,

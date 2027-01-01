@@ -84,9 +84,10 @@ void main() {
           findsOneWidget,
         );
         expect(find.text('Email'), findsOneWidget);
-        expect(find.text('Sign-in credential'), findsOneWidget);
+        expect(find.text('Password'), findsOneWidget);
         expect(find.text('Display name'), findsOneWidget);
         expect(find.text('Locale'), findsOneWidget);
+        expect(find.byType(EnvoySelectField), findsOneWidget);
         expect(find.text('Age confirmation'), findsOneWidget);
         expect(find.text('I am 18 or older'), findsOneWidget);
         expect(find.text('I am under 18'), findsOneWidget);
@@ -116,50 +117,58 @@ void main() {
     );
 
     testWidgets(
-      'validation names the missing confirmations and malformed fields '
-      'without calling the Authentication Service or Core Service',
+      'locale field selects the launch locales and exposes the selected tag',
       (WidgetTester tester) async {
         final SignUpTestHarness harness = SignUpTestHarness();
         addTearDown(harness.dispose);
         harness.transport.enqueueJson(200, body: signUpLegalDocumentsBody());
         await _pumpScreen(tester, harness, onNavigate: (_) {});
-        await tester.enterText(find.byType(TextField).at(3), 'en_US');
-        await tester.pump();
 
-        await _tapCreateAccount(tester);
+        expect(find.text('English (United States)'), findsOneWidget);
+        await tester.tap(
+          find.byKey(const ValueKey<String>('sign-up-locale-field')),
+        );
         await tester.pumpAndSettle();
-
-        expect(find.text('Enter your email address.'), findsOneWidget);
-        expect(find.text('Enter your sign-in credential.'), findsOneWidget);
-        expect(find.text('Enter a display name.'), findsOneWidget);
-        expect(
-          find.text("That locale tag isn't valid. Use a tag like en-US."),
-          findsOneWidget,
-        );
-        expect(find.text('Confirm that you are 18 or older.'), findsOneWidget);
-        expect(
-          find.text('Accept Terms of Service to continue.'),
-          findsOneWidget,
-        );
-        expect(find.text('Accept Privacy Policy to continue.'), findsOneWidget);
-        expect(find.text('Accept AI Disclosure to continue.'), findsOneWidget);
-        expect(harness.auth.signUpCount, 0);
-        expect(
-          harness.transport.requests.where(
-            (CoreHttpRequest request) => request.uri.path.contains('sign-up'),
-          ),
-          isEmpty,
-        );
-
-        await tester.enterText(
-          find.byType(TextField).at(0),
-          'maya@example.com',
-        );
-        await tester.pump();
-        expect(find.text('Enter your email address.'), findsNothing);
-        expect(find.text('Accept AI Disclosure to continue.'), findsOneWidget);
+        expect(find.text('English (United Kingdom)'), findsOneWidget);
+        expect(find.text('English (Ireland)'), findsOneWidget);
+        await tester.tap(find.text('English (United Kingdom)').last);
+        await tester.pumpAndSettle();
+        expect(find.text('English (United Kingdom)'), findsOneWidget);
       },
     );
+
+    testWidgets('validation names the missing confirmations and fields '
+        'without calling the Authentication Service or Core Service', (
+      WidgetTester tester,
+    ) async {
+      final SignUpTestHarness harness = SignUpTestHarness();
+      addTearDown(harness.dispose);
+      harness.transport.enqueueJson(200, body: signUpLegalDocumentsBody());
+      await _pumpScreen(tester, harness, onNavigate: (_) {});
+
+      await _tapCreateAccount(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Enter your email address.'), findsOneWidget);
+      expect(find.text('Enter a password.'), findsOneWidget);
+      expect(find.text('Enter a display name.'), findsOneWidget);
+      expect(find.text('Confirm that you are 18 or older.'), findsOneWidget);
+      expect(find.text('Accept Terms of Service to continue.'), findsOneWidget);
+      expect(find.text('Accept Privacy Policy to continue.'), findsOneWidget);
+      expect(find.text('Accept AI Disclosure to continue.'), findsOneWidget);
+      expect(harness.auth.signUpCount, 0);
+      expect(
+        harness.transport.requests.where(
+          (CoreHttpRequest request) => request.uri.path.contains('sign-up'),
+        ),
+        isEmpty,
+      );
+
+      await tester.enterText(find.byType(TextField).at(0), 'maya@example.com');
+      await tester.pump();
+      expect(find.text('Enter your email address.'), findsNothing);
+      expect(find.text('Accept AI Disclosure to continue.'), findsOneWidget);
+    });
 
     testWidgets(
       'confirming under 18 shows the adult-only message and keeps Create '

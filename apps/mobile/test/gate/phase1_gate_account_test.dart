@@ -41,11 +41,15 @@ void main() {
           find.byKey(const ValueKey<String>('settings-display-name-field')),
           'Maya Updated',
         );
-        await enterGateText(
+        FocusManager.instance.primaryFocus?.unfocus();
+        await pumpGateFrames(tester, frames: 4);
+        await tapGate(
           tester,
           find.byKey(const ValueKey<String>('settings-locale-field')),
-          'fr-FR',
         );
+        await pumpGateFrames(tester, frames: 12);
+        await tester.tap(find.text('English (United Kingdom)').last);
+        await pumpGateFrames(tester, frames: 12);
         FocusManager.instance.primaryFocus?.unfocus();
         await tester.pump();
         await tapGate(
@@ -55,7 +59,7 @@ void main() {
         await pumpGateFrames(tester, frames: 8);
 
         expect(backend.displayName, 'Maya Updated');
-        expect(backend.locale, 'fr-FR');
+        expect(backend.locale, 'en-GB');
         final CoreHttpRequest profilePatch = app.transport.requests.firstWhere(
           (CoreHttpRequest request) =>
               request.method == CoreHttpMethod.patch &&
@@ -63,7 +67,7 @@ void main() {
         );
         expect(gateBody(profilePatch), <String, Object?>{
           'displayName': 'Maya Updated',
-          'locale': 'fr-FR',
+          'locale': 'en-GB',
         });
         await _waitForFeedback(tester);
 

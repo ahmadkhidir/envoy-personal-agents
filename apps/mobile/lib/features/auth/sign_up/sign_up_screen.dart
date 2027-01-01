@@ -67,7 +67,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
   late final TextEditingController _emailController;
   late final TextEditingController _credentialController;
   late final TextEditingController _displayNameController;
-  late final TextEditingController _localeController;
+  late String _localeValue;
   late final FocusNode _emailFocusNode;
   late final FocusNode _credentialFocusNode;
   late final FocusNode _displayNameFocusNode;
@@ -82,9 +82,11 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     _emailController = TextEditingController();
     _credentialController = TextEditingController();
     _displayNameController = TextEditingController();
-    _localeController = TextEditingController(
-      text: widget.initialLocale ?? _platformLocaleTag(),
-    );
+    final String initialLocale = (widget.initialLocale ?? _platformLocaleTag())
+        .trim();
+    _localeValue = initialLocale.isEmpty
+        ? defaultEnvoyLocaleTag
+        : initialLocale;
     _emailFocusNode = FocusNode();
     _credentialFocusNode = FocusNode();
     _displayNameFocusNode = FocusNode();
@@ -131,7 +133,6 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     _emailController.dispose();
     _credentialController.dispose();
     _displayNameController.dispose();
-    _localeController.dispose();
     _emailFocusNode.dispose();
     _credentialFocusNode.dispose();
     _displayNameFocusNode.dispose();
@@ -172,7 +173,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
         email: _emailController.text,
         credential: _credentialController.text,
         displayName: _displayNameController.text,
-        locale: _localeController.text,
+        locale: _localeValue,
       ),
     );
     unawaited(pending);
@@ -443,6 +444,10 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     );
     final SignUpIssue? credentialIssue = _controller.credentialIssue;
     final SignUpIssue? accountIssue = _controller.accountIssue;
+    final List<EnvoyLocaleOption> localeOptions = envoyLocaleOptionsFor(
+      context.l10n,
+      _localeValue,
+    );
 
     return EnvoyCard(
       // ListTile-based controls (radio and checkbox rows) need a Material
@@ -513,18 +518,24 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
               onSubmitted: (_) => _localeFocusNode.requestFocus(),
             ),
             SizedBox(height: spacing.space3),
-            EnvoyTextField(
+            EnvoySelectField(
+              key: const ValueKey<String>('sign-up-locale-field'),
               label: l10n.signUpLocaleLabel,
               helper: l10n.signUpLocaleHelper,
-              controller: _localeController,
+              value: _localeValue,
               focusNode: _localeFocusNode,
               enabled: fieldsEnabled,
-              maxLength: 20,
-              textInputAction: TextInputAction.done,
-              autocorrect: false,
               errorText: localeError,
-              onChanged: (_) => _onFieldChanged(),
-              onSubmitted: (_) => FocusScope.of(context).unfocus(),
+              options: <EnvoySelectOption>[
+                for (final EnvoyLocaleOption option in localeOptions)
+                  EnvoySelectOption(value: option.value, label: option.label),
+              ],
+              onChanged: (String value) {
+                setState(() {
+                  _localeValue = value;
+                });
+                _onFieldChanged();
+              },
             ),
             SizedBox(height: spacing.space5),
             _buildAgeSection(context, l10n),

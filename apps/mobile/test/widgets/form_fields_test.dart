@@ -50,6 +50,60 @@ void main() {
     expect(field.obscureText, isFalse);
   });
 
+  testWidgets('select field shows options and reports the chosen value', (
+    WidgetTester tester,
+  ) async {
+    String? selected;
+    await tester.pumpWidget(
+      wrapEnvoyWidget(
+        EnvoySelectField(
+          label: 'Locale',
+          value: 'en-US',
+          helper: 'Choose a locale',
+          options: const <EnvoySelectOption>[
+            EnvoySelectOption(value: 'en-US', label: 'English (United States)'),
+            EnvoySelectOption(
+              value: 'en-GB',
+              label: 'English (United Kingdom)',
+            ),
+          ],
+          onChanged: (String value) {
+            selected = value;
+          },
+        ),
+      ),
+    );
+    await tester.tap(find.byType(EnvoySelectField));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('English (United Kingdom)').last);
+    await tester.pumpAndSettle();
+    expect(selected, 'en-GB');
+  });
+
+  testWidgets('select field exposes label, inline error, and disabled state', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      wrapEnvoyWidget(
+        const EnvoySelectField(
+          label: 'Locale',
+          value: 'en-US',
+          errorText: 'Choose a locale',
+          options: <EnvoySelectOption>[
+            EnvoySelectOption(value: 'en-US', label: 'English (United States)'),
+          ],
+        ),
+      ),
+    );
+    expect(find.text('Locale'), findsOneWidget);
+    expect(find.text('Choose a locale'), findsOneWidget);
+    final DropdownButtonFormField<String> field = tester
+        .widget<DropdownButtonFormField<String>>(
+          find.byType(DropdownButtonFormField<String>),
+        );
+    expect(field.onChanged, isNull);
+  });
+
   testWidgets('text field shows label, helper, inline error, and disabled '
       'state', (WidgetTester tester) async {
     await tester.pumpWidget(

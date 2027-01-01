@@ -76,7 +76,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   late final SettingsController _controller;
   late final bool _ownsController;
   late final TextEditingController _displayNameField;
-  late final TextEditingController _localeField;
   late final TextEditingController _newEmailField;
   late final TextEditingController _verificationCodeField;
   late final TextEditingController _newCredentialField;
@@ -85,7 +84,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   void initState() {
     super.initState();
     _displayNameField = TextEditingController();
-    _localeField = TextEditingController();
     _newEmailField = TextEditingController();
     _verificationCodeField = TextEditingController();
     _newCredentialField = TextEditingController();
@@ -130,7 +128,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       _controller.dispose();
     }
     _displayNameField.dispose();
-    _localeField.dispose();
     _newEmailField.dispose();
     _verificationCodeField.dispose();
     _newCredentialField.dispose();
@@ -147,7 +144,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   void _syncFields() {
     _syncText(_displayNameField, _controller.displayNameDraft);
-    _syncText(_localeField, _controller.localeDraft);
     _syncText(_newEmailField, _controller.newEmailDraft);
     _syncText(_verificationCodeField, _controller.verificationCodeDraft);
     _syncText(_newCredentialField, _controller.newCredentialDraft);
@@ -277,7 +273,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       isOffline: blocked,
       offlineReason: blocked ? _blockedConfirmReason(l10n) : null,
       onConfirm: () async {
-        final SettingsActionResult result = await _controller.deactivateAccount();
+        final SettingsActionResult result = await _controller
+            .deactivateAccount();
         if (!result.isSuccess) {
           throw const _ActionFailed();
         }
@@ -401,10 +398,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     return notices;
   }
 
-  Widget _buildContent(
-    BuildContext context,
-    SettingsLocalizations l10n,
-  ) {
+  Widget _buildContent(BuildContext context, SettingsLocalizations l10n) {
     final EnvoySpacing spacing = context.spacing;
     if (_controller.isInitialLoading) {
       return EnvoyCard(
@@ -447,7 +441,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         );
       }
       final SettingsIssue issue =
-          _controller.loadIssue ?? const SettingsIssue(SettingsIssueKind.generic);
+          _controller.loadIssue ??
+          const SettingsIssue(SettingsIssueKind.generic);
       return EnvoyCard(
         key: const ValueKey<String>('settings-load-error'),
         child: EnvoyErrorView(
@@ -496,7 +491,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final EnvoyColors colors = context.colors;
     final EnvoySpacing spacing = context.spacing;
     final EnvoyTypography typography = context.typography;
-    final bool canMutate = _controller.canChangeEmail && !_controller.isSubmitting;
+    final bool canMutate =
+        _controller.canChangeEmail && !_controller.isSubmitting;
     final SettingsIssue? profileIssue = _controller.profileIssue;
     final String? displayNameError =
         profileIssue?.kind == SettingsIssueKind.displayNameRequired ||
@@ -508,6 +504,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             profileIssue?.kind == SettingsIssueKind.localeTooLong
         ? settingsIssueMessage(l10n, profileIssue!)
         : null;
+    final String rawLocale = _controller.localeDraft.trim().isNotEmpty
+        ? _controller.localeDraft.trim()
+        : account.locale.trim();
+    final String selectedLocale = rawLocale.isEmpty
+        ? defaultEnvoyLocaleTag
+        : rawLocale;
+    final List<EnvoyLocaleOption> localeOptions = envoyLocaleOptionsFor(
+      context.l10n,
+      selectedLocale,
+    );
     final String? pendingEmail = account.pendingEmail;
     final SettingsIssue? emailIssue = _controller.emailIssue;
     final SettingsIssue? resendIssue = _controller.resendIssue;
@@ -536,16 +542,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             autofillHints: const <String>[AutofillHints.name],
           ),
           SizedBox(height: spacing.space3),
-          EnvoyTextField(
+          EnvoySelectField(
             key: const ValueKey<String>('settings-locale-field'),
             label: l10n.settingsLocaleLabel,
             helper: l10n.settingsLocaleHelper,
-            controller: _localeField,
+            value: selectedLocale,
             enabled: canMutate,
-            onChanged: _controller.setLocaleDraft,
             errorText: localeError,
-            maxLength: 20,
-            textInputAction: TextInputAction.done,
+            options: <EnvoySelectOption>[
+              for (final EnvoyLocaleOption option in localeOptions)
+                EnvoySelectOption(value: option.value, label: option.label),
+            ],
+            onChanged: canMutate ? _controller.setLocaleDraft : null,
           ),
           SizedBox(height: spacing.space4),
           EnvoyPrimaryButton(
@@ -632,7 +640,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ? l10n.settingsResendingCode
                       : l10n.settingsResendCodeAction,
                   loading: _controller.isResendingEmail,
-                  onPressed: _controller.canChangeEmail && !_controller.isSubmitting
+                  onPressed:
+                      _controller.canChangeEmail && !_controller.isSubmitting
                       ? () => unawaited(
                           _runAction(
                             _controller.resendPendingEmail,
@@ -647,7 +656,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ? l10n.settingsCancellingEmailChange
                       : l10n.settingsCancelEmailChangeAction,
                   loading: _controller.isCancellingEmail,
-                  onPressed: _controller.canChangeEmail && !_controller.isSubmitting
+                  onPressed:
+                      _controller.canChangeEmail && !_controller.isSubmitting
                       ? () => unawaited(
                           _runAction(
                             _controller.cancelPendingEmail,
@@ -693,10 +703,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 title: l10n.settingsResendErrorTitle,
                 message: settingsIssueMessage(l10n, resendIssue),
                 tone: EnvoyStatusTone.danger,
-                actionLabel: _controller.canChangeEmail && !_controller.isSubmitting
+                actionLabel:
+                    _controller.canChangeEmail && !_controller.isSubmitting
                     ? context.l10n.commonRetry
                     : null,
-                onAction: _controller.canChangeEmail && !_controller.isSubmitting
+                onAction:
+                    _controller.canChangeEmail && !_controller.isSubmitting
                     ? () => unawaited(
                         _runAction(
                           _controller.retryResendEmail,
@@ -713,10 +725,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 title: l10n.settingsCancelErrorTitle,
                 message: settingsIssueMessage(l10n, cancelIssue),
                 tone: EnvoyStatusTone.danger,
-                actionLabel: _controller.canChangeEmail && !_controller.isSubmitting
+                actionLabel:
+                    _controller.canChangeEmail && !_controller.isSubmitting
                     ? context.l10n.commonRetry
                     : null,
-                onAction: _controller.canChangeEmail && !_controller.isSubmitting
+                onAction:
+                    _controller.canChangeEmail && !_controller.isSubmitting
                     ? () => unawaited(
                         _runAction(
                           _controller.retryCancelEmail,
@@ -733,10 +747,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 title: l10n.settingsCodeErrorTitle,
                 message: settingsIssueMessage(l10n, codeIssue),
                 tone: EnvoyStatusTone.danger,
-                actionLabel: _controller.canChangeEmail && !_controller.isSubmitting
+                actionLabel:
+                    _controller.canChangeEmail && !_controller.isSubmitting
                     ? context.l10n.commonRetry
                     : null,
-                onAction: _controller.canChangeEmail && !_controller.isSubmitting
+                onAction:
+                    _controller.canChangeEmail && !_controller.isSubmitting
                     ? () => unawaited(
                         _runAction(
                           _controller.retryVerifyEmail,
@@ -756,7 +772,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.done,
               autofillHints: const <String>[AutofillHints.email],
-              errorText: emailIssue?.kind == SettingsIssueKind.emailRequired ||
+              errorText:
+                  emailIssue?.kind == SettingsIssueKind.emailRequired ||
                       emailIssue?.kind == SettingsIssueKind.emailInvalid
                   ? settingsIssueMessage(l10n, emailIssue!)
                   : null,
@@ -788,7 +805,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               title: l10n.settingsEmailErrorTitle,
               message: settingsIssueMessage(l10n, emailIssue),
               tone: EnvoyStatusTone.danger,
-              actionLabel: _controller.canChangeEmail && !_controller.isSubmitting
+              actionLabel:
+                  _controller.canChangeEmail && !_controller.isSubmitting
                   ? context.l10n.commonRetry
                   : null,
               onAction: _controller.canChangeEmail && !_controller.isSubmitting
@@ -809,7 +827,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               title: l10n.settingsEmailErrorTitle,
               message: settingsIssueMessage(l10n, emailIssue),
               tone: EnvoyStatusTone.danger,
-              actionLabel: _controller.canChangeEmail && !_controller.isSubmitting
+              actionLabel:
+                  _controller.canChangeEmail && !_controller.isSubmitting
                   ? context.l10n.commonRetry
                   : null,
               onAction: _controller.canChangeEmail && !_controller.isSubmitting
@@ -831,10 +850,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   // Sign-in security
   // ---------------------------------------------------------------------------
 
-  Widget _buildSecurity(
-    BuildContext context,
-    SettingsLocalizations l10n,
-  ) {
+  Widget _buildSecurity(BuildContext context, SettingsLocalizations l10n) {
     final AccountView? account = _controller.account;
     if (account == null) {
       return const SizedBox.shrink();
@@ -844,7 +860,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final EnvoyTypography typography = context.typography;
     final SettingsIssue? mfaIssue = _controller.mfaIssue;
     final SettingsIssue? credentialIssue = _controller.credentialIssue;
-    final bool canMutate = _controller.canChangeMfa && !_controller.isSubmitting;
+    final bool canMutate =
+        _controller.canChangeMfa && !_controller.isSubmitting;
 
     return EnvoyCard(
       key: const ValueKey<String>('settings-security'),
@@ -928,7 +945,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ? l10n.settingsUpdatingCredential
                 : l10n.settingsUpdateCredentialAction,
             loading: _controller.isChangingCredential,
-            onPressed: _controller.canChangeCredential && !_controller.isSubmitting
+            onPressed:
+                _controller.canChangeCredential && !_controller.isSubmitting
                 ? () => unawaited(
                     _runAction(
                       _controller.changeCredential,
@@ -945,10 +963,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               title: l10n.settingsCredentialErrorTitle,
               message: settingsIssueMessage(l10n, credentialIssue),
               tone: EnvoyStatusTone.danger,
-              actionLabel: _controller.canChangeCredential && !_controller.isSubmitting
+              actionLabel:
+                  _controller.canChangeCredential && !_controller.isSubmitting
                   ? context.l10n.commonRetry
                   : null,
-              onAction: _controller.canChangeCredential && !_controller.isSubmitting
+              onAction:
+                  _controller.canChangeCredential && !_controller.isSubmitting
                   ? () => unawaited(
                       _runAction(
                         _controller.retryCredentialChange,
@@ -967,15 +987,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   // Active sessions
   // ---------------------------------------------------------------------------
 
-  Widget _buildSessions(
-    BuildContext context,
-    SettingsLocalizations l10n,
-  ) {
+  Widget _buildSessions(BuildContext context, SettingsLocalizations l10n) {
     final EnvoySpacing spacing = context.spacing;
     final SettingsIssue? loadIssue = _controller.sessionsLoadIssue;
     final SettingsIssue? revokeIssue = _controller.revokeIssue;
     final List<AccountSession> sessions = _controller.sessions;
-    final bool canRevoke = _controller.canRevokeSessions && !_controller.isSubmitting;
+    final bool canRevoke =
+        _controller.canRevokeSessions && !_controller.isSubmitting;
 
     return EnvoyCard(
       key: const ValueKey<String>('settings-sessions'),
@@ -1044,7 +1062,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             else
               for (var index = 0; index < sessions.length; index++) ...<Widget>[
                 _SessionTile(
-                  key: ValueKey<String>('settings-session-${sessions[index].id}'),
+                  key: ValueKey<String>(
+                    'settings-session-${sessions[index].id}',
+                  ),
                   session: sessions[index],
                   controller: _controller,
                   canRevoke: canRevoke,
@@ -1055,7 +1075,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ),
                   ),
                 ),
-                if (index < sessions.length - 1) SizedBox(height: spacing.space2),
+                if (index < sessions.length - 1)
+                  SizedBox(height: spacing.space2),
               ],
           ],
         ],
@@ -1075,8 +1096,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final SettingsIssue? loadIssue = _controller.legalLoadIssue;
     final SettingsIssue? acceptIssue = _controller.acceptIssue;
     final List<LegalAcceptanceStatus> statuses = _controller.legalStatuses;
-    final List<LegalAcceptanceStatus> pending = _controller.pendingLegalDocuments;
-    final bool canAccept = _controller.canAcceptLegal && !_controller.isSubmitting;
+    final List<LegalAcceptanceStatus> pending =
+        _controller.pendingLegalDocuments;
+    final bool canAccept =
+        _controller.canAcceptLegal && !_controller.isSubmitting;
 
     return EnvoyCard(
       key: const ValueKey<String>('settings-legal'),
@@ -1148,16 +1171,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   status: statuses[index],
                   controller: _controller,
                   canAccept: canAccept,
-                  onView: () => unawaited(
-                    _openLegalDocument(statuses[index]),
-                  ),
+                  onView: () => unawaited(_openLegalDocument(statuses[index])),
                   onAccept: () => unawaited(
-                    _acceptLegal(
-                      statuses[index].currentDocument.documentType,
-                    ),
+                    _acceptLegal(statuses[index].currentDocument.documentType),
                   ),
                 ),
-                if (index < statuses.length - 1) SizedBox(height: spacing.space2),
+                if (index < statuses.length - 1)
+                  SizedBox(height: spacing.space2),
               ],
           ],
         ],
@@ -1242,9 +1262,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 message: l10n.settingsPrivacyEmptyMessage,
                 actionLabel: l10n.settingsPrivacyRequestExportAction,
                 onAction: canSubmit
-                    ? () => unawaited(
-                        _submitPrivacy(PrivacyRequestType.export),
-                      )
+                    ? () => unawaited(_submitPrivacy(PrivacyRequestType.export))
                     : null,
               ),
               _PrivacyActionButtons(
@@ -1277,14 +1295,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   request: requests[index],
                   controller: _controller,
                   l10n: l10n,
-                  canDownload: _controller.canDownloadExport &&
+                  canDownload:
+                      _controller.canDownloadExport &&
                       !_controller.isSubmitting,
-                  onDownload: () => unawaited(
-                    _downloadExport(requests[index].id),
-                  ),
+                  onDownload: () =>
+                      unawaited(_downloadExport(requests[index].id)),
                   onRetryDownload: () => unawaited(_retryDownload()),
                 ),
-                if (index < requests.length - 1) SizedBox(height: spacing.space2),
+                if (index < requests.length - 1)
+                  SizedBox(height: spacing.space2),
               ],
               if (_controller.downloadIssue != null &&
                   _controller.downloadErrorRequestId == null) ...<Widget>[
@@ -1297,12 +1316,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     _controller.downloadIssue!,
                   ),
                   tone: EnvoyStatusTone.danger,
-                  actionLabel: _controller.canDownloadExport &&
-                          !_controller.isSubmitting
+                  actionLabel:
+                      _controller.canDownloadExport && !_controller.isSubmitting
                       ? context.l10n.commonRetry
                       : null,
-                  onAction: _controller.canDownloadExport &&
-                          !_controller.isSubmitting
+                  onAction:
+                      _controller.canDownloadExport && !_controller.isSubmitting
                       ? () => unawaited(_retryDownload())
                       : null,
                 ),
@@ -1329,23 +1348,27 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   // Settings navigation
   // ---------------------------------------------------------------------------
 
-  Widget _buildNavigation(
-    BuildContext context,
-    SettingsLocalizations l10n,
-  ) {
+  Widget _buildNavigation(BuildContext context, SettingsLocalizations l10n) {
     final EnvoySpacing spacing = context.spacing;
     final SettingsIssue? deviceIssue =
         _controller.deviceNotificationSettingsIssue;
     final List<
-      ({SettingsDestination destination, IconData icon, String title, String subtitle})
+      ({
+        SettingsDestination destination,
+        IconData icon,
+        String title,
+        String subtitle,
+      })
     >
     destinations =
-        <({
-          SettingsDestination destination,
-          IconData icon,
-          String title,
-          String subtitle,
-        })>[
+        <
+          ({
+            SettingsDestination destination,
+            IconData icon,
+            String title,
+            String subtitle,
+          })
+        >[
           (
             destination: SettingsDestination.agentControls,
             icon: LucideIcons.slidersHorizontal,
@@ -1464,10 +1487,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   // Account lifecycle
   // ---------------------------------------------------------------------------
 
-  Widget _buildLifecycle(
-    BuildContext context,
-    SettingsLocalizations l10n,
-  ) {
+  Widget _buildLifecycle(BuildContext context, SettingsLocalizations l10n) {
     final EnvoySpacing spacing = context.spacing;
     final SettingsIssue? signOutIssue = _controller.signOutIssue;
     final bool canSignOut = _controller.canSignOut;
@@ -1610,7 +1630,9 @@ class _SessionTile extends StatelessWidget {
                 tone: active
                     ? EnvoyStatusTone.success
                     : EnvoyStatusTone.neutral,
-                icon: active ? LucideIcons.circleCheck : LucideIcons.circleMinus,
+                icon: active
+                    ? LucideIcons.circleCheck
+                    : LucideIcons.circleMinus,
               ),
             ],
           ),
@@ -1817,7 +1839,8 @@ class _PrivacyRequestRow extends StatelessWidget {
         request.requestType == PrivacyRequestType.export &&
         request.status == PrivacyRequestStatus.completed;
     final bool downloading = controller.isDownloadingExport(request.id);
-    final bool downloadError = controller.downloadErrorRequestId == request.id &&
+    final bool downloadError =
+        controller.downloadErrorRequestId == request.id &&
         controller.downloadIssue != null;
     final EnvoyStatusTone statusTone = switch (request.status) {
       PrivacyRequestStatus.open => EnvoyStatusTone.info,
@@ -1882,12 +1905,12 @@ class _PrivacyRequestRow extends StatelessWidget {
                 title: l10n.settingsDownloadErrorTitle,
                 message: settingsIssueMessage(l10n, controller.downloadIssue!),
                 tone: EnvoyStatusTone.danger,
-                actionLabel: controller.canDownloadExport &&
-                        !controller.isSubmitting
+                actionLabel:
+                    controller.canDownloadExport && !controller.isSubmitting
                     ? context.l10n.commonRetry
                     : null,
-                onAction: controller.canDownloadExport &&
-                        !controller.isSubmitting
+                onAction:
+                    controller.canDownloadExport && !controller.isSubmitting
                     ? onRetryDownload
                     : null,
               ),

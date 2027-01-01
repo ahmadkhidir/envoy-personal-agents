@@ -277,7 +277,7 @@ abstract class SettingsLocalizations {
   /// No description provided for @settingsIssueCredentialRequired.
   ///
   /// In en, this message translates to:
-  /// **'Enter a new sign-in credential.'**
+  /// **'Enter a new password.'**
   String get settingsIssueCredentialRequired;
 
   /// No description provided for @settingsIssueSettingsUnavailable.
@@ -331,7 +331,7 @@ abstract class SettingsLocalizations {
   /// No description provided for @settingsLocaleHelper.
   ///
   /// In en, this message translates to:
-  /// **'Use a language tag like en-US.'**
+  /// **'Choose the language and region Envoy uses for you.'**
   String get settingsLocaleHelper;
 
   /// No description provided for @settingsSaveProfileAction.
@@ -499,40 +499,40 @@ abstract class SettingsLocalizations {
   /// No description provided for @settingsCredentialHeading.
   ///
   /// In en, this message translates to:
-  /// **'Change sign-in credential'**
+  /// **'Change password'**
   String get settingsCredentialHeading;
 
   /// No description provided for @settingsNewCredentialLabel.
   ///
   /// In en, this message translates to:
-  /// **'New sign-in credential'**
+  /// **'New password'**
   String get settingsNewCredentialLabel;
 
   /// No description provided for @settingsCredentialHelper.
   ///
   /// In en, this message translates to:
-  /// **'Saving a new credential records the change time and signs out your other active sessions.'**
+  /// **'Saving a new password records the change time and signs out your other active sessions.'**
   String get settingsCredentialHelper;
 
   /// No description provided for @settingsUpdateCredentialAction.
   ///
   /// In en, this message translates to:
-  /// **'Update sign-in credential'**
+  /// **'Update password'**
   String get settingsUpdateCredentialAction;
 
   /// No description provided for @settingsUpdatingCredential.
   ///
   /// In en, this message translates to:
-  /// **'Updating sign-in credential…'**
+  /// **'Updating password…'**
   String get settingsUpdatingCredential;
 
   /// No description provided for @settingsCredentialErrorTitle.
   ///
   /// In en, this message translates to:
-  /// **'We couldn\'t update your sign-in credential'**
+  /// **'We couldn\'t update your password'**
   String get settingsCredentialErrorTitle;
 
-  /// Timestamp of the last sign-in credential change.
+  /// Timestamp of the last password change.
   ///
   /// In en, this message translates to:
   /// **'Last changed {date}'**
@@ -1165,7 +1165,7 @@ abstract class SettingsLocalizations {
   /// No description provided for @settingsCredentialUpdated.
   ///
   /// In en, this message translates to:
-  /// **'Sign-in credential updated. Your other sessions were signed out.'**
+  /// **'Password updated. Your other sessions were signed out.'**
   String get settingsCredentialUpdated;
 
   /// No description provided for @settingsLegalAccepted.

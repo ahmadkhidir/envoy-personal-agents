@@ -22,12 +22,10 @@ Future<void> _fillSignUp(
   String email = 'maya@example.com',
   String credential = 'correct horse battery staple',
   String displayName = 'Maya',
-  String locale = 'en-US',
 }) async {
   await enterGateText(tester, _field(0), email);
   await enterGateText(tester, _field(1), credential);
   await enterGateText(tester, _field(2), displayName);
-  await enterGateText(tester, _field(3), locale);
   await tapGate(tester, find.text('I am 18 or older'));
   for (final String title in <String>[
     'Terms of Service',

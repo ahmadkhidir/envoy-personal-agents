@@ -26,7 +26,7 @@ class SignInLocalizationsEn extends SignInLocalizations {
   String get signInEmailHint => 'you@example.com';
 
   @override
-  String get signInCredentialLabel => 'Sign-in credential';
+  String get signInCredentialLabel => 'Password';
 
   @override
   String get signInContinue => 'Continue';
@@ -47,14 +47,14 @@ class SignInLocalizationsEn extends SignInLocalizations {
   String get signInEmailInvalid => 'Enter a valid email address.';
 
   @override
-  String get signInCredentialRequired => 'Enter your sign-in credential.';
+  String get signInCredentialRequired => 'Enter your password.';
 
   @override
   String get signInErrorTitle => 'Sign-in couldn\'t finish';
 
   @override
   String get signInErrorInvalidCredentials =>
-      'That email and sign-in credential don\'t match. Check them and try again.';
+      'That email and password don\'t match. Check them and try again.';
 
   @override
   String get signInErrorEmailNotFound =>
