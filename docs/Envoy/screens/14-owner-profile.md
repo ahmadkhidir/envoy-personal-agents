@@ -18,7 +18,7 @@
 
 | Component | Type | Purpose | Available On | Priority | Data Source |
 |---|---|---|---|---|---|
-| App navigation shell | Navigation | Gives persistent access to Owner Sessions, Friend Connections, Approvals with the pending request badge, Action Log, Notifications with the unread badge, and Settings; shows paused or suspended personal agent status and pending legal re-acceptance notice; opens Settings from the agent status notice | All | — | `READ[ApprovalRequest(status), Notification(readAt), PersonalAgent(status), LegalAcceptance(documentType, documentVersion, acceptedAt)]` |
+| Nested app bar | Navigation | Shows back navigation to the previous screen or to [Settings](13-settings.md) when opened directly; shows paused or suspended personal agent status and pending legal re-acceptance notice and opens Settings from the agent status notice | All | — | `READ[PersonalAgent(status), LegalAcceptance(documentType, documentVersion, acceptedAt)]` |
 | Owner profile form | Form | Edits availability, preferences, and boundaries, saves them for later personal agent steps, and links to Agent Controls for policy limits that apply to the profile | All | Primary | `READ[OwnerProfile(availabilityText, preferencesText, boundariesText), PolicyRule(effect)]; WRITE[OwnerProfile(availabilityText, preferencesText, boundariesText, updatedAt)]` |
 
 ### States

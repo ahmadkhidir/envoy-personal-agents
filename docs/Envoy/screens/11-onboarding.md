@@ -6,7 +6,7 @@
 **Visual Focus:** Setup checklist
 **Design note:** The agent and consent explanation leads into the setup checklist; settings detail screens remain separate destinations.
 **Entry Points:** [Sign Up](10-sign-up.md), [Settings](13-settings.md)
-**Exit Points:** [Owner Sessions](02-owner-sessions.md), [Friend Connections](04-friend-connections.md), [Agent Controls](06-agent-controls.md), [Memory](07-memory.md), [Owner Profile](14-owner-profile.md), [Payment Methods](15-payment-methods.md)
+**Exit Points:** [Owner Sessions](02-owner-sessions.md), [Friend Connections](04-friend-connections.md), [Agent Controls](06-agent-controls.md), [Memory](07-memory.md), [Owner Profile](14-owner-profile.md), [Payment Methods](15-payment-methods.md), [Settings](13-settings.md)
 
 ### Declared Assets
 
@@ -20,6 +20,7 @@
 |---|---|---|---|---|---|
 | Onboarding introduction | Content | Introduces the owner's personal agent with the Personal agent onboarding route illustration and states that every personal agent message names the acting agent and that agent contact requires mutual owner consent | All | — | `Static` |
 | Setup checklist | Collection | Shows setup steps for Owner Profile, Agent Controls, Memory, Friend Connections, and Payment Methods with completion state, opens Agent Controls as the first step, opens the selected setup destination, and finishes onboarding by recording completion and opening Owner Sessions when setup is complete or when the owner chooses to finish later; the checklist stays reopenable from Settings | All | Primary | `READ[OwnerProfile(updatedAt), PolicyRule(updatedAt), ConfirmedMemory(updatedAt), Friendship(status), PaymentMethod(status)]; WRITE[Account(onboardingCompletedAt)]` |
+| Back navigation | Navigation | Returns to [Settings](13-settings.md) when Onboarding is reopened from Settings and shows no back button when Onboarding is opened as first-run from Sign Up or Sign In | All | Tertiary | `READ[Screen state]` |
 
 ### States
 
@@ -31,3 +32,5 @@
 | Screen | offline | No connection | Cached explanation readable; setup navigation and Continue to Owner Sessions disabled until reconnected |
 | Setup checklist | complete | Every setup step is complete | Checklist shows all steps complete and Continue to Owner Sessions is the primary forward action |
 | Setup checklist | error | A setup step state could not be read | Inline error naming the step with retry; other steps remain usable |
+| Back navigation | reopened | Onboarding is opened from Settings | Back button returns to Settings |
+| Back navigation | firstRun | Onboarding is opened as first-run from Sign Up or Sign In | No back button is shown |
