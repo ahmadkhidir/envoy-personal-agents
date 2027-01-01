@@ -17,7 +17,7 @@ void main() {
   group('Phase 1 gate acceptance: friends, notifications, and safety', () {
     testWidgets(
       'friend invite, consent activation, group creation, and delete cascade '
-      'run through C-019 to C-024',
+      'run through C-019 to C-024 and C-035',
       (WidgetTester tester) async {
         final GateBackend backend = GateBackend();
         backend.seedFriendship(
@@ -138,6 +138,19 @@ void main() {
         );
         await pumpGateFrames(tester, frames: 4);
         expect(find.text('Delete Crew?'), findsOneWidget);
+        expect(
+          app.transport.requests.any(
+            (CoreHttpRequest request) =>
+                request.method == CoreHttpMethod.get &&
+                request.uri.path == '/policy-rules',
+          ),
+          isTrue,
+        );
+        expect(
+          find.textContaining('These policy rules are scoped to this group:'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('• Messaging: Deny'), findsOneWidget);
         await tapGate(
           tester,
           find.widgetWithText(EnvoyDestructiveButton, 'Delete friend group'),

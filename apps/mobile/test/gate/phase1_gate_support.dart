@@ -93,6 +93,33 @@ Map<String, Object?> gateLegalAcceptance(
   };
 }
 
+/// Valid `C-035` PolicyRule fixture for gate flows.
+Map<String, Object?> gatePolicyRule({
+  String id = 'pr_1',
+  String accountId = 'acc_1',
+  String personalAgentId = 'pa_1',
+  String actionCategory = 'messaging',
+  String scopeType = 'friendGroup',
+  String? scopeAccountId,
+  String? scopeFriendGroupId,
+  String effect = 'deny',
+  String createdAt = gateTimestamp,
+  String updatedAt = gateUpdatedTimestamp,
+}) {
+  return <String, Object?>{
+    'id': id,
+    'accountId': accountId,
+    'personalAgentId': personalAgentId,
+    'actionCategory': actionCategory,
+    'scopeType': scopeType,
+    'scopeAccountId': ?scopeAccountId,
+    'scopeFriendGroupId': ?scopeFriendGroupId,
+    'effect': effect,
+    'createdAt': createdAt,
+    'updatedAt': updatedAt,
+  };
+}
+
 Map<String, Object?> gateOnboarding(
   AccountView? account, {
   List<Map<String, Object?>>? steps,
@@ -933,6 +960,23 @@ class GateBackend {
       final Map<String, Object?> removed = friendships.removeAt(index);
       removed['status'] = 'withdrawn';
       return gateJson(200, _friendView(removed));
+    }
+    if (method == 'GET' && path == '/policy-rules') {
+      final List<Map<String, Object?>> items = <Map<String, Object?>>[];
+      for (final MapEntry<String, List<String>> entry
+          in scopedPolicyRules.entries) {
+        for (final String ruleId in entry.value) {
+          items.add(
+            gatePolicyRule(
+              id: ruleId,
+              accountId: accountId,
+              personalAgentId: (personalAgentMap['id']! as String),
+              scopeFriendGroupId: entry.key,
+            ),
+          );
+        }
+      }
+      return gateJson(200, <String, Object?>{'items': items});
     }
     if (method == 'GET' && path == '/friend-groups') {
       return gateJson(200, <String, Object?>{
