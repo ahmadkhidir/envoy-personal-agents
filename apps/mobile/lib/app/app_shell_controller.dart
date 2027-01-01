@@ -13,7 +13,7 @@ import 'app_shell_status.dart';
 
 /// App-level source for session gates, legal re-acceptance status, personal
 /// agent status, and navigation shell badge counts (`C-003`, `C-004`,
-/// `C-006`, `C-008`, `C-010`, `C-050`).
+/// `C-006`, `C-008`, `C-010`, `C-045`, `C-050`).
 final appShellControllerProvider = NotifierProvider<AppShellController, int>(
   AppShellController.new,
 );
@@ -53,10 +53,11 @@ class AppGateDecision {
 /// Single app-level source for session gates, legal re-acceptance status,
 /// personal agent status, and navigation shell badge counts.
 ///
-/// It reads authentication through [AuthGateway] and account state only
-/// through [CoreServiceClient] (`C-003`, `C-004`, `C-006`, `C-008`, `C-010`,
-/// `C-050`). Pending approval counts are a slot that the Approvals feature
-/// updates once its endpoint is wired; notifications are read from C-050.
+/// It reads authentication through [AuthGateway] and account and badge state
+/// only through [CoreServiceClient] (`C-003`, `C-004`, `C-006`, `C-008`,
+/// `C-010`, `C-045`, `C-050`). The pending approval count refreshes from
+/// C-045 on shell load, reconnect, and app resume and is also updated by the
+/// Approvals feature after decisions; notifications are read from C-050.
 class AppShellController extends EnvoyNotifier {
   late final AuthGateway authGateway;
   late final CoreServiceClient _coreClient;
@@ -142,8 +143,9 @@ class AppShellController extends EnvoyNotifier {
       _loadStatus == AppShellLoadStatus.ready &&
       !legalReacceptanceRequired;
 
-  /// Pending approval request badge slot (`docs/Envoy/screens.md`
-  /// § App navigation shell).
+  /// Pending approval request count from C-045 for the App navigation shell
+  /// Approvals badge (`docs/Envoy/screens.md` § App navigation shell;
+  /// `FEAT-007`).
   int get pendingApprovalsCount => _pendingApprovalsCount;
 
   /// Unread notification badge count from C-050.
@@ -284,7 +286,8 @@ class AppShellController extends EnvoyNotifier {
     }
   }
 
-  /// Refreshes legal acceptances, personal agent status, and unread count.
+  /// Refreshes legal acceptances, personal agent status, unread count, and
+  /// pending approval count from the Core Service.
   ///
   /// Concurrent calls share one in-flight refresh. Results from a session that
   /// ended while the request was in flight are discarded.
@@ -306,6 +309,18 @@ class AppShellController extends EnvoyNotifier {
     return future;
   }
 
+  /// Refreshes shell state after the app returns to the foreground.
+  ///
+  /// The app lifecycle observer calls this on resume so legal, agent, unread,
+  /// and pending-approval state reconcile with the server (C-008, C-010,
+  /// C-045, C-050).
+  Future<void> refreshOnResume() {
+    if (_disposed || !isAuthenticated) {
+      return Future<void>.value();
+    }
+    return refreshStatus();
+  }
+
   Future<void> _performRefresh() async {
     if (_connection == ConnectionStatus.offline) {
       _loadStatus = AppShellLoadStatus.offline;
@@ -324,6 +339,7 @@ class AppShellController extends EnvoyNotifier {
           _loadPersonalAgent(),
           _coreClient.listNotifications(limit: 1),
           _coreClient.getOnboardingState(),
+          _loadPendingApprovalsCount(),
         ],
       );
       if (_disposed || epoch != _sessionEpoch) {
@@ -334,6 +350,7 @@ class AppShellController extends EnvoyNotifier {
       final PersonalAgent? agent = results[1] as PersonalAgent?;
       final NotificationPage notifications = results[2]! as NotificationPage;
       final OnboardingState onboarding = results[3]! as OnboardingState;
+      final int? pendingApprovals = results[4] as int?;
       _legalStatuses = List<LegalAcceptanceStatus>.unmodifiable(legal);
       _pendingLegalDocuments = List<LegalAcceptanceStatus>.unmodifiable(
         legal.where(
@@ -343,6 +360,9 @@ class AppShellController extends EnvoyNotifier {
       _personalAgent = agent;
       _onboardingCompleted = onboarding.onboardingCompletedAt != null;
       _unreadNotificationsCount = notifications.unreadCount;
+      if (pendingApprovals != null) {
+        _pendingApprovalsCount = pendingApprovals;
+      }
       _loadStatus = AppShellLoadStatus.ready;
       _statusMessage = null;
       _notify();
@@ -395,6 +415,23 @@ class AppShellController extends EnvoyNotifier {
     }
   }
 
+  /// Reads the C-045 pending approval count for the shell badge.
+  ///
+  /// A missing approvals endpoint leaves the last known count in place while
+  /// keeping the rest of the shell status usable; session failures still
+  /// propagate so the auth gate reacts to a 401.
+  Future<int?> _loadPendingApprovalsCount() async {
+    try {
+      final ApprovalRequestPage page = await _coreClient.listApprovals();
+      return page.pendingCount;
+    } on CoreApiException catch (error) {
+      if (error.isNotFound) {
+        return null;
+      }
+      rethrow;
+    }
+  }
+
   String _messageFor(CoreApiException error) {
     if (error.isForbidden) {
       return error.message.isEmpty
@@ -415,7 +452,7 @@ class AppShellController extends EnvoyNotifier {
         : error.message;
   }
 
-  /// Updates the Approvals badge slot from a feature refresh.
+  /// Updates the Approvals badge after an Approvals feature load or decision.
   void updatePendingApprovalsCount(int count) {
     if (count < 0) {
       throw ArgumentError.value(count, 'count', 'Must not be negative.');

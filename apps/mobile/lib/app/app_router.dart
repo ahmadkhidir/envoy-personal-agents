@@ -1,26 +1,33 @@
 /// Route table built on `go_router` for the declared routes in
 /// `docs/Envoy/screens.md` § Screen Inventory (`AppRoutes`).
 ///
-/// Only the eight Phase 1 screens are registered; later-phase destinations
-/// remain declared [AppRoutes] targets and resolve to the designed route-error
-/// view, which returns the owner to an available Phase 1 screen. Path matching
-/// and path-parameter decoding are owned by `go_router`. Authentication,
-/// onboarding, legal re-acceptance, and return-to-destination redirects read
-/// the app shell gate (`docs/Envoy/user-flow.md` Authentication, legal
-/// re-acceptance, and account recovery gates; `EVT-001`, `EVT-003`, `EVT-016`).
+/// Every Phase 1 and Phase 2 screen is registered, while later-phase
+/// destinations (`/threads/:id`, `/action-log`, `/payments`) remain declared
+/// [AppRoutes] targets and resolve to the designed route-error view, which
+/// returns the owner to an available screen. Path matching and path-parameter
+/// decoding are owned by `go_router`. Authentication, onboarding, legal
+/// re-acceptance, and return-to-destination redirects read the app shell gate
+/// (`docs/Envoy/user-flow.md` Authentication, legal re-acceptance, and account
+/// recovery gates; `EVT-001`, `EVT-003`, `EVT-016`).
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/agent_controls/agent_controls.dart';
+import '../features/approvals/approvals.dart';
 import '../features/auth/recover_access/recover_access.dart';
 import '../features/auth/sign_in/sign_in.dart';
 import '../features/auth/sign_up/sign_up.dart';
 import '../features/friends/friends.dart';
+import '../features/memory/memory.dart';
 import '../features/notifications/notifications.dart';
 import '../features/onboarding/onboarding.dart';
+import '../features/profile/profile.dart';
 import '../features/safety/safety.dart';
+import '../features/sessions/owner_session/owner_session.dart';
+import '../features/sessions/owner_sessions/owner_sessions.dart';
 import '../features/settings/settings.dart';
 import 'app_launch_surface.dart';
 import 'app_route_error_view.dart';
@@ -34,21 +41,27 @@ typedef AppRouteWidgetBuilder = Widget Function(
   Map<String, String> parameters,
 );
 
-/// The eight Phase 1 screen routes registered by the app router.
+/// Every implemented screen route registered by the app router.
 ///
 /// Later-phase destinations in [AppRoutes.declaredScreenRoutes] are
 /// intentionally absent so no placeholder screen ships for them.
-final Map<String, AppRouteWidgetBuilder> phaseOneRouteBuilders =
+final Map<String, AppRouteWidgetBuilder> appRouteBuilders =
     Map<String, AppRouteWidgetBuilder>.unmodifiable(
       <String, AppRouteWidgetBuilder>{
         AppRoutes.signIn: signInRoute,
-        AppRoutes.signUp: signUpRoute,
-        AppRoutes.recoverAccess: recoverAccessRoute,
-        AppRoutes.onboarding: onboardingRoute,
+        AppRoutes.ownerSessions: ownerSessionsRoute,
+        AppRoutes.ownerSessionPattern: ownerSessionRoute,
         AppRoutes.friendConnections: friendsRoute,
+        AppRoutes.agentControls: agentControlsRoute,
+        AppRoutes.memory: memoryRoute,
+        AppRoutes.approvals: approvalsRoute,
+        AppRoutes.signUp: signUpRoute,
+        AppRoutes.onboarding: onboardingRoute,
         AppRoutes.notifications: notificationsRoute,
         AppRoutes.settings: settingsRoute,
+        AppRoutes.ownerProfile: ownerProfileRoute,
         AppRoutes.safetyHelp: safetyRoute,
+        AppRoutes.recoverAccess: recoverAccessRoute,
       },
     );
 
@@ -60,13 +73,13 @@ const Set<String> publicAppRoutes = <String>{
   AppRoutes.recoverAccess,
 };
 
-/// Picks an available Phase 1 screen for the owner's current gate state.
+/// Picks an available screen for the owner's current gate state.
 ///
 /// Used by the route-error view after an unknown path or a later-phase
 /// destination. Legal acceptance and onboarding gates keep their required
-/// destinations; a fully onboarded owner lands on the first authenticated
-/// Phase 1 destination.
-String phaseOneFallbackRoute(AppShellController shell) {
+/// destinations; a fully onboarded owner lands on Owner Sessions
+/// (`docs/Envoy/screens.md` § Navigation Map; Screen 2 `/sessions`).
+String appFallbackRoute(AppShellController shell) {
   if (shell.isInitializing) {
     return AppRoutes.launch;
   }
@@ -79,12 +92,12 @@ String phaseOneFallbackRoute(AppShellController shell) {
   if (shell.onboardingCompleted == false) {
     return AppRoutes.onboarding;
   }
-  return AppRoutes.friendConnections;
+  return AppRoutes.ownerSessions;
 }
 
 /// Creates the app [GoRouter].
 ///
-/// When [routes] is omitted, the eight [phaseOneRouteBuilders] are registered.
+/// When [routes] is omitted, every [appRouteBuilders] screen is registered.
 /// Tests may pass [routes] keyed by declared path pattern, for example
 /// `/sessions/:id`; `go_router` decodes `:name` parameters into the builder's
 /// `parameters` map. The launch surface is always registered at
@@ -97,7 +110,7 @@ GoRouter createEnvoyRouter({
   List<NavigatorObserver> observers = const <NavigatorObserver>[],
 }) {
   final Map<String, AppRouteWidgetBuilder> activeRoutes =
-      routes ?? phaseOneRouteBuilders;
+      routes ?? appRouteBuilders;
   final List<RouteBase> goRoutes = <RouteBase>[
     GoRoute(
       path: AppRoutes.launch,
@@ -138,7 +151,7 @@ GoRouter createEnvoyRouter({
           final AppShellController shell = ref.read(
             appShellControllerProvider.notifier,
           );
-          GoRouter.maybeOf(context)?.go(phaseOneFallbackRoute(shell));
+          GoRouter.maybeOf(context)?.go(appFallbackRoute(shell));
         },
       );
     },
@@ -250,7 +263,9 @@ String? _publicRedirect(
       shell.clearReturnToRoute();
       return target;
     }
-    return null;
+    // An authenticated owner with no requested destination lands on Owner
+    // Sessions (`docs/Envoy/screens.md` § Navigation Map; Screen 2 `/sessions`).
+    return AppRoutes.ownerSessions;
   }
   if (location == AppRoutes.signUp && shell.isAuthenticated) {
     if (shell.legalReacceptanceRequired) {
@@ -259,6 +274,12 @@ String? _publicRedirect(
     if (shell.onboardingCompleted == false) {
       return AppRoutes.onboarding;
     }
+    if (shell.onboardingCompleted == null &&
+        (shell.loadStatus == AppShellLoadStatus.idle ||
+            shell.loadStatus == AppShellLoadStatus.loading)) {
+      return null;
+    }
+    return AppRoutes.ownerSessions;
   }
   return null;
 }

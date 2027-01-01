@@ -1,7 +1,7 @@
 /// Route paths from `docs/Envoy/screens.md` § Screen Inventory.
 ///
 /// The catalog declares every product destination; `lib/app/app_router.dart`
-/// registers only the eight Phase 1 screens and keeps later-phase targets as
+/// registers every Phase 1 and Phase 2 screen and keeps later-phase targets as
 /// declared paths without placeholder screens.
 abstract final class AppRoutes {
   static const String launch = '/';

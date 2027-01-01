@@ -5,8 +5,8 @@ import 'package:envoy/core/network/network.dart';
 import 'package:envoy/features/auth/recover_access/recover_access.dart';
 import 'package:envoy/features/auth/sign_in/sign_in.dart';
 import 'package:envoy/features/auth/sign_up/sign_up.dart';
-import 'package:envoy/features/friends/friends.dart';
 import 'package:envoy/features/onboarding/onboarding.dart';
+import 'package:envoy/features/sessions/owner_sessions/owner_sessions.dart';
 import 'package:envoy/features/settings/settings.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -118,14 +118,18 @@ void main() {
         expect(backend.onboardingCompletedAt, isNotNull);
         expect(app.controller.onboardingCompleted, isTrue);
         expect(gateLocation(router), AppRoutes.ownerSessions);
-        expect(find.byType(AppRouteErrorView), findsOneWidget);
+        expect(find.byType(OwnerSessionsScreen), findsOneWidget);
+        expect(find.byType(AppRouteErrorView), findsNothing);
 
+        router.go(AppRoutes.actionLog);
+        await pumpGateFrames(tester, frames: 6);
+        expect(find.byType(AppRouteErrorView), findsOneWidget);
         await tapGate(
           tester,
           find.byKey(const ValueKey<String>('app-route-error-return')),
         );
-        expect(find.byType(FriendConnectionsScreen), findsOneWidget);
-        expect(router.state.uri.path, AppRoutes.friendConnections);
+        expect(find.byType(OwnerSessionsScreen), findsOneWidget);
+        expect(router.state.uri.path, AppRoutes.ownerSessions);
         expectCorrelationIds(app);
       },
     );
@@ -153,7 +157,8 @@ void main() {
 
         expect(app.sessionManager.isAuthenticated, isTrue);
         expect(gateLocation(router), AppRoutes.ownerSessions);
-        expect(find.byType(AppRouteErrorView), findsOneWidget);
+        expect(find.byType(OwnerSessionsScreen), findsOneWidget);
+        expect(find.byType(AppRouteErrorView), findsNothing);
         final CoreHttpRequest continuation = app.transport.requests.firstWhere(
           (CoreHttpRequest request) =>
               request.uri.path == '/auth/sign-in/continuation',

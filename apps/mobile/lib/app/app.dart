@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -31,10 +33,57 @@ class EnvoyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Widget app = _EnvoyAppScope(
-      child: _EnvoyAppView(router: router, themeMode: themeMode, home: home),
+      child: _EnvoyAppLifecycle(
+        child: _EnvoyAppView(
+          router: router,
+          themeMode: themeMode,
+          home: home,
+        ),
+      ),
     );
     return app;
   }
+}
+
+/// Refreshes app-level shell state when the app returns to the foreground
+/// (`docs/Envoy/user-flow.md` § Global Flows; `FEAT-007`; `C-045`).
+class _EnvoyAppLifecycle extends StatefulWidget {
+  const _EnvoyAppLifecycle({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_EnvoyAppLifecycle> createState() => _EnvoyAppLifecycleState();
+}
+
+class _EnvoyAppLifecycleState extends State<_EnvoyAppLifecycle>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed || !mounted) {
+      return;
+    }
+    final AppShellController controller = ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(appShellControllerProvider.notifier);
+    unawaited(controller.refreshOnResume());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// Ensures a [ProviderScope] exists, while inheriting an enclosing scope so

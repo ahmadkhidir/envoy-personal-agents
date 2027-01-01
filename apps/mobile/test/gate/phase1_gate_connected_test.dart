@@ -2,6 +2,7 @@ import 'package:envoy/app/app_route_error_view.dart';
 import 'package:envoy/app/app_routes.dart';
 import 'package:envoy/core/contracts/contracts.dart';
 import 'package:envoy/core/network/network.dart';
+import 'package:envoy/features/approvals/approvals.dart';
 import 'package:envoy/features/friends/friends.dart';
 import 'package:envoy/features/notifications/notifications.dart';
 import 'package:envoy/features/safety/safety.dart';
@@ -296,8 +297,13 @@ void main() {
         );
         expect(backend.notifications.last['readAt'], isNotNull);
         expect(gateLocation(router), AppRoutes.approvals);
-        expect(find.byType(AppRouteErrorView), findsOneWidget);
+        expect(find.byType(ApprovalsScreen), findsOneWidget);
+        expect(find.byType(AppRouteErrorView), findsNothing);
         expect(app.controller.unreadNotificationsCount, 1);
+
+        router.go(AppRoutes.actionLog);
+        await pumpGateFrames(tester, frames: 6);
+        expect(find.byType(AppRouteErrorView), findsOneWidget);
 
         router.go(AppRoutes.notifications);
         await pumpGateFrames(tester, frames: 12);

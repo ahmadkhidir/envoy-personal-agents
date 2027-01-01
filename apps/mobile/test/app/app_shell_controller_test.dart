@@ -40,11 +40,12 @@ void main() {
     expect(harness.controller.consumeReturnToRoute(), isNull);
   });
 
-  test('authenticated shell loads C-008, C-010, and C-050 state through the '
-      'Core client only', () async {
+  test('authenticated shell loads C-008, C-010, C-045, and C-050 state '
+      'through the Core client only', () async {
     final harness = ShellHarness()
       ..unreadCount = 4
-      ..notificationItems = 1;
+      ..notificationItems = 1
+      ..pendingApprovalsCount = 2;
     addTearDown(harness.dispose);
 
     await harness.initialize();
@@ -57,7 +58,7 @@ void main() {
     expect(harness.controller.legalStatuses, hasLength(3));
     expect(harness.controller.pendingLegalDocuments, isEmpty);
     expect(harness.controller.unreadNotificationsCount, 4);
-    expect(harness.controller.pendingApprovalsCount, 0);
+    expect(harness.controller.pendingApprovalsCount, 2);
     expect(harness.controller.legalReacceptanceRequired, isFalse);
     expect(harness.controller.accountActionsAllowed, isTrue);
     expect(harness.controller.agentWorkAllowed, isTrue);
@@ -72,11 +73,55 @@ void main() {
         '/account/legal-acceptances',
         '/account/personal-agent',
         '/notifications',
+        '/approvals',
       ]),
     );
     for (final request in harness.transport.requests) {
       expect(request.headers['X-Correlation-Id'], 'corr-shell-test');
     }
+  });
+
+  test('pending approvals count refreshes from C-045 on reconnect, resume, '
+      'and feature updates, and clears on sign-out', () async {
+    final harness = ShellHarness()..pendingApprovalsCount = 3;
+    addTearDown(harness.dispose);
+
+    await harness.initialize();
+    await harness.authenticate();
+    expect(harness.controller.pendingApprovalsCount, 3);
+    expect(harness.approvalsRequests, 1);
+
+    harness.controller.updatePendingApprovalsCount(2);
+    expect(harness.controller.pendingApprovalsCount, 2);
+
+    harness.connectivity.setStatus(ConnectionStatus.offline);
+    await harness.controller.refreshStatus();
+    harness.pendingApprovalsCount = 4;
+    harness.connectivity.setStatus(ConnectionStatus.online);
+    await harness.controller.refreshStatus();
+    expect(harness.controller.pendingApprovalsCount, 4);
+    expect(harness.approvalsRequests, 2);
+
+    harness.pendingApprovalsCount = 5;
+    await harness.controller.refreshOnResume();
+    expect(harness.controller.pendingApprovalsCount, 5);
+    expect(harness.approvalsRequests, 3);
+
+    await harness.auth.signOut();
+    expect(harness.controller.pendingApprovalsCount, 0);
+    expect(harness.controller.gate.requiresSignIn, isTrue);
+  });
+
+  test('a missing C-045 endpoint keeps shell status usable', () async {
+    final harness = ShellHarness()..approvalsStatus = 404;
+    addTearDown(harness.dispose);
+
+    await harness.initialize();
+    await harness.authenticate();
+
+    expect(harness.controller.loadStatus, AppShellLoadStatus.ready);
+    expect(harness.controller.pendingApprovalsCount, 0);
+    expect(harness.controller.agentWorkAllowed, isTrue);
   });
 
   test('pending legal re-acceptance pauses account and agent actions and '

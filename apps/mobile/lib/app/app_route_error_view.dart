@@ -4,7 +4,7 @@
 /// Character, NFR-027).
 ///
 /// The view names no technical URL or error code. Its primary action returns
-/// the owner to an available Phase 1 screen supplied by the router gate.
+/// the owner to an available screen supplied by the router gate.
 library;
 
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -19,7 +19,7 @@ import 'l10n/app_shell_l10n.dart';
 class AppRouteErrorView extends StatelessWidget {
   const AppRouteErrorView({super.key, required this.onReturn});
 
-  /// Returns to an available Phase 1 screen chosen from the current gate.
+  /// Returns to an available screen chosen from the current gate.
   final VoidCallback onReturn;
 
   @override
