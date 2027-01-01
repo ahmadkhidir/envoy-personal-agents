@@ -37,6 +37,7 @@ Future<void> _pumpScreen(
         notificationSettingsGateway: harness.notificationSettings,
       ),
       disableAnimations: disableAnimations,
+      onNavigate: onNavigate,
     ),
     size: size,
   );

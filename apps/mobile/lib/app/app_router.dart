@@ -30,10 +30,12 @@ import '../features/sessions/owner_session/owner_session.dart';
 import '../features/sessions/owner_sessions/owner_sessions.dart';
 import '../features/settings/settings.dart';
 import 'app_launch_surface.dart';
+import 'app_navigation.dart';
 import 'app_route_error_view.dart';
 import 'app_routes.dart';
 import 'app_shell_controller.dart';
 import 'app_shell_status.dart';
+import '../widgets/navigation_shell.dart';
 
 /// Builds a screen for a matched route and its decoded path parameters.
 typedef AppRouteWidgetBuilder = Widget Function(
@@ -109,27 +111,62 @@ GoRouter createEnvoyRouter({
   GlobalKey<NavigatorState>? navigatorKey,
   List<NavigatorObserver> observers = const <NavigatorObserver>[],
 }) {
+  // Keep the browser/system URL in sync for imperative nested pushes and pops
+  // (`docs/Envoy/screens.md` § Navigation Map; nested screens back navigation).
+  GoRouter.optionURLReflectsImperativeAPIs = true;
   final Map<String, AppRouteWidgetBuilder> activeRoutes =
       routes ?? appRouteBuilders;
-  final List<RouteBase> goRoutes = <RouteBase>[
+  final List<RouteBase> shellRoutes = <RouteBase>[];
+  final List<RouteBase> rootRoutes = <RouteBase>[
     GoRoute(
       path: AppRoutes.launch,
       builder: (BuildContext context, GoRouterState state) =>
           const AppLaunchSurface(),
     ),
-    for (final MapEntry<String, AppRouteWidgetBuilder> entry
-        in activeRoutes.entries)
-      if (entry.key != AppRoutes.launch)
-        GoRoute(
-          path: entry.key,
-          builder: (BuildContext context, GoRouterState state) {
-            return entry.value(
-              context,
-              Map<String, String>.unmodifiable(state.pathParameters),
-            );
-          },
-        ),
   ];
+  for (final MapEntry<String, AppRouteWidgetBuilder> entry
+      in activeRoutes.entries) {
+    if (entry.key == AppRoutes.launch) {
+      continue;
+    }
+    final bool isShellDestination = shellDestinationRoutes.contains(entry.key);
+    final GoRoute route = GoRoute(
+      path: entry.key,
+      builder: (BuildContext context, GoRouterState state) {
+        final Widget page = entry.value(
+          context,
+          Map<String, String>.unmodifiable(state.pathParameters),
+        );
+        if (isShellDestination) {
+          return _ShellRoutePage(child: page);
+        }
+        return page;
+      },
+    );
+    if (isShellDestination) {
+      shellRoutes.add(route);
+    } else {
+      rootRoutes.add(route);
+    }
+  }
+  if (shellRoutes.isNotEmpty) {
+    rootRoutes.add(
+      ShellRoute(
+        builder: (BuildContext context, GoRouterState state, Widget child) {
+          final String path = state.uri.path;
+          return EnvoyNavigationShell(
+            title: shellDestinationTitle(context, path),
+            selectedRoute: path,
+            scrollable: false,
+            onNavigate: (String route) => GoRouter.of(context).go(route),
+            child: child,
+          );
+        },
+        routes: shellRoutes,
+      ),
+    );
+  }
+  final List<RouteBase> goRoutes = <RouteBase>[...rootRoutes];
 
   final _RouterRefreshBridge refreshBridge = _RouterRefreshBridge();
   ref.listen<int>(appShellControllerProvider, (int? previous, int next) {
@@ -291,3 +328,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   ref.onDispose(router.dispose);
   return router;
 });
+
+class _ShellRoutePage extends StatelessWidget {
+  const _ShellRoutePage({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      child: child,
+    );
+  }
+}

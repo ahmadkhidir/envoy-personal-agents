@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:envoy/app/app_shell_controller.dart';
 import 'package:envoy/core/auth/auth.dart';
+import 'package:envoy/app/app_routes.dart';
 import 'package:envoy/core/contracts/contracts.dart';
 import 'package:envoy/core/network/network.dart';
 import 'package:envoy/core/offline/offline.dart';
@@ -9,6 +10,7 @@ import 'package:envoy/core/providers.dart';
 import 'package:envoy/features/settings/settings.dart';
 import 'package:envoy/l10n/l10n.dart';
 import 'package:envoy/theme/theme.dart';
+import 'package:envoy/widgets/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -53,9 +55,7 @@ class SettingsTestHarness {
            notificationSettingsGateway ?? FakeNotificationSettingsGateway(),
        exportGateway = exportFileGateway ?? FakeExportFileGateway(),
        shell = shell ?? RecordingSettingsShellController(),
-       sessionManager = CoreSessionManager(
-         initialSession: settingsSession(),
-       ),
+       sessionManager = CoreSessionManager(initialSession: settingsSession()),
        offlineStore = cacheStore ?? InMemoryOfflineCacheStore() {
     auth = includeAuth
         ? FakeAuthGateway(
@@ -105,15 +105,11 @@ class SettingsTestHarness {
     Map<String, Object?>? account,
     List<Map<String, Object?>> sessions = const <Map<String, Object?>>[],
     List<Map<String, Object?>> legalStatuses = const <Map<String, Object?>>[],
-    List<Map<String, Object?>> privacyRequests =
-        const <Map<String, Object?>>[],
+    List<Map<String, Object?>> privacyRequests = const <Map<String, Object?>>[],
   }) async {
     transport.enqueueJson(200, body: account ?? settingsAccountJson());
     transport.enqueueJson(200, body: <String, Object?>{'items': sessions});
-    transport.enqueueJson(
-      200,
-      body: <String, Object?>{'items': legalStatuses},
-    );
+    transport.enqueueJson(200, body: <String, Object?>{'items': legalStatuses});
     transport.enqueueJson(
       200,
       body: <String, Object?>{'items': privacyRequests},
@@ -351,6 +347,7 @@ Widget wrapSettingsWidget(
   double textScale = 1.0,
   bool disableAnimations = false,
   Locale locale = const Locale('en'),
+  ValueChanged<String>? onNavigate,
 }) {
   return ProviderScope(
     overrides: [
@@ -380,7 +377,15 @@ Widget wrapSettingsWidget(
           child: inner ?? const SizedBox.shrink(),
         );
       },
-      home: child,
+      home: Builder(
+        builder: (BuildContext context) => EnvoyNavigationShell(
+          title: context.settingsL10n.settingsTitle,
+          selectedRoute: AppRoutes.settings,
+          onNavigate: onNavigate ?? (String _) {},
+          scrollable: true,
+          child: child,
+        ),
+      ),
     ),
   );
 }

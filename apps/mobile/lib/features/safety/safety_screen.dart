@@ -15,11 +15,10 @@ library;
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart' hide Notification;
 
-import '../../app/app_routes.dart';
+
 import '../../core/contracts/contracts.dart';
 import '../../core/offline/offline.dart';
 import '../../core/platform/platform.dart';
@@ -144,15 +143,6 @@ class _SafetyScreenState extends ConsumerState<SafetyScreen> {
     );
   }
 
-  void _navigate(String route) {
-    final ValueChanged<String>? callback = widget.onNavigate;
-    if (callback != null) {
-      callback(route);
-      return;
-    }
-    GoRouter.maybeOf(context)?.go(route);
-  }
-
   Future<void> _contactSupport() async {
     final SafetyLocalizations l10n = context.safetyL10n;
     final ContactSupportOutcome outcome = await _controller.contactSupport();
@@ -188,20 +178,14 @@ class _SafetyScreenState extends ConsumerState<SafetyScreen> {
     final EnvoyLocalizations sharedL10n = context.l10n;
     final EnvoySpacing spacing = context.spacing;
 
-    return EnvoyNavigationShell(
-      title: l10n.safetyTitle,
-      selectedRoute: AppRoutes.safetyHelp,
-      onNavigate: _navigate,
-      scrollable: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          ..._buildStatusNotices(context, l10n, sharedL10n),
-          _buildActivity(context, l10n, sharedL10n),
-          SizedBox(height: spacing.space5),
-          _buildSupportResources(context, l10n),
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        ..._buildStatusNotices(context, l10n, sharedL10n),
+        _buildActivity(context, l10n, sharedL10n),
+        SizedBox(height: spacing.space5),
+        _buildSupportResources(context, l10n),
+      ],
     );
   }
 

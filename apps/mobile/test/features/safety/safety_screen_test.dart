@@ -38,6 +38,7 @@ Future<void> _pumpScreen(
       themeMode: themeMode,
       textScale: textScale,
       disableAnimations: disableAnimations,
+      onNavigate: onNavigate,
     ),
     size: size,
   );

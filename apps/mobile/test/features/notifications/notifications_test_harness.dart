@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:envoy/app/app_shell_controller.dart';
+import 'package:envoy/app/app_routes.dart';
 import 'package:envoy/core/contracts/contracts.dart';
 import 'package:envoy/core/network/network.dart';
 import 'package:envoy/core/offline/offline.dart';
@@ -9,6 +10,7 @@ import 'package:envoy/core/push/push.dart';
 import 'package:envoy/features/notifications/notifications.dart';
 import 'package:envoy/l10n/l10n.dart';
 import 'package:envoy/theme/theme.dart';
+import 'package:envoy/widgets/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -220,6 +222,7 @@ Widget wrapNotificationsWidget(
   double textScale = 1.0,
   bool disableAnimations = false,
   Locale locale = const Locale('en'),
+  ValueChanged<String>? onNavigate,
 }) {
   return ProviderScope(
     overrides: [
@@ -250,7 +253,15 @@ Widget wrapNotificationsWidget(
           child: inner ?? const SizedBox.shrink(),
         );
       },
-      home: child,
+      home: Builder(
+        builder: (BuildContext context) => EnvoyNavigationShell(
+          title: context.notificationsL10n.notificationsTitle,
+          selectedRoute: AppRoutes.notifications,
+          onNavigate: onNavigate ?? (String _) {},
+          scrollable: true,
+          child: child,
+        ),
+      ),
     ),
   );
 }

@@ -46,6 +46,7 @@ Future<void> _pumpScreen(
         initialNotificationId: initialNotificationId,
       ),
       themeMode: themeMode,
+      onNavigate: onNavigate,
       textScale: textScale,
       disableAnimations: disableAnimations,
     ),

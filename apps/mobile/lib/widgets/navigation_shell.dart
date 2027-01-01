@@ -16,6 +16,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../app/app_navigation.dart';
 import '../app/app_routes.dart';
 import '../app/app_shell_controller.dart';
 import '../core/contracts/contracts.dart';
@@ -66,7 +67,7 @@ class EnvoyNavigationShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final AppShellController? shell = _watchShell(ref);
+    final AppShellController? shell = _watchActiveShell(ref);
     final List<EnvoyShellDestination> destinations = <EnvoyShellDestination>[
       EnvoyShellDestination(
         route: AppRoutes.ownerSessions,
@@ -99,7 +100,11 @@ class EnvoyNavigationShell extends ConsumerWidget {
         label: l10n.navSettings,
       ),
     ];
-    final Widget? notices = _shellNotices(context, shell);
+    final Widget? notices = buildShellStatusNotices(
+      context,
+      shell,
+      onNavigate: (String route) => _navigate(context, route),
+    );
     return EnvoyScreenScaffold(
       title: title,
       actions: actions,
@@ -124,102 +129,6 @@ class EnvoyNavigationShell extends ConsumerWidget {
     );
   }
 
-  AppShellController? _watchShell(WidgetRef ref) {
-    final AppShellController? active = ref.watch(
-      activeAppShellControllerProvider,
-    );
-    if (active == null) {
-      return null;
-    }
-    try {
-      final AppShellController bound = ref.watch(
-        appShellControllerProvider.notifier,
-      );
-      if (identical(bound, active)) {
-        ref.watch(appShellControllerProvider);
-      }
-    } catch (_) {
-      // A caller may inject a standalone controller in isolated widget tests;
-      // it still supplies the current shell state on build.
-    }
-    return active;
-  }
-
-  Widget? _shellNotices(BuildContext context, AppShellController? shell) {
-    if (shell == null) {
-      return null;
-    }
-    final l10n = context.l10n;
-    final List<Widget> notices = <Widget>[];
-    switch (shell.agentStatus) {
-      case PersonalAgentStatus.paused:
-        notices.add(
-          EnvoyNoticeBanner(
-            title: l10n.agentPausedTitle,
-            message: l10n.agentPausedMessage,
-            tone: EnvoyStatusTone.warning,
-            icon: LucideIcons.circlePause,
-            actionLabel: l10n.openSettings,
-            onAction: () => _navigate(context, AppRoutes.settings),
-          ),
-        );
-      case PersonalAgentStatus.suspended:
-        notices.add(
-          EnvoyNoticeBanner(
-            title: l10n.agentSuspendedTitle,
-            message: l10n.agentSuspendedMessage,
-            tone: EnvoyStatusTone.danger,
-            icon: LucideIcons.ban,
-            actionLabel: l10n.openSettings,
-            onAction: () => _navigate(context, AppRoutes.settings),
-          ),
-        );
-      case PersonalAgentStatus.active:
-      case null:
-        break;
-    }
-    final List<LegalAcceptanceStatus> pending = shell.pendingLegalDocuments;
-    if (pending.isNotEmpty) {
-      final String title;
-      final String message;
-      if (pending.length == 1) {
-        title = l10n.legalReacceptanceTitleSingle;
-        message = l10n.legalReacceptanceMessageSingle(
-          _legalDocumentTypeLabel(
-            l10n,
-            pending.single.currentDocument.documentType,
-          ),
-        );
-      } else {
-        title = l10n.legalReacceptanceTitleMultiple;
-        message = l10n.legalReacceptanceMessageMultiple(pending.length);
-      }
-      notices.add(
-        EnvoyNoticeBanner(
-          title: title,
-          message: message,
-          tone: EnvoyStatusTone.warning,
-          icon: LucideIcons.scrollText,
-          actionLabel: l10n.legalReacceptanceOpen,
-          onAction: () => _navigate(context, AppRoutes.settings),
-        ),
-      );
-    }
-    if (notices.isEmpty) {
-      return null;
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (var index = 0; index < notices.length; index++) ...[
-          if (index > 0) SizedBox(height: context.spacing.space2),
-          notices[index],
-        ],
-      ],
-    );
-  }
-
   void _navigate(BuildContext context, String route) {
     final ValueChanged<String>? onNavigate = this.onNavigate;
     if (onNavigate != null) {
@@ -230,6 +139,152 @@ class EnvoyNavigationShell extends ConsumerWidget {
     if (router != null) {
       router.go(route);
     }
+  }
+}
+
+AppShellController? _watchActiveShell(WidgetRef ref) {
+  final AppShellController? active = ref.watch(
+    activeAppShellControllerProvider,
+  );
+  if (active == null) {
+    return null;
+  }
+  try {
+    final AppShellController bound = ref.watch(
+      appShellControllerProvider.notifier,
+    );
+    if (identical(bound, active)) {
+      ref.watch(appShellControllerProvider);
+    }
+  } catch (_) {
+    // A caller may inject a standalone controller in isolated widget tests;
+    // it still supplies the current shell state on build.
+  }
+  return active;
+}
+
+/// Shared paused/suspended and pending-legal notices used by the shell and
+/// nested screens outside the main shell.
+Widget? buildShellStatusNotices(
+  BuildContext context,
+  AppShellController? shell, {
+  ValueChanged<String>? onNavigate,
+}) {
+  if (shell == null) {
+    return null;
+  }
+  void openSettings() {
+    final ValueChanged<String>? callback = onNavigate;
+    if (callback != null) {
+      callback(AppRoutes.settings);
+      return;
+    }
+    openAppRoute(context, AppRoutes.settings);
+  }
+
+  final l10n = context.l10n;
+  final List<Widget> notices = <Widget>[];
+  switch (shell.agentStatus) {
+    case PersonalAgentStatus.paused:
+      notices.add(
+        EnvoyNoticeBanner(
+          title: l10n.agentPausedTitle,
+          message: l10n.agentPausedMessage,
+          tone: EnvoyStatusTone.warning,
+          icon: LucideIcons.circlePause,
+          actionLabel: l10n.openSettings,
+          onAction: openSettings,
+        ),
+      );
+    case PersonalAgentStatus.suspended:
+      notices.add(
+        EnvoyNoticeBanner(
+          title: l10n.agentSuspendedTitle,
+          message: l10n.agentSuspendedMessage,
+          tone: EnvoyStatusTone.danger,
+          icon: LucideIcons.ban,
+          actionLabel: l10n.openSettings,
+          onAction: openSettings,
+        ),
+      );
+    case PersonalAgentStatus.active:
+    case null:
+      break;
+  }
+  final List<LegalAcceptanceStatus> pending = shell.pendingLegalDocuments;
+  if (pending.isNotEmpty) {
+    final String title;
+    final String message;
+    if (pending.length == 1) {
+      title = l10n.legalReacceptanceTitleSingle;
+      message = l10n.legalReacceptanceMessageSingle(
+        _legalDocumentTypeLabel(
+          l10n,
+          pending.single.currentDocument.documentType,
+        ),
+      );
+    } else {
+      title = l10n.legalReacceptanceTitleMultiple;
+      message = l10n.legalReacceptanceMessageMultiple(pending.length);
+    }
+    notices.add(
+      EnvoyNoticeBanner(
+        title: title,
+        message: message,
+        tone: EnvoyStatusTone.warning,
+        icon: LucideIcons.scrollText,
+        actionLabel: l10n.legalReacceptanceOpen,
+        onAction: openSettings,
+      ),
+    );
+  }
+  if (notices.isEmpty) {
+    return null;
+  }
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      for (var index = 0; index < notices.length; index++) ...[
+        if (index > 0) SizedBox(height: context.spacing.space2),
+        notices[index],
+      ],
+    ],
+  );
+}
+
+/// Scaffold for nested destinations rendered outside the main shell
+/// (`docs/Envoy/screens.md` § Navigation Map shell vs nested placement).
+class EnvoyNestedScreenScaffold extends ConsumerWidget {
+  const EnvoyNestedScreenScaffold({
+    super.key,
+    required this.title,
+    required this.child,
+    required this.fallbackRoute,
+    this.actions = const <Widget>[],
+    this.scrollable = false,
+  });
+
+  final String title;
+  final Widget child;
+  final String fallbackRoute;
+  final List<Widget> actions;
+  final bool scrollable;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppShellController? shell = _watchActiveShell(ref);
+    return EnvoyScreenScaffold(
+      title: title,
+      actions: actions,
+      scrollable: scrollable,
+      header: buildShellStatusNotices(context, shell),
+      leading: EnvoyBackButton(
+        key: const ValueKey<String>('nested-screen-back'),
+        onPressed: () => navigateBackOrFallback(context, fallbackRoute),
+      ),
+      child: child,
+    );
   }
 }
 

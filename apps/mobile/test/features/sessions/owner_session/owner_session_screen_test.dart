@@ -118,14 +118,13 @@ void main() {
     );
 
     testWidgets(
-      'empty session shows the goal prompt, composer, and no dead proposal '
-      'controls, and navigates through the shell',
+      'empty session shows the goal prompt, composer, nested back navigation, '
+      'and no dead proposal controls',
       (WidgetTester tester) async {
         final OwnerSessionTestHarness harness = OwnerSessionTestHarness();
         addTearDown(harness.dispose);
         await harness.loadInitial();
-        final List<String> navigated = <String>[];
-        await _pumpScreen(tester, harness, onNavigate: navigated.add);
+        await _pumpScreen(tester, harness);
 
         expect(find.text('Owner Session'), findsNothing);
         expect(
@@ -166,21 +165,13 @@ void main() {
         expect(find.textContaining('Join confirmation'), findsNothing);
         expect(find.textContaining('Add participant'), findsNothing);
 
-        await _tap(tester, find.byTooltip('Open navigation menu'));
-        expect(find.text('Owner Sessions'), findsWidgets);
-        expect(find.text('Friend Connections'), findsWidgets);
-        expect(find.text('Approvals'), findsWidgets);
-        expect(find.text('Action Log'), findsWidgets);
-        expect(find.text('Notifications'), findsWidgets);
-        expect(find.text('Settings'), findsWidgets);
-        await _tap(
-          tester,
-          find.descendant(
-            of: find.byType(Drawer),
-            matching: find.text('Settings'),
-          ),
+        expect(
+          find.byKey(const ValueKey<String>('nested-screen-back')),
+          findsOneWidget,
         );
-        expect(navigated.last, '/settings');
+        expect(find.byTooltip('Go back'), findsOneWidget);
+        expect(find.byTooltip('Open navigation menu'), findsNothing);
+        expect(find.byType(Drawer), findsNothing);
       },
     );
 

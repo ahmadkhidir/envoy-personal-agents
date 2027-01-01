@@ -13,11 +13,12 @@ library;
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_routes.dart';
+import '../../app/app_navigation.dart';
+
 import '../../app/app_shell_controller.dart';
 import '../../core/auth/auth.dart';
 import '../../core/contracts/contracts.dart';
@@ -165,7 +166,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       callback(route);
       return;
     }
-    GoRouter.maybeOf(context)?.go(route);
+    if (route == AppRoutes.onboarding) {
+      unawaited(pushAppRoute(context, route));
+      return;
+    }
+    openAppRoute(context, route);
   }
 
   void _showSuccess(String message) {
@@ -331,19 +336,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final SettingsLocalizations l10n = context.settingsL10n;
     final EnvoySpacing spacing = context.spacing;
 
-    return EnvoyNavigationShell(
-      title: l10n.settingsTitle,
-      selectedRoute: AppRoutes.settings,
-      onNavigate: _navigate,
-      scrollable: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          ..._buildStatusNotices(context, l10n),
-          _buildContent(context, l10n),
-          SizedBox(height: spacing.space4),
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        ..._buildStatusNotices(context, l10n),
+        _buildContent(context, l10n),
+        SizedBox(height: spacing.space4),
+      ],
     );
   }
 

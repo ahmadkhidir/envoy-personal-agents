@@ -33,6 +33,7 @@ Future<T?> showFriendsSheet<T>(BuildContext context, Widget child) {
   final bool reduced = context.motion.isReduced;
   return showModalBottomSheet<T>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     backgroundColor: colors.surface,
     shape: RoundedRectangleBorder(

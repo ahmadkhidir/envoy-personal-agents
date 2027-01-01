@@ -35,6 +35,7 @@ Future<void> showApprovalRequestOverlay(
   final bool reduced = context.motion.isReduced;
   return showModalBottomSheet<void>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     isDismissible: false,
     enableDrag: false,

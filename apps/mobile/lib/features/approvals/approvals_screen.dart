@@ -12,11 +12,12 @@ library;
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_routes.dart';
+import '../../app/app_navigation.dart';
+
 import '../../app/app_shell_controller.dart';
 import '../../core/contracts/contracts.dart';
 import '../../core/providers.dart';
@@ -165,7 +166,7 @@ class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
       callback(route);
       return;
     }
-    GoRouter.maybeOf(context)?.go(route);
+    openAppRoute(context, route);
   }
 
   void _openApproval(ApprovalRequestView view) {
@@ -185,13 +186,7 @@ class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
   @override
   Widget build(BuildContext context) {
     final ApprovalsLocalizations l10n = context.approvalsL10n;
-    return EnvoyNavigationShell(
-      title: l10n.approvalsTitle,
-      selectedRoute: AppRoutes.approvals,
-      onNavigate: _navigate,
-      scrollable: true,
-      child: _buildContent(context, l10n),
-    );
+    return _buildContent(context, l10n);
   }
 
   Widget _buildContent(BuildContext context, ApprovalsLocalizations l10n) {

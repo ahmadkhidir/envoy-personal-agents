@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:envoy/app/app_routes.dart';
 import 'package:envoy/core/contracts/contracts.dart';
 import 'package:envoy/core/network/network.dart';
 import 'package:envoy/core/offline/offline.dart';
@@ -8,6 +9,7 @@ import 'package:envoy/core/providers.dart';
 import 'package:envoy/features/safety/safety.dart';
 import 'package:envoy/l10n/l10n.dart';
 import 'package:envoy/theme/theme.dart';
+import 'package:envoy/widgets/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -240,6 +242,7 @@ Widget wrapSafetyWidget(
   double textScale = 1.0,
   bool disableAnimations = false,
   Locale locale = const Locale('en'),
+  ValueChanged<String>? onNavigate,
 }) {
   return ProviderScope(
     overrides: [
@@ -268,7 +271,15 @@ Widget wrapSafetyWidget(
           child: inner ?? const SizedBox.shrink(),
         );
       },
-      home: child,
+      home: Builder(
+        builder: (BuildContext context) => EnvoyNavigationShell(
+          title: context.safetyL10n.safetyTitle,
+          selectedRoute: AppRoutes.safetyHelp,
+          onNavigate: onNavigate ?? (String _) {},
+          scrollable: true,
+          child: child,
+        ),
+      ),
     ),
   );
 }
