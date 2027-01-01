@@ -1,0 +1,98 @@
+{
+  "@@locale": "en",
+
+  "ownerSessionScreenTitle": "Owner Session",
+  "ownerSessionLoading": "Loading this session…",
+  "ownerSessionLoadErrorTitle": "We couldn't load this session",
+  "ownerSessionRefreshErrorTitle": "We couldn't refresh this session",
+
+  "ownerSessionRenameAction": "Rename session",
+  "ownerSessionRenameHeading": "Rename this session",
+  "ownerSessionTitleLabel": "Session title",
+  "ownerSessionTitleHelper": "Give this session a short name you will recognize later.",
+  "ownerSessionTitleSaveAction": "Save title",
+  "ownerSessionTitleErrorTitle": "We couldn't rename this session",
+  "ownerSessionTitleRequired": "Enter a title for this session.",
+  "ownerSessionTitleTooLong": "Keep the title to 100 characters or fewer.",
+  "ownerSessionTitleOfflineBlocked": "Renaming this session needs a connection.",
+
+  "ownerSessionOfflineTitle": "You're offline",
+  "ownerSessionOfflineMessage": "Showing saved messages from this session. Your draft stays here until you reconnect.",
+  "ownerSessionOfflineNoCacheMessage": "This session isn't saved on this device yet. Reconnect to load it.",
+  "ownerSessionOfflineBlockedReason": "Searching, sending, renaming, and saving remembered details need a connection. Your message draft stays on this device.",
+  "ownerSessionOfflineUnavailableTitle": "This session isn't available offline",
+  "ownerSessionBlockedAwaitingRefresh": "Waiting for this session to refresh before anything can be changed.",
+  "ownerSessionBlockedReconcileFailed": "This session couldn't be refreshed. Try again before making changes.",
+
+  "ownerSessionIssueOffline": "Reconnect to continue.",
+  "ownerSessionIssueAwaitingRefresh": "Waiting for the latest session data before this can be done.",
+  "ownerSessionIssueReconciliationFailed": "The latest session data couldn't be refreshed. Try again before continuing.",
+  "ownerSessionIssueNetwork": "We couldn't reach Envoy. Check your connection and try again.",
+  "ownerSessionIssueService": "Envoy is having trouble right now. Try again in a moment.",
+  "ownerSessionIssueUnexpected": "Envoy returned an unexpected response. Try again.",
+  "ownerSessionIssueUnauthorized": "Your session ended. Sign in again to continue.",
+  "ownerSessionIssuePermission": "Your account can't do that right now.",
+  "ownerSessionIssueNotFound": "This session is no longer available.",
+  "ownerSessionIssueConflict": "That changed while you were working. Refresh and try again.",
+  "ownerSessionIssueThrottled": "Too many requests. Wait a moment and try again.",
+  "ownerSessionIssueThrottledWait": "Too many requests. Try again in {seconds} seconds.",
+  "@ownerSessionIssueThrottledWait": {
+    "description": "Rate-limit message with the server-provided wait time.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "ownerSessionIssueBusy": "Something is already in progress. Wait for it to finish.",
+  "ownerSessionIssueMessageRequired": "Type a message before sending.",
+  "ownerSessionIssueMessageTooLong": "Keep your message to 10,000 characters or fewer.",
+  "ownerSessionIssueMemoryLabelRequired": "Enter a label for this detail.",
+  "ownerSessionIssueMemoryLabelTooLong": "Keep the label to 100 characters or fewer.",
+  "ownerSessionIssueMemoryDetailRequired": "Enter the detail to remember.",
+  "ownerSessionIssueMemoryDetailTooLong": "Keep the detail to 5,000 characters or fewer.",
+  "ownerSessionIssueTurnFailedTitle": "No answer this time",
+  "ownerSessionIssueTurnFailed": "Your personal agent couldn't answer that. Try rephrasing your message.",
+  "ownerSessionIssueGeneric": "We couldn't complete that. Try again.",
+
+  "ownerSessionEmptyTitle": "State a goal for your personal agent",
+  "ownerSessionEmptyMessage": "Tell your personal agent what you want to do. It answers here, searches this session only when you ask, and proposes details only if you confirm them.",
+  "ownerSessionWorkingState": "working",
+
+  "ownerSessionSearchLabel": "Search this session",
+  "ownerSessionSearchHint": "Find something said earlier in this session",
+  "ownerSessionSearchAction": "Search",
+  "ownerSessionSearchClearAction": "Clear search",
+  "ownerSessionSearchOfflineReason": "Searching this session needs a connection.",
+  "ownerSessionSearchScopeNote": "Search covers this session only. Messages from other sessions never appear here.",
+  "ownerSessionSearchResultsHeading": "Matches in this session",
+  "ownerSessionSearchResultsCount": "{count, plural, =1{1 match in this session} other{{count} matches in this session}}",
+  "@ownerSessionSearchResultsCount": {
+    "description": "Count of current-session search matches.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ownerSessionSearchEmptyTitle": "No matches in this session",
+  "ownerSessionSearchEmptyMessage": "Nothing said in this session matches. Search covers this session only.",
+  "ownerSessionSearchErrorTitle": "We couldn't search this session",
+
+  "ownerSessionComposerLabel": "Message your personal agent",
+  "ownerSessionComposerHint": "State a goal or ask what was said in this session",
+  "ownerSessionSendAction": "Send message",
+  "ownerSessionTurnOfflineBlocked": "Sending needs a connection. Your draft stays here until you reconnect.",
+  "ownerSessionTurnErrorTitle": "We couldn't send your message",
+
+  "ownerSessionMemoryPromptHeading": "Remember this detail?",
+  "ownerSessionMemoryPromptIntro": "Your personal agent proposes to remember this. Edit it if needed, then confirm to save it. Nothing is saved unless you confirm.",
+  "ownerSessionMemoryLabelLabel": "Label",
+  "ownerSessionMemoryDetailLabel": "Detail",
+  "ownerSessionMemoryConfirmAction": "Confirm and save",
+  "ownerSessionMemoryDismissAction": "Dismiss without saving",
+  "ownerSessionMemoryOfflineBlockedReason": "Editing and confirming a remembered detail need a connection. You can dismiss it until you reconnect.",
+  "ownerSessionMemorySaveErrorTitle": "We couldn't save this detail",
+  "ownerSessionMemorySavedTitle": "Remembered detail saved",
+  "ownerSessionMemorySavedMessage": "Your personal agent can use this confirmed detail in later sessions."
+}
