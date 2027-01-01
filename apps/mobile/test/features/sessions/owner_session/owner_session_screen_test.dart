@@ -115,7 +115,14 @@ void main() {
         final List<String> navigated = <String>[];
         await _pumpScreen(tester, harness, onNavigate: navigated.add);
 
-        expect(find.text('Owner Session'), findsOneWidget);
+        expect(find.text('Owner Session'), findsNothing);
+        expect(
+          find.descendant(
+            of: find.byType(AppBar),
+            matching: find.text('Weekend plans'),
+          ),
+          findsOneWidget,
+        );
         expect(
           _textByKey(
             tester,
@@ -527,7 +534,14 @@ void main() {
       await _pumpScreen(tester, harness);
       expect(
         _textByKey(tester, const ValueKey<String>('owner-session-title')).data,
-        isEmpty,
+        'Owner Session',
+      );
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.text('Owner Session'),
+        ),
+        findsOneWidget,
       );
 
       await _enterText(
@@ -570,6 +584,13 @@ void main() {
       expect(
         _textByKey(tester, const ValueKey<String>('owner-session-title')).data,
         'Plan my week',
+      );
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.text('Plan my week'),
+        ),
+        findsOneWidget,
       );
       expect(harness.transport.requests, hasLength(4));
       expect(harness.transport.requests[2].method, CoreHttpMethod.post);
@@ -1109,6 +1130,13 @@ void main() {
           find.byKey(const ValueKey<String>('owner-session-composer')),
           findsNothing,
         );
+        expect(
+          find.descendant(
+            of: find.byType(AppBar),
+            matching: find.text('Owner Session'),
+          ),
+          findsOneWidget,
+        );
       },
     );
 
@@ -1122,6 +1150,13 @@ void main() {
         await _pumpScreen(tester, harness);
 
         expect(find.text("We couldn't load this session"), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(AppBar),
+            matching: find.text('Owner Session'),
+          ),
+          findsOneWidget,
+        );
         expect(
           find.text(
             'Envoy is having trouble right now. Try again in a moment.',
@@ -1193,6 +1228,68 @@ void main() {
           find.byKey(const ValueKey<String>('owner-session-title-cancel')),
         );
         expect(tester.widget<EnvoyIconButton>(rename).onPressed, isNotNull);
+      },
+    );
+
+    testWidgets(
+      'app bar and body title capitalise the loaded session name and preserve '
+      'remaining characters',
+      (WidgetTester tester) async {
+        final OwnerSessionTestHarness harness = OwnerSessionTestHarness();
+        addTearDown(harness.dispose);
+        await harness.loadInitial(
+          session: ownerSessionJson(
+            id: 'os_1',
+            title: 'weekend Plans for saturday',
+            previewText: '',
+          ),
+        );
+        await _pumpScreen(tester, harness);
+
+        expect(
+          find.descendant(
+            of: find.byType(AppBar),
+            matching: find.text('Weekend Plans for saturday'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          _textByKey(
+            tester,
+            const ValueKey<String>('owner-session-title'),
+          ).data,
+          'Weekend Plans for saturday',
+        );
+        expect(find.text('Owner Session'), findsNothing);
+
+        harness.controller.startRenameTitle();
+        harness.controller.updateTitleDraft('sunday lunch');
+        harness.transport.enqueueJson(
+          200,
+          body: ownerSessionJson(
+            id: 'os_1',
+            title: 'sunday lunch',
+            previewText: '',
+          ),
+        );
+        await harness.controller.saveTitle();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 250));
+
+        expect(
+          find.descendant(
+            of: find.byType(AppBar),
+            matching: find.text('Sunday lunch'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          _textByKey(
+            tester,
+            const ValueKey<String>('owner-session-title'),
+          ).data,
+          'Sunday lunch',
+        );
       },
     );
 

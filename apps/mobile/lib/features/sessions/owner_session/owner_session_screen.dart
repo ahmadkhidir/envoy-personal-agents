@@ -171,13 +171,28 @@ class _OwnerSessionScreenState extends ConsumerState<OwnerSessionScreen> {
     });
   }
 
+  /// The session title shown in the app bar and body header: the loaded
+  /// session name with only its first character uppercased, or the localized
+  /// Screen 3 fallback while no session title is available.
+  String _displayTitle(OwnerSessionLocalizations l10n) {
+    if (!_controller.hasLoaded) {
+      return l10n.ownerSessionScreenTitle;
+    }
+    final String title = _controller.sessionTitle;
+    if (title.trim().isEmpty) {
+      return l10n.ownerSessionScreenTitle;
+    }
+    return title[0].toUpperCase() + title.substring(1);
+  }
+
   @override
   Widget build(BuildContext context) {
     final OwnerSessionLocalizations l10n = context.ownerSessionL10n;
     final EnvoyLocalizations sharedL10n = context.l10n;
+    final String displayTitle = _displayTitle(l10n);
 
     return EnvoyNavigationShell(
-      title: l10n.ownerSessionScreenTitle,
+      title: displayTitle,
       selectedRoute: AppRoutes.ownerSessions,
       onNavigate: _navigate,
       scrollable: false,
@@ -192,7 +207,7 @@ class _OwnerSessionScreenState extends ConsumerState<OwnerSessionScreen> {
               : null,
         ),
       ],
-      child: _buildShellBody(context, l10n, sharedL10n),
+      child: _buildShellBody(context, l10n, sharedL10n, displayTitle),
     );
   }
 
@@ -203,6 +218,7 @@ class _OwnerSessionScreenState extends ConsumerState<OwnerSessionScreen> {
     BuildContext context,
     OwnerSessionLocalizations l10n,
     EnvoyLocalizations sharedL10n,
+    String displayTitle,
   ) {
     final EnvoySpacing spacing = context.spacing;
     final bool hasLoaded = _controller.hasLoaded;
@@ -221,7 +237,12 @@ class _OwnerSessionScreenState extends ConsumerState<OwnerSessionScreen> {
                   children: <Widget>[
                     ..._buildNotices(context, l10n, sharedL10n),
                     if (hasLoaded)
-                      _buildLoadedContent(context, l10n, sharedL10n)
+                      _buildLoadedContent(
+                        context,
+                        l10n,
+                        sharedL10n,
+                        displayTitle,
+                      )
                     else
                       _buildUnloadedBody(context, l10n, sharedL10n),
                   ],
@@ -343,6 +364,7 @@ class _OwnerSessionScreenState extends ConsumerState<OwnerSessionScreen> {
     BuildContext context,
     OwnerSessionLocalizations l10n,
     EnvoyLocalizations sharedL10n,
+    String displayTitle,
   ) {
     final EnvoySpacing spacing = context.spacing;
     return Column(
@@ -361,7 +383,7 @@ class _OwnerSessionScreenState extends ConsumerState<OwnerSessionScreen> {
           ),
           SizedBox(height: spacing.space3),
         ],
-        _buildTitleHeader(context),
+        _buildTitleHeader(context, displayTitle),
         if (_controller.isRenamingTitle) ...<Widget>[
           SizedBox(height: spacing.space3),
           _buildRenameEditor(context, l10n, sharedL10n),
@@ -417,15 +439,15 @@ class _OwnerSessionScreenState extends ConsumerState<OwnerSessionScreen> {
   }
 
   /// Body title header. The rename action lives in the app bar actions so the
-  /// header itself shows only the session title.
-  Widget _buildTitleHeader(BuildContext context) {
+  /// header itself shows only the session title, using the same capitalised
+  /// display as the app bar.
+  Widget _buildTitleHeader(BuildContext context, String displayTitle) {
     final EnvoyColors colors = context.colors;
-    final String title = _controller.sessionTitle;
     return Semantics(
       key: const ValueKey<String>('owner-session-title-header'),
       header: true,
       child: Text(
-        title,
+        displayTitle,
         key: const ValueKey<String>('owner-session-title'),
         style: context.typography.title.copyWith(color: colors.textPrimary),
       ),

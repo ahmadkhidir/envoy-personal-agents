@@ -181,6 +181,13 @@ Future<_RenderState> _buildState(String state) async {
   }
 }
 
+String _expectedAppTitleFor(String state) {
+  return switch (state) {
+    'loading' || 'error' => 'Owner Session',
+    _ => 'Weekend plans',
+  };
+}
+
 String _expectedTextFor(String state) {
   return switch (state) {
     'loading' => 'Loading this session…',
@@ -252,7 +259,18 @@ void main() {
                 findsWidgets,
                 reason: reason,
               );
-              expect(find.text('Owner Session'), findsWidgets, reason: reason);
+              expect(
+                find.text(_expectedAppTitleFor(state)),
+                findsWidgets,
+                reason: reason,
+              );
+              if (_expectedAppTitleFor(state) != 'Owner Session') {
+                expect(
+                  find.text('Owner Session'),
+                  findsNothing,
+                  reason: reason,
+                );
+              }
             }
           }
         }

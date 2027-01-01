@@ -297,7 +297,21 @@ void main() {
                   findsWidgets,
                   reason: reason,
                 );
-                expect(find.text('Owner Session'), findsWidgets, reason: reason);
+                final String expectedAppTitle = state == 'offlineNoCache'
+                    ? 'Owner Session'
+                    : 'Weekend plans';
+                expect(
+                  find.text(expectedAppTitle),
+                  findsWidgets,
+                  reason: reason,
+                );
+                if (expectedAppTitle != 'Owner Session') {
+                  expect(
+                    find.text('Owner Session'),
+                    findsNothing,
+                    reason: reason,
+                  );
+                }
                 await harness.dispose();
               }
             }
