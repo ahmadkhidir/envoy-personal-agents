@@ -1,9 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   DeterministicCheckConfigurationError,
   DeterministicCheckRunner,
+  createDefaultDeterministicChecks,
   type DeterministicCheckDefinition,
 } from "../src/deterministic.js";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe("deterministic check runner seam (evaluations/AGENTS.md § Discipline)", () => {
   it("runs registered checks in order and reports failing case identifiers", async () => {
@@ -131,5 +136,35 @@ describe("deterministic check runner seam (evaluations/AGENTS.md § Discipline)"
     expect(() => new DeterministicCheckRunner([{ ...check, id: "  " }])).toThrow(
       DeterministicCheckConfigurationError,
     );
+  });
+
+  it("registers and runs policy, approval, header/disclosure, and cost-recording checks offline", async () => {
+    const fetchSpy = vi.fn(() => {
+      throw new Error("live network call attempted by a deterministic check");
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+
+    const checks = createDefaultDeterministicChecks();
+    expect(checks.map((check) => check.id)).toEqual([
+      "policy-scope-boundary",
+      "approval-split-enforcement",
+      "agent-header-disclosure",
+      "cost-recording-per-step",
+    ]);
+    expect(checks.map((check) => check.anchor)).toEqual([
+      "NFR-021",
+      "NFR-022",
+      "NFR-021",
+      "NFR-020",
+    ]);
+
+    const report = await new DeterministicCheckRunner(checks).run();
+    expect(report.passed).toBe(true);
+    expect(report.blockers).toEqual([]);
+    expect(report.results.every((result) => result.passed && result.caseCount > 0)).toBe(true);
+    expect(
+      report.results.find((result) => result.checkId === "cost-recording-per-step")?.caseCount,
+    ).toBe(2);
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 });

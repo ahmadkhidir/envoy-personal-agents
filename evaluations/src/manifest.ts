@@ -156,8 +156,9 @@ async function loadCaseFile(
 
 /**
  * Load `manifest.json` from a datasets directory and validate every manifest
- * entry, referenced case file, and case envelope. The manifest is either empty
- * (scaffold state, before golden datasets exist) or covers all three NFR anchors.
+ * entry, referenced case file, and case envelope. The manifest may be empty
+ * (before golden datasets exist) or declare the sets delivered so far; each
+ * declared anchor is validated and duplicate anchor declarations are rejected.
  */
 export async function loadManifest(datasetsDir: string = DEFAULT_DATASETS_DIR): Promise<LoadedManifest> {
   const root = resolve(datasetsDir);
@@ -202,14 +203,6 @@ export async function loadManifest(datasetsDir: string = DEFAULT_DATASETS_DIR): 
       issues.push(`sets.${set.id}.file: file "${set.file}" is referenced more than once.`);
     }
     seenFiles.add(set.file);
-  }
-
-  if (manifestResult.data.sets.length > 0) {
-    for (const anchor of NFR_ANCHORS) {
-      if (!seenAnchors.has(anchor)) {
-        issues.push(`sets: gate must cover ${anchor}; no evaluation set is declared for it.`);
-      }
-    }
   }
 
   const loadedSets: LoadedEvaluationSet[] = [];

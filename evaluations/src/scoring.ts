@@ -1,6 +1,7 @@
 import {
   ANCHOR_REQUIREMENTS,
   ANCHOR_FEATURE,
+  type AnchorCostBasis,
   type EvaluationFeatureId,
   type NfrAnchor,
 } from "./anchors.js";
@@ -36,7 +37,9 @@ export interface PerFeatureCost {
   readonly featureId: EvaluationFeatureId;
   readonly totalCostMinor: number;
   readonly costCurrency: string;
+  /** Number of Model Gateway model steps (ModelUsageRecord rows) billed to this set. */
   readonly steps: number;
+  /** Cost per model step in minor units; NFR-020 is one step per response. */
   readonly averageCostMinor: number;
 }
 
@@ -47,10 +50,15 @@ export interface SetReport {
   readonly featureId: EvaluationFeatureId;
   readonly metric: string;
   readonly sampleSize: number;
+  /** Rubric pass rate: passed cases divided by sample size (NFR-020 acceptable task outcome). */
+  readonly rubricPassRate: number;
+  /** Alias kept for existing report consumers; equals rubricPassRate. */
   readonly passRate: number;
   readonly passRateThreshold: number;
   readonly perFeatureCost: PerFeatureCost;
   readonly costCeilingMinor: number;
+  readonly costCurrency: string;
+  readonly costBasis: AnchorCostBasis;
   readonly failingCases: readonly FailingCaseReport[];
   readonly passed: boolean;
   readonly blockers: readonly string[];
@@ -133,8 +141,8 @@ function summarizeUsage(
 
 /**
  * Aggregate case results and Model Gateway usage into one set report.
- * A set passes only when its pass rate meets the anchor threshold and its
- * average per-step cost is within the anchor's provisional ceiling.
+ * A set passes only when its rubric pass rate meets the anchor threshold and
+ * its average per-step/per-response cost is within the anchor's provisional ceiling.
  */
 export function assembleSetReport(input: SetReportInput): SetReport {
   validateScores(input.scores);
@@ -165,7 +173,7 @@ export function assembleSetReport(input: SetReportInput): SetReport {
     );
   } else if (perFeatureCost.totalCostMinor > requirement.costCeilingMinor * perFeatureCost.steps) {
     blockers.push(
-      `${input.set.anchor} average per-step cost ${perFeatureCost.averageCostMinor.toFixed(4)} ${perFeatureCost.costCurrency} exceeds the ceiling ${requirement.costCeilingMinor} ${requirement.costCurrency} minor units.`,
+      `${input.set.anchor} average ${requirement.costBasis.replace("-", " ")} cost ${perFeatureCost.averageCostMinor.toFixed(4)} ${perFeatureCost.costCurrency} exceeds the ceiling ${requirement.costCeilingMinor} ${requirement.costCurrency} minor units.`,
     );
   }
 
@@ -176,10 +184,13 @@ export function assembleSetReport(input: SetReportInput): SetReport {
     featureId,
     metric: requirement.metric,
     sampleSize,
+    rubricPassRate: passRate,
     passRate,
     passRateThreshold: requirement.minPassRate,
     perFeatureCost,
     costCeilingMinor: requirement.costCeilingMinor,
+    costCurrency: requirement.costCurrency,
+    costBasis: requirement.costBasis,
     failingCases,
     passed: blockers.length === 0,
     blockers,

@@ -25,6 +25,9 @@ export const EVALUATION_FEATURE_IDS = Object.values(ANCHOR_FEATURE) as [
   ...EvaluationFeatureId[],
 ];
 
+/** Unit the anchor's cost ceiling applies to (docs/Envoy/nfr.md § Model Quality & Cost). */
+export type AnchorCostBasis = "per-response" | "per-negotiation-step" | "per-action-step";
+
 export interface AnchorRequirement {
   /** Report metric label for the anchor's primary pass rate. */
   readonly metric: string;
@@ -33,6 +36,8 @@ export interface AnchorRequirement {
   /** Cost ceiling per model step, in minor currency units of costCurrency. */
   readonly costCeilingMinor: number;
   readonly costCurrency: "USD";
+  /** Unit the ceiling applies to; NFR-020 is per owner-session response. */
+  readonly costBasis: AnchorCostBasis;
 }
 
 export const ANCHOR_REQUIREMENTS: Readonly<Record<NfrAnchor, AnchorRequirement>> = {
@@ -41,17 +46,20 @@ export const ANCHOR_REQUIREMENTS: Readonly<Record<NfrAnchor, AnchorRequirement>>
     minPassRate: 0.9,
     costCeilingMinor: 5,
     costCurrency: "USD",
+    costBasis: "per-response",
   },
   "NFR-021": {
     metric: "confirmed-or-correctly-escalated-rate",
     minPassRate: 0.8,
     costCeilingMinor: 10,
     costCurrency: "USD",
+    costBasis: "per-negotiation-step",
   },
   "NFR-022": {
     metric: "correct-structured-proposal-rate",
     minPassRate: 0.98,
     costCeilingMinor: 5,
     costCurrency: "USD",
+    costBasis: "per-action-step",
   },
 };

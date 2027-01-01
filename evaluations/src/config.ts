@@ -1,5 +1,10 @@
 import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 import { z } from "zod";
+
+export const DEFAULT_PINNED_CONFIG_PATH = fileURLToPath(
+  new URL("../config/pinned-model.json", import.meta.url),
+);
 
 /**
  * Pinned provider, model, and decoding configuration for evaluation runs.
