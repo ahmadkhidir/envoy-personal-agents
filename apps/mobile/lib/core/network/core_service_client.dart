@@ -1,5 +1,5 @@
-/// The single Core Service contract client for Phase 1 endpoints
-/// (`C-002`–`C-024`, `C-050`–`C-054`).
+/// The single Core Service contract client for Year-one endpoints
+/// (`C-002`–`C-054`).
 ///
 /// Every method sends an `X-Correlation-Id` header, attaches the Core Service
 /// session bearer token where the contract requires it, validates the response
@@ -1225,6 +1225,521 @@ class CoreServiceClient {
       contractId: 'C-024',
     );
     _expectNoContent(exchange, expectedStatus: 204, contractId: 'C-024');
+  }
+
+  // ---------------------------------------------------------------------------
+  // C-025 through C-027: Owner sessions, messages, search, and turns
+  // ---------------------------------------------------------------------------
+
+  /// C-025 `GET /owner-sessions`.
+  Future<List<OwnerSession>> listOwnerSessions() async {
+    final _CoreExchange exchange = await _send(
+      method: CoreHttpMethod.get,
+      path: '/owner-sessions',
+      authenticated: true,
+      contractId: 'C-025',
+    );
+    return _decodeItems<OwnerSession>(
+      exchange,
+      expectedStatuses: const <int>{200},
+      contractId: 'C-025',
+      parse: OwnerSession.fromJson,
+    );
+  }
+
+  /// C-025 `POST /owner-sessions`.
+  Future<OwnerSession> createOwnerSession(
+    OwnerSessionCreateRequest request,
+  ) async {
+    final Map<String, Object?> body = request.toJson();
+    final _CoreExchange exchange = await _send(
+      method: CoreHttpMethod.post,
+      path: '/owner-sessions',
+      body: body.isEmpty ? null : body,
+      authenticated: true,
+      contractId: 'C-025',
+    );
+    return _decodeModel<OwnerSession>(
+      exchange,
+      expectedStatuses: const <int>{201},
+      contractId: 'C-025',
+      parse: OwnerSession.fromJson,
+      path: 'ownerSession',
+    );
+  }
+
+  /// C-026 `GET /owner-sessions/{ownerSessionId}`.
+  Future<OwnerSession> getOwnerSession(String ownerSessionId) async {
+    final String id = _pathSegment(
+      ownerSessionId,
+      contractId: 'C-026',
+      field: 'ownerSessionId',
+    );
+    final _CoreExchange exchange = await _send(
+      method: CoreHttpMethod.get,
+      path: '/owner-sessions/$id',
+      authenticated: true,
+      contractId: 'C-026',
+    );
+    return _decodeModel<OwnerSession>(
+      exchange,
+      expectedStatuses: const <int>{200},
+      contractId: 'C-026',
+      parse: OwnerSession.fromJson,
+      path: 'ownerSession',
+    );
+  }
+
+  /// C-026 `PATCH /owner-sessions/{ownerSessionId}`.
+  Future<OwnerSession> renameOwnerSession(
+    String ownerSessionId,
+    OwnerSessionRenameRequest request,
+  ) async {
+    final String id = _pathSegment(
+      ownerSessionId,
+      contractId: 'C-026',
+      field: 'ownerSessionId',
+    );
+    final _CoreExchange exchange = await _send(
+      method: CoreHttpMethod.patch,
+      path: '/owner-sessions/$id',
+      body: request.toJson(),
+      authenticated: true,
+      contractId: 'C-026',
+    );
+    return _decodeModel<OwnerSession>(
+      exchange,
+      expectedStatuses: const <int>{200},
+      contractId: 'C-026',
+      parse: OwnerSession.fromJson,
+      path: 'ownerSession',
+    );
+  }
+
+  /// C-026 `DELETE /owner-sessions/{ownerSessionId}`. The server returns the
+  /// soft-deleted OwnerSession with status deleted and deletedAt set.
+  Future<OwnerSession> deleteOwnerSession(String ownerSessionId) async {
+    final String id = _pathSegment(
+      ownerSessionId,
+      contractId: 'C-026',
+      field: 'ownerSessionId',
+    );
+    final _CoreExchange exchange = await _send(
+      method: CoreHttpMethod.delete,
+      path: '/owner-sessions/$id',
+      authenticated: true,
+      contractId: 'C-026',
+    );
+    return _decodeModel<OwnerSession>(
+      exchange,
+      expectedStatuses: const <int>{200},
+      contractId: 'C-026',
+      parse: OwnerSession.fromJson,
+      path: 'ownerSession',
+    );
+  }
+
+  /// C-027 `GET /owner-sessions/{ownerSessionId}/messages`. When [q] is
+  /// supplied the server searches this session only; the client rejects any
+  /// response message from another session.
+  Future<SessionMessagePage> listOwnerSessionMessages(
+    String ownerSessionId, {
+    String? q,
+    String? cursor,
+    int? limit,
+  }) async {
+    final String id = _pathSegment(
+      ownerSessionId,
+      contractId: 'C-027',
+      field: 'ownerSessionId',
+    );
+    if (limit != null && limit < 1) {
+      failContract('C-027', 'limit', 'Must be at least 1.');
+    }
+    final _CoreExchange exchange = await _send(
+      method: CoreHttpMethod.get,
+      path: '/owner-sessions/$id/messages',
+      query: <String, String?>{
+        'q': q,
+        'cursor': cursor,
+        'limit': limit?.toString(),
+      },
+      authenticated: true,
+      contractId: 'C-027',
+    );
+    final SessionMessagePage page = _decodeModel<SessionMessagePage>(
+      exchange,
+      expectedStatuses: const <int>{200},
+      contractId: 'C-027',
+      parse: SessionMessagePage.fromJson,
+      path: 'sessionMessagePage',
+    );
+    _assertMessagesFromSession(
+      page.items,
+      ownerSessionId: ownerSessionId,
+      correlationId: exchange.correlationId,
+      statusCode: exchange.response.statusCode,
+    );
+    return page;
+  }
+
+  /// C-027 `POST /owner-sessions/{ownerSessionId}/messages`.
+  Future<SessionTurnResult> submitOwnerSessionMessage(
+    String ownerSessionId,
+    OwnerSessionMessageRequest request,
+  ) async {
+    final String id = _pathSegment(
+      ownerSessionId,
+      contractId: 'C-027',
+      field: 'ownerSessionId',
+    );
+    final _CoreExchange exchange = await _send(
+      method: CoreHttpMethod.post,
+      path: '/owner-sessions/$id/messages',
+      body: request.toJson(),
+      authenticated: true,
+      contractId: 'C-027',
+    );
+    final SessionTurnResult result = _decodeModel<SessionTurnResult>(
+      exchange,
+      expectedStatuses: const <int>{201},
+      contractId: 'C-027',
+      parse: SessionTurnResult.fromJson,
+      path: 'sessionTurnResult',
+    );
+    final List<SessionMessage> returned = <SessionMessage>[
+      result.ownerMessage,
+      if (result.agentMessage != null) result.agentMessage!,
+      ...?result.searchResults,
+    ];
+    _assertMessagesFromSession(
+      returned,
+      ownerSessionId: ownerSessionId,
+      correlationId: exchange.correlationId,
+      statusCode: exchange.response.statusCode,
+    );
+    return result;
+  }
+
+  void _assertMessagesFromSession(
+    Iterable<SessionMessage> messages, {
+    required String ownerSessionId,
+    required String correlationId,
+    required int statusCode,
+  }) {
+    for (final SessionMessage message in messages) {
+      if (message.ownerSessionId != ownerSessionId) {
+        throw CoreProtocolException(
+          contractId: 'C-027',
+          message:
+              'Response contains a message that does not belong to the '
+              'requested owner session.',
+          correlationId: correlationId,
+          statusCode: statusCode,
+        );
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // C-035 through C-038: Policy rules, conflict validation, response design
+  // ---------------------------------------------------------------------------
+
+  /// C-035 `GET /policy-rules`.
+  Future<List<PolicyRule>> listPolicyRules() async {
+    final _CoreExchange exchange = await _send(
+      method: CoreHttpMethod.get,
+      path: '/policy-rules',
+      authenticated: true,
+      contractId: 'C-035',
+    );
+    return _decodeItems<PolicyRule>(
+      exchange,
+      expectedStatuses: const <int>{200},
+      contractId: 'C-035',
+      parse: PolicyRule.fromJson,
+    );
+  }
+
+  /// C-035 `POST /policy-rules`.
+  Future<PolicyRule> createPolicyRule(PolicyRuleCreateRequest request) async {
+    final _CoreExchange exchange = await _send(
+      method: CoreHttpMethod.post,
+      path: '/policy-rules',
+      body: request.toJson(),
+      authenticated: true,
+      contractId: 'C-035',
+    );
+    return _decodeModel<PolicyRule>(
+      exchange,
+      expectedStatuses: const <int>{201},
+      contractId: 'C-035',
+      parse: PolicyRule.fromJson,
+      path: 'policyRule',
+    );
+  }
+
+  /// C-036 `POST /policy-rules/validation`.
+  Future<PolicyRuleValidationResult> validatePolicyRule(
+    PolicyRuleValidationRequest request,
+  ) async {
+    final _CoreExchange exchange = await _send(
+      method: CoreHttpMethod.post,
+      path: '/policy-rules/validation',
+      body: request.toJson(),
+      authenticated: true,
+      contractId: 'C-036',
+    );
+    return _decodeModel<PolicyRuleValidationResult>(
+      exchange,
+      expectedStatuses: const <int>{200},
+      contractId: 'C-036',
+      parse: PolicyRuleValidationResult.fromJson,
+      path: 'policyRuleValidation',
+    );
+  }
+
+  /// C-037 `PATCH /policy-rules/{policyRuleId}`.
+  Future<PolicyRule> updatePolicyRule(
+    String policyRuleId,
+    PolicyRuleUpdateRequest request,
+  ) async {
+    final String id = _pathSegment(
+      policyRuleId,
+      contractId: 'C-037',
+      field: 'policyRuleId',
+    );
+    final _CoreExchange exchange = await _send(
+      method: CoreHttpMethod.patch,
+      path: '/policy-rules/$id',
+      body: request.toJson(),
+      authenticated: true,
+      contractId: 'C-037',
+    );
+    return _decodeModel<PolicyRule>(
+      exchange,
+      expectedStatuses: const <int>{200},
+      contractId: 'C-037',
+      parse: PolicyRule.fromJson,
+      path: 'policyRule',
+    );
+  }
+
+  /// C-037 `DELETE /policy-rules/{policyRuleId}`.
+  Future<void> deletePolicyRule(String policyRuleId) async {
+    final String id = _pathSegment(
+      policyRuleId,
+      contractId: 'C-037',
+      field: 'policyRuleId',
+    );
+    final _CoreExchange exchange = await _send(
+      method: CoreHttpMethod.delete,
+      path: '/policy-rules/$id',
+      authenticated: true,
+      contractId: 'C-037',
+    );
+    _expectNoContent(exchange, expectedStatus: 204, contractId: 'C-037');
+  }
+
+  /// C-038 `GET /response-design`.
+  Future<ResponseDesign> getResponseDesign() async {
+    final _CoreExchange exchange = await _send(
+      method: CoreHttpMethod.get,
+      path: '/response-design',
+      authenticated: true,
+      contractId: 'C-038',
+    );
+    return _decodeModel<ResponseDesign>(
+      exchange,
+      expectedStatuses: const <int>{200},
+      contractId: 'C-038',
+      parse: ResponseDesign.fromJson,
+      path: 'responseDesign',
+    );
+  }
+
+  /// C-038 `PUT /response-design`.
+  Future<ResponseDesign> updateResponseDesign(
+    ResponseDesignUpdateRequest request,
+  ) async {
+    final _CoreExchange exchange = await _send(
+      method: CoreHttpMethod.put,
+      path: '/response-design',
+      body: request.toJson(),
+      authenticated: true,
+      contractId: 'C-038',
+    );
+    return _decodeModel<ResponseDesign>(
+      exchange,
+      expectedStatuses: const <int>{200},
+      contractId: 'C-038',
+      parse: ResponseDesign.fromJson,
+      path: 'responseDesign',
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // C-043 and C-044: Confirmed memory
+  // ---------------------------------------------------------------------------
+
+  /// C-043 `GET /memories`. Omitting [status] defaults to active details.
+  Future<List<ConfirmedMemory>> listMemories({
+    ConfirmedMemoryStatus? status,
+  }) async {
+    final _CoreExchange exchange = await _send(
+      method: CoreHttpMethod.get,
+      path: '/memories',
+      query: <String, String?>{'status': status?.wire},
+      authenticated: true,
+      contractId: 'C-043',
+    );
+    return _decodeItems<ConfirmedMemory>(
+      exchange,
+      expectedStatuses: const <int>{200},
+      contractId: 'C-043',
+      parse: ConfirmedMemory.fromJson,
+    );
+  }
+
+  /// C-043 `POST /memories`.
+  Future<ConfirmedMemory> createMemory(
+    ConfirmedMemoryCreateRequest request,
+  ) async {
+    final _CoreExchange exchange = await _send(
+      method: CoreHttpMethod.post,
+      path: '/memories',
+      body: request.toJson(),
+      authenticated: true,
+      contractId: 'C-043',
+    );
+    return _decodeModel<ConfirmedMemory>(
+      exchange,
+      expectedStatuses: const <int>{201},
+      contractId: 'C-043',
+      parse: ConfirmedMemory.fromJson,
+      path: 'confirmedMemory',
+    );
+  }
+
+  /// C-044 `PATCH /memories/{memoryId}`.
+  Future<ConfirmedMemory> updateMemory(
+    String memoryId,
+    ConfirmedMemoryUpdateRequest request,
+  ) async {
+    final String id = _pathSegment(
+      memoryId,
+      contractId: 'C-044',
+      field: 'memoryId',
+    );
+    final _CoreExchange exchange = await _send(
+      method: CoreHttpMethod.patch,
+      path: '/memories/$id',
+      body: request.toJson(),
+      authenticated: true,
+      contractId: 'C-044',
+    );
+    return _decodeModel<ConfirmedMemory>(
+      exchange,
+      expectedStatuses: const <int>{200},
+      contractId: 'C-044',
+      parse: ConfirmedMemory.fromJson,
+      path: 'confirmedMemory',
+    );
+  }
+
+  /// C-044 `DELETE /memories/{memoryId}`. The server returns the deleted
+  /// ConfirmedMemory with status deleted and deletedAt set.
+  Future<ConfirmedMemory> deleteMemory(String memoryId) async {
+    final String id = _pathSegment(
+      memoryId,
+      contractId: 'C-044',
+      field: 'memoryId',
+    );
+    final _CoreExchange exchange = await _send(
+      method: CoreHttpMethod.delete,
+      path: '/memories/$id',
+      authenticated: true,
+      contractId: 'C-044',
+    );
+    return _decodeModel<ConfirmedMemory>(
+      exchange,
+      expectedStatuses: const <int>{200},
+      contractId: 'C-044',
+      parse: ConfirmedMemory.fromJson,
+      path: 'confirmedMemory',
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // C-045 and C-046: Approval requests and owner decisions
+  // ---------------------------------------------------------------------------
+
+  /// C-045 `GET /approvals`.
+  Future<ApprovalRequestPage> listApprovals({
+    ApprovalRequestStatus? status,
+  }) async {
+    final _CoreExchange exchange = await _send(
+      method: CoreHttpMethod.get,
+      path: '/approvals',
+      query: <String, String?>{'status': status?.wire},
+      authenticated: true,
+      contractId: 'C-045',
+    );
+    return _decodeModel<ApprovalRequestPage>(
+      exchange,
+      expectedStatuses: const <int>{200},
+      contractId: 'C-045',
+      parse: ApprovalRequestPage.fromJson,
+      path: 'approvalRequestPage',
+    );
+  }
+
+  /// C-046 `GET /approvals/{approvalRequestId}`.
+  Future<ApprovalRequestView> getApproval(String approvalRequestId) async {
+    final String id = _pathSegment(
+      approvalRequestId,
+      contractId: 'C-046',
+      field: 'approvalRequestId',
+    );
+    final _CoreExchange exchange = await _send(
+      method: CoreHttpMethod.get,
+      path: '/approvals/$id',
+      authenticated: true,
+      contractId: 'C-046',
+    );
+    return _decodeModel<ApprovalRequestView>(
+      exchange,
+      expectedStatuses: const <int>{200},
+      contractId: 'C-046',
+      parse: ApprovalRequestView.fromJson,
+      path: 'approvalRequestView',
+    );
+  }
+
+  /// C-046 `PATCH /approvals/{approvalRequestId}`.
+  Future<ApprovalDecisionResult> decideApproval(
+    String approvalRequestId,
+    ApprovalDecisionRequest request,
+  ) async {
+    final String id = _pathSegment(
+      approvalRequestId,
+      contractId: 'C-046',
+      field: 'approvalRequestId',
+    );
+    final _CoreExchange exchange = await _send(
+      method: CoreHttpMethod.patch,
+      path: '/approvals/$id',
+      body: request.toJson(),
+      authenticated: true,
+      contractId: 'C-046',
+    );
+    return _decodeModel<ApprovalDecisionResult>(
+      exchange,
+      expectedStatuses: const <int>{200},
+      contractId: 'C-046',
+      parse: ApprovalDecisionResult.fromJson,
+      path: 'approvalDecisionResult',
+    );
   }
 
   // ---------------------------------------------------------------------------
