@@ -1,0 +1,113 @@
+{
+  "@@locale": "en",
+
+  "ownerSessionsTitle": "Owner Sessions",
+  "ownerSessionsNewAction": "New session",
+  "ownerSessionsStarting": "Starting a new session…",
+  "ownerSessionsLoading": "Loading your owner sessions…",
+
+  "ownerSessionsLoadErrorTitle": "We couldn't load your owner sessions",
+  "ownerSessionsRefreshErrorTitle": "We couldn't refresh your owner sessions",
+  "ownerSessionsCreateErrorTitle": "We couldn't start a new session",
+  "ownerSessionsRenameErrorTitle": "We couldn't rename this session",
+
+  "ownerSessionsEmptyTitle": "No owner sessions yet",
+  "ownerSessionsEmptyMessage": "Start a session with your personal agent to state a goal, ask a question, or search what you said.",
+  "ownerSessionsEmptyAction": "Start a new session",
+
+  "ownerSessionsOfflineTitle": "You're offline",
+  "ownerSessionsOfflineMessage": "Showing saved owner sessions. Reconnect to open, rename, delete, or start a session.",
+  "ownerSessionsOfflineNoCacheMessage": "Reconnect to load your owner sessions.",
+  "ownerSessionsOfflineEmptyTitle": "No saved sessions to show",
+  "ownerSessionsOfflineEmptyMessage": "Reconnect to load your owner sessions and start a new session.",
+  "ownerSessionsOfflineBlockedReason": "Opening, renaming, deleting, and starting sessions are unavailable until you reconnect.",
+  "ownerSessionsRefreshBlockedReason": "Waiting for your latest sessions before you can make changes.",
+  "ownerSessionsReconcileFailedBlockedReason": "Your latest sessions couldn't be refreshed. Try again before making changes.",
+
+  "ownerSessionsIssueOffline": "Reconnect to continue.",
+  "ownerSessionsIssueAwaitingRefresh": "Waiting for your latest sessions before this can be saved.",
+  "ownerSessionsIssueReconciliationFailed": "Your latest sessions couldn't be refreshed. Try again.",
+  "ownerSessionsIssueNetwork": "Couldn't connect to Envoy. Check your connection and try again.",
+  "ownerSessionsIssueService": "Envoy is having trouble right now. Try again in a moment.",
+  "ownerSessionsIssueUnexpected": "Envoy returned an unexpected response. Try again.",
+  "ownerSessionsIssueUnauthorized": "Your session ended. Sign in again to continue.",
+  "ownerSessionsIssuePermission": "Your account can't make that change right now.",
+  "ownerSessionsIssueNotFound": "That session is no longer available.",
+  "ownerSessionsIssueConflict": "That change isn't allowed right now.",
+  "ownerSessionsIssueThrottled": "Too many requests. Wait a moment and try again.",
+  "ownerSessionsIssueTitleRequired": "Enter a session title.",
+  "ownerSessionsIssueTitleTooLong": "Session titles must be 100 characters or fewer.",
+  "ownerSessionsIssueInvalidRequest": "Check the session title and try again.",
+  "ownerSessionsIssueBusy": "An action is already in progress. Wait for it to finish.",
+  "ownerSessionsIssueGeneric": "We couldn't complete that. Try again.",
+
+  "ownerSessionsNoPreview": "No messages yet",
+  "ownerSessionsStatusActive": "Active",
+  "ownerSessionsStatusClosed": "Closed",
+  "ownerSessionsStatusDeleted": "Deleted",
+
+  "ownerSessionsRenameFor": "Rename {title}",
+  "@ownerSessionsRenameFor": {
+    "description": "Accessible label for the rename button on one owner session.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "ownerSessionsDeleteFor": "Delete {title}",
+  "@ownerSessionsDeleteFor": {
+    "description": "Accessible label for the delete button on one owner session.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "ownerSessionsRenameFieldLabel": "Session title",
+  "ownerSessionsRenameHelper": "Titles can be up to 100 characters.",
+  "ownerSessionsRenameSaveAction": "Save title",
+  "ownerSessionsRenameSaving": "Saving title…",
+
+  "ownerSessionsDeleteConfirmTitle": "Delete this session?",
+  "ownerSessionsDeleteConfirmMessage": "This deletes the session \"{title}\" and all its messages.",
+  "@ownerSessionsDeleteConfirmMessage": {
+    "description": "Delete session confirmation message naming the selected session.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "ownerSessionsDeleteConfirmConsequence": "Its content stops appearing in Owner Sessions and in later session searches. This can't be undone.",
+  "ownerSessionsDeleteConfirmAction": "Delete session",
+  "ownerSessionsDeleteError": "We couldn't delete \"{title}\". Try again.",
+  "@ownerSessionsDeleteError": {
+    "description": "Inline error inside the delete session confirmation when deletion fails; Retry keeps the session.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "ownerSessionsDeleteOfflineReason": "You're offline. Reconnect to delete this session.",
+
+  "ownerSessionsFeedbackRenamed": "Renamed the session to \"{title}\".",
+  "@ownerSessionsFeedbackRenamed": {
+    "description": "Success feedback after renaming a session.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "ownerSessionsFeedbackDeleted": "Deleted the session \"{title}\".",
+  "@ownerSessionsFeedbackDeleted": {
+    "description": "Success feedback after deleting a session.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  }
+}
