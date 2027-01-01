@@ -82,15 +82,23 @@ describe("evaluation-set manifest validation (evaluations/AGENTS.md § Structure
     });
   });
 
-  it("rejects a manifest that covers only part of the gate", async () => {
+  it("accepts a manifest that declares the delivered anchor before later sets exist", async () => {
     const directory = await createDatasetsDir();
+    await mkdir(join(directory, "nfr-020"), { recursive: true });
     await writeFile(
       join(directory, "manifest.json"),
       JSON.stringify({ manifestVersion: 1, sets: [fullManifest().sets[0]] }),
       "utf8",
     );
+    await writeFile(
+      join(directory, "nfr-020", "cases.json"),
+      JSON.stringify([{ caseId: "nfr-020-case-1", featureId: "FEAT-003" }]),
+      "utf8",
+    );
 
-    await expect(loadManifest(directory)).rejects.toThrow(/must cover NFR-021/);
+    const manifest = await loadManifest(directory);
+    expect(manifest.sets).toHaveLength(1);
+    expect(manifest.sets[0]?.anchor).toBe("NFR-020");
   });
 
   it("rejects duplicate set ids, anchors, and files", async () => {

@@ -25,8 +25,11 @@ describe("evaluation scoring and report assembly (NFR-020 to NFR-022)", () => {
     expect(report.passed).toBe(true);
     expect(report.sampleSize).toBe(10);
     expect(report.passRate).toBe(0.9);
+    expect(report.rubricPassRate).toBe(0.9);
     expect(report.passRateThreshold).toBe(0.9);
     expect(report.metric).toBe("acceptable-task-outcome-rate");
+    expect(report.costBasis).toBe("per-response");
+    expect(report.costCurrency).toBe("USD");
     expect(report.perFeatureCost).toEqual({
       featureId: "FEAT-003",
       totalCostMinor: 5,
@@ -58,6 +61,7 @@ describe("evaluation scoring and report assembly (NFR-020 to NFR-022)", () => {
       usage: usage(10, "FEAT-005"),
     });
     expect(negotiation.passed).toBe(true);
+    expect(negotiation.costBasis).toBe("per-negotiation-step");
 
     const connectedAction = assembleSetReport({
       set: { id: "connected-action", anchor: "NFR-022", version: "1.0.0" },
@@ -65,6 +69,7 @@ describe("evaluation scoring and report assembly (NFR-020 to NFR-022)", () => {
       usage: usage(5, "FEAT-008"),
     });
     expect(connectedAction.passed).toBe(true);
+    expect(connectedAction.costBasis).toBe("per-action-step");
 
     const belowThreshold = assembleSetReport({
       set: { id: "connected-action", anchor: "NFR-022", version: "1.0.0" },

@@ -1,4 +1,11 @@
 {
   "manifestVersion": 1,
-  "sets": []
+  "sets": [
+    {
+      "id": "owner-session",
+      "anchor": "NFR-020",
+      "version": "1.0.0",
+      "file": "nfr-020/cases.json"
+    }
+  ]
 }
