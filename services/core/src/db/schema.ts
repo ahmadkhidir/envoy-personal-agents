@@ -4,6 +4,7 @@ import {
   check,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgSchema,
   pgTable,
@@ -1153,6 +1154,45 @@ export const auditRecords = privateSchema.table(
   ],
 );
 
+/**
+ * Private ephemeral proposal draft (FEAT-003, FEAT-004, NFR-046).
+ *
+ * Drafts are transport-only and never a persisted product entity or part of
+ * the C-017 owner export. A draft expires 24 hours after creation, is deleted
+ * immediately on confirmation, cancellation, or source session close/delete,
+ * and is pruned by the worker. `payload` carries the structured proposal shown
+ * by C-027 until the owner acts on it.
+ */
+export const proposalDrafts = privateSchema.table(
+  "proposal_drafts",
+  {
+    id: text("id").primaryKey(),
+    accountId: text("account_id").notNull(),
+    ownerSessionId: text("owner_session_id")
+      .notNull()
+      .references(() => ownerSessions.id, { onDelete: "cascade" }),
+    kind: varchar("kind", { length: 32 }).notNull(),
+    payload: jsonb("payload").$type<Record<string, unknown>>().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
+      .notNull()
+      .defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true, mode: "date" }).notNull(),
+  },
+  (table) => [
+    index("proposal_drafts_owner_session_id_idx").on(table.ownerSessionId),
+    index("proposal_drafts_account_id_idx").on(table.accountId),
+    index("proposal_drafts_expires_at_idx").on(table.expiresAt),
+    check(
+      "proposal_drafts_kind_valid",
+      sql`${table.kind} IN ('friendThread', 'addParticipant')`,
+    ),
+    check(
+      "proposal_drafts_expires_after_creation",
+      sql`${table.expiresAt} > ${table.createdAt}`,
+    ),
+  ],
+);
+
 export const schema = {
   accounts,
   personalAgents,
@@ -1182,6 +1222,7 @@ export const schema = {
   accountSessions,
   legalDocuments,
   auditRecords,
+  proposalDrafts,
 };
 
 export type Account = typeof accounts.$inferSelect;
@@ -1240,3 +1281,5 @@ export type LegalDocument = typeof legalDocuments.$inferSelect;
 export type NewLegalDocument = typeof legalDocuments.$inferInsert;
 export type AuditRecordRow = typeof auditRecords.$inferSelect;
 export type NewAuditRecordRow = typeof auditRecords.$inferInsert;
+export type ProposalDraftRow = typeof proposalDrafts.$inferSelect;
+export type NewProposalDraftRow = typeof proposalDrafts.$inferInsert;

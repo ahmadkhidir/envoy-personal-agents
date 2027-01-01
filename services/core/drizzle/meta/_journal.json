@@ -22,6 +22,13 @@
       "when": 1798549427215,
       "tag": "0002_private_audit_records",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798767294923,
+      "tag": "0003_private_proposal_drafts",
+      "breakpoints": true
     }
   ]
 }
