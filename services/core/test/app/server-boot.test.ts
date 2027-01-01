@@ -11,6 +11,7 @@ import {
   type TemporaryDatabase,
 } from "../database-helpers.js";
 import { validEnvironment } from "../helpers.js";
+import { validModelGatewayEnv } from "../model-gateway/helpers.js";
 
 const coreRoot = fileURLToPath(new URL("../../", import.meta.url));
 
@@ -48,7 +49,7 @@ async function findFreePort(): Promise<number> {
   });
 }
 
-function providerEnvironment(): Record<string, string> {
+function providerEnvironment(options: { readonly model?: boolean } = {}): Record<string, string> {
   const { privateKey } = generateKeyPairSync("rsa", {
     modulusLength: 2_048,
     privateKeyEncoding: { type: "pkcs8", format: "pem" },
@@ -60,6 +61,7 @@ function providerEnvironment(): Record<string, string> {
     FIREBASE_PROJECT_ID: "envoy-test",
     FIREBASE_CLIENT_EMAIL: "firebase-adminsdk@envoy-test.iam.gserviceaccount.com",
     FIREBASE_PRIVATE_KEY: privateKey.replace(/\n/g, "\\n"),
+    ...(options.model === false ? {} : validModelGatewayEnv),
   };
 }
 
@@ -174,12 +176,24 @@ describe("Core Service server composition boot", () => {
           correlationId: "boot-full-account",
         });
 
+        for (const path of ["/owner-sessions", "/policy-rules", "/memories", "/approvals"]) {
+          const response = await fetch(`http://127.0.0.1:${port}${path}`, {
+            headers: { "X-Correlation-Id": `boot-full-${path.slice(1)}` },
+          });
+          expect(response.status, path).toBe(401);
+          expect(await response.json(), path).toMatchObject({
+            code: "unauthorized",
+            correlationId: `boot-full-${path.slice(1)}`,
+          });
+        }
+
         expect(context.child.kill("SIGTERM")).toBe(true);
         expect(await exited).toEqual({ code: 0, signal: null });
         expect(context.stderr.join("")).toBe("");
 
         const serializedLogs = JSON.stringify(context.logs);
         expect(serializedLogs).not.toContain("re_test_secret_key_123456");
+        expect(serializedLogs).not.toContain(validModelGatewayEnv.MODEL_GATEWAY_API_KEY);
         expect(serializedLogs).not.toContain("PRIVATE KEY");
         expect(serializedLogs).not.toContain(
           decodeURIComponent(new URL(database.url).password ?? ""),
@@ -219,6 +233,36 @@ describe("Core Service server composition boot", () => {
     expect(result.stderr).toContain("Invalid Core Service configuration");
     expect(result.stderr).toContain("RESEND_API_KEY");
     expect(result.stderr).toContain("FIREBASE_PROJECT_ID");
+    expect(result.stderr).toContain("MODEL_GATEWAY_PROVIDER");
+    expect(result.stderr).toContain("MODEL_GATEWAY_API_KEY");
+    expect(result.stderr).not.toContain("envoy_dev_password");
+  });
+
+  it("fails fast when model credentials are missing without echoing configured secrets", () => {
+    const result = spawnSync(process.execPath, ["--import", "tsx", "src/server.ts"], {
+      cwd: coreRoot,
+      env: {
+        ...validEnvironment,
+        NODE_ENV: "production",
+        ...providerEnvironment({ model: false }),
+      },
+      encoding: "utf8",
+      timeout: 15_000,
+    });
+
+    expect(result.error).toBeUndefined();
+    expect(result.status).toBe(1);
+    expect(result.stdout).toBe("");
+    expect(result.stderr).toContain("Invalid Core Service configuration");
+    expect(result.stderr).toContain("MODEL_GATEWAY_PROVIDER");
+    expect(result.stderr).toContain("MODEL_GATEWAY_MODEL");
+    expect(result.stderr).toContain("MODEL_GATEWAY_MODEL_VERSION");
+    expect(result.stderr).toContain("MODEL_GATEWAY_TEMPERATURE");
+    expect(result.stderr).toContain("MODEL_GATEWAY_TOP_P");
+    expect(result.stderr).toContain("MODEL_GATEWAY_SEED");
+    expect(result.stderr).toContain("MODEL_GATEWAY_API_ENDPOINT");
+    expect(result.stderr).toContain("MODEL_GATEWAY_API_KEY");
+    expect(result.stderr).not.toContain("re_test_secret_key_123456");
     expect(result.stderr).not.toContain("envoy_dev_password");
   });
 

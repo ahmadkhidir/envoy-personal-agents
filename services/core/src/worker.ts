@@ -10,10 +10,21 @@ import {
   type DatabaseHandle,
 } from "./db/client.js";
 import { createLogger, type Logger } from "./http/logger.js";
-import { BASELINE_QUEUE_NAME, createQueueBoss, registerBaselineQueue } from "./queue/index.js";
+import {
+  BASELINE_QUEUE_NAME,
+  PROPOSAL_DRAFT_CLEANUP_QUEUE_NAME,
+  PROPOSAL_DRAFT_CLEANUP_SCHEDULE,
+  createQueueBoss,
+  enqueueProposalDraftCleanup,
+  proposalDraftCleanupJobSchema,
+  registerBaselineQueue,
+  registerProposalDraftCleanupQueue,
+} from "./queue/index.js";
+import { createProposalDraftStore } from "./sessions/index.js";
 
 export interface StartWorkerOptions {
   readonly logger?: Logger;
+  readonly clock?: () => Date;
 }
 
 export interface WorkerHandle {
@@ -24,16 +35,24 @@ export interface WorkerHandle {
 
 /**
  * Boot the pg-boss worker process: connect to the Relational Store, install
- * pg-boss schema if needed, register the baseline queue, and return a handle
- * whose `close()` drains and stops pg-boss before releasing the pool.
+ * pg-boss schema if needed, register the baseline and proposal-draft cleanup
+ * queues, install the cleanup handler with a stable idempotency key and
+ * bounded exponential backoff, and return a handle whose `close()` drains the
+ * queue, stops pg-boss gracefully, and releases the pool.
+ *
+ * Phase 2 C-027 turns are processed synchronously inside the Core Service
+ * through the composed OwnerSessionTurnProcessor, so no queued orchestrator
+ * step is registered until a later-phase asynchronous step ships.
  */
 export async function startWorker(
   config: AppConfig,
   options: StartWorkerOptions = {},
 ): Promise<WorkerHandle> {
   const logger = options.logger ?? createLogger({ level: config.logLevel });
+  const clock = options.clock ?? (() => new Date());
   const database = createDatabase(config, { logger });
   const boss = createQueueBoss(database);
+  const proposalDraftStore = createProposalDraftStore(database.db, { clock });
 
   boss.on("error", (error) => {
     logger.error("worker.queue_error", {
@@ -47,7 +66,55 @@ export async function startWorker(
     await checkDatabaseConnection(database.pool);
     await boss.start();
     await registerBaselineQueue(boss);
-    logger.info("worker.started", { ...database.target, queue: BASELINE_QUEUE_NAME });
+    await registerProposalDraftCleanupQueue(boss);
+    await boss.work(
+      PROPOSAL_DRAFT_CLEANUP_QUEUE_NAME,
+      { pollingIntervalSeconds: 0.5 },
+      async (jobs) => {
+        let pruned = 0;
+        for (const job of jobs) {
+          const parsed = proposalDraftCleanupJobSchema.safeParse(job.data);
+          if (!parsed.success) {
+            const error = new Error("Invalid proposal-draft cleanup job payload.");
+            logger.error("worker.job_failed", {
+              ...database.target,
+              queue: PROPOSAL_DRAFT_CLEANUP_QUEUE_NAME,
+              jobId: job.id,
+              errorName: error.name,
+            });
+            throw error;
+          }
+          try {
+            const prunedCount = await proposalDraftStore.prune(clock());
+            pruned += prunedCount;
+            logger.info("worker.proposal_drafts_pruned", {
+              ...database.target,
+              queue: PROPOSAL_DRAFT_CLEANUP_QUEUE_NAME,
+              jobId: job.id,
+              idempotencyKey: parsed.data.idempotencyKey,
+              pruned: prunedCount,
+            });
+          } catch (error) {
+            logger.error("worker.job_failed", {
+              ...database.target,
+              queue: PROPOSAL_DRAFT_CLEANUP_QUEUE_NAME,
+              jobId: job.id,
+              errorName: error instanceof Error ? error.name : "UnknownError",
+              errorCode: databaseErrorCode(error) ?? "unknown",
+            });
+            throw error;
+          }
+        }
+        return { pruned };
+      },
+    );
+    await enqueueProposalDraftCleanup(boss);
+    logger.info("worker.started", {
+      ...database.target,
+      queue: BASELINE_QUEUE_NAME,
+      queues: [BASELINE_QUEUE_NAME, PROPOSAL_DRAFT_CLEANUP_QUEUE_NAME],
+      cleanupSchedule: PROPOSAL_DRAFT_CLEANUP_SCHEDULE,
+    });
   } catch (error) {
     logger.error("worker.start_failed", {
       ...database.target,
@@ -68,13 +135,43 @@ export async function startWorker(
         return;
       }
       closing = true;
-      logger.info("worker.stopping", { ...database.target, queue: BASELINE_QUEUE_NAME });
+      logger.info("worker.stopping", {
+        ...database.target,
+        queue: BASELINE_QUEUE_NAME,
+        queues: [BASELINE_QUEUE_NAME, PROPOSAL_DRAFT_CLEANUP_QUEUE_NAME],
+      });
+      let drainError: unknown;
       try {
-        await boss.stop({ graceful: true, timeout: 30_000 });
+        const drained = await boss.drain({ timeoutSeconds: 25 });
+        if (drained.timedOut) {
+          logger.warn("worker.drain_timeout", {
+            ...database.target,
+            processed: drained.processed,
+            failed: drained.failed,
+          });
+        } else {
+          logger.info("worker.drained", {
+            ...database.target,
+            processed: drained.processed,
+            failed: drained.failed,
+          });
+        }
+      } catch (error) {
+        drainError = error;
+      }
+      try {
+        await boss.stop({ graceful: true, timeout: 5_000 });
       } finally {
         await database.close();
       }
-      logger.info("worker.stopped", { ...database.target, queue: BASELINE_QUEUE_NAME });
+      logger.info("worker.stopped", {
+        ...database.target,
+        queue: BASELINE_QUEUE_NAME,
+        queues: [BASELINE_QUEUE_NAME, PROPOSAL_DRAFT_CLEANUP_QUEUE_NAME],
+      });
+      if (drainError !== undefined) {
+        throw drainError;
+      }
     },
   };
 }

@@ -14,11 +14,13 @@ import {
 } from "../accounts/helpers.js";
 import { FakeAuthenticationServiceAccountManager } from "../accounts/self-service/helpers.js";
 import { RecordingPushDelivery } from "../friends/helpers.js";
+import { testModelGatewayConfig } from "../model-gateway/helpers.js";
 
 const REPO_ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
 const CONTRACTS_API = join(REPO_ROOT, ".contracts", "api");
 
-const PHASE1_CONTRACT_ID = /^C-(?:00[2-9]|01\d|02[0-4]|05[0-5])-/;
+const EXPOSED_CONTRACT_ID =
+  /^C-(?:00[2-9]|01\d|02[0-4]|025|026|027|035|036|037|038|043|044|045|046|05[0-5])-/;
 
 interface ExpectedRoute {
   readonly method: string;
@@ -29,8 +31,8 @@ function normalizeOpenApiPath(path: string): string {
   return path.replace(/\{([^}]+)\}/g, ":$1");
 }
 
-/** Read the frozen contract path files to derive the exposed Phase 1 surface. */
-function readPhase1ContractRoutes(): ExpectedRoute[] {
+/** Read the frozen contract path files to derive the exposed Phase 1 + 2 surface. */
+function readExposedContractRoutes(): ExpectedRoute[] {
   const openapi = readFileSync(join(CONTRACTS_API, "openapi.yaml"), "utf8");
   const lines = openapi.split(/\r?\n/);
   const routes: ExpectedRoute[] = [];
@@ -43,7 +45,7 @@ function readPhase1ContractRoutes(): ExpectedRoute[] {
     const path = pathMatch[1] ?? "";
     const refLine = lines[index + 1] ?? "";
     const refMatch = /\$ref: '\.\/paths\/(C-[^']+)'/.exec(refLine);
-    if (refMatch === null || !PHASE1_CONTRACT_ID.test(refMatch[1] ?? "")) {
+    if (refMatch === null || !EXPOSED_CONTRACT_ID.test(refMatch[1] ?? "")) {
       continue;
     }
     const pathFile = join(CONTRACTS_API, "paths", refMatch[1] ?? "");
@@ -68,18 +70,19 @@ function createSurfaceApp() {
     authAccountManager: new FakeAuthenticationServiceAccountManager(),
     analytics: createAnalyticsDispatcher({ sink: { write() {} } }),
     logger: logs.logger,
+    modelGatewayConfig: testModelGatewayConfig(),
   });
   return createApp({ logger: logs.logger, services });
 }
 
-describe("Phase 1 HTTP contract surface (C-002–C-024, C-050–C-055)", () => {
-  it("exposes every frozen Phase 1 path and method exactly once and mounts no retired C-001 route", () => {
+describe("Phase 1 and Phase 2 HTTP contract surface (C-002–C-027, C-035–C-038, C-043–C-046, C-050–C-055)", () => {
+  it("exposes every frozen Phase 1 and Phase 2 path and method exactly once and mounts no retired C-001 or later-phase route", () => {
     const app = createSurfaceApp();
     const actualRoutes = app.routes
       .filter((route) => route.method !== "ALL")
       .map((route) => `${route.method} ${route.path}`);
 
-    const expectedRoutes = readPhase1ContractRoutes()
+    const expectedRoutes = readExposedContractRoutes()
       .map((route) => `${route.method} ${route.path}`)
       .sort();
 
@@ -137,6 +140,27 @@ describe("Phase 1 HTTP contract surface (C-002–C-024, C-050–C-055)", () => {
       ["DELETE", "/devices/missing-device"],
       ["GET", "/safety-reports"],
       ["POST", "/safety-reports"],
+      ["GET", "/policy-rules"],
+      ["POST", "/policy-rules"],
+      ["POST", "/policy-rules/validation"],
+      ["PATCH", "/policy-rules/missing-rule"],
+      ["DELETE", "/policy-rules/missing-rule"],
+      ["GET", "/response-design"],
+      ["PUT", "/response-design"],
+      ["GET", "/memories"],
+      ["POST", "/memories"],
+      ["PATCH", "/memories/missing-memory"],
+      ["DELETE", "/memories/missing-memory"],
+      ["GET", "/approvals"],
+      ["GET", "/approvals/missing-approval"],
+      ["PATCH", "/approvals/missing-approval"],
+      ["GET", "/owner-sessions"],
+      ["POST", "/owner-sessions"],
+      ["GET", "/owner-sessions/missing-session"],
+      ["PATCH", "/owner-sessions/missing-session"],
+      ["DELETE", "/owner-sessions/missing-session"],
+      ["GET", "/owner-sessions/missing-session/messages"],
+      ["POST", "/owner-sessions/missing-session/messages"],
     ];
 
     for (const [method, path] of protectedRoutes) {
