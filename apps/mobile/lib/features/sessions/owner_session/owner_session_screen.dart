@@ -16,11 +16,11 @@ library;
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_routes.dart';
+
 import '../../../core/contracts/contracts.dart';
 import '../../../core/offline/offline.dart';
 import '../../../core/providers.dart';
@@ -141,15 +141,6 @@ class _OwnerSessionScreenState extends ConsumerState<OwnerSessionScreen> {
     );
   }
 
-  void _navigate(String route) {
-    final ValueChanged<String>? callback = widget.onNavigate;
-    if (callback != null) {
-      callback(route);
-      return;
-    }
-    GoRouter.maybeOf(context)?.go(route);
-  }
-
   Future<void> _openSearchSheet() async {
     if (!_controller.hasLoaded) {
       return;
@@ -159,6 +150,7 @@ class _OwnerSessionScreenState extends ConsumerState<OwnerSessionScreen> {
     final bool reduced = context.motion.isReduced;
     await showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: colors.surface,
       shape: RoundedRectangleBorder(
@@ -253,12 +245,10 @@ class _OwnerSessionScreenState extends ConsumerState<OwnerSessionScreen> {
     final EnvoyLocalizations sharedL10n = context.l10n;
     final String displayTitle = _displayTitle(l10n);
 
-    return EnvoyNavigationShell(
+    return EnvoyNestedScreenScaffold(
       title: displayTitle,
-      selectedRoute: AppRoutes.ownerSessions,
-      onNavigate: _navigate,
       scrollable: false,
-      showBackButton: true,
+      fallbackRoute: AppRoutes.ownerSessions,
       actions: <Widget>[
         EnvoyIconButton(
           key: const ValueKey<String>('owner-session-search-open'),

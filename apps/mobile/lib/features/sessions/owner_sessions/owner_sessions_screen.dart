@@ -14,11 +14,12 @@ library;
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_routes.dart';
+import '../../../app/app_navigation.dart';
+
 import '../../../core/contracts/contracts.dart';
 import '../../../core/offline/offline.dart';
 import '../../../core/providers.dart';
@@ -167,7 +168,7 @@ class _OwnerSessionsScreenState extends ConsumerState<OwnerSessionsScreen> {
       callback(route);
       return;
     }
-    GoRouter.maybeOf(context)?.go(route);
+    openAppRoute(context, route);
   }
 
   Future<void> _createSession() async {
@@ -269,35 +270,29 @@ class _OwnerSessionsScreenState extends ConsumerState<OwnerSessionsScreen> {
         _controller.canWrite(OfflineActionKind.ownerSessionMutation) &&
         !_controller.isCreating;
 
-    return EnvoyNavigationShell(
-      title: l10n.ownerSessionsTitle,
-      selectedRoute: AppRoutes.ownerSessions,
-      onNavigate: _navigate,
-      scrollable: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          ..._buildStatusNotices(context, l10n, sharedL10n),
-          EnvoyPrimaryButton(
-            key: const ValueKey<String>('owner-sessions-new-action'),
-            label: l10n.ownerSessionsNewAction,
-            icon: LucideIcons.plus,
-            loading: _controller.isCreating,
-            onPressed: canCreate ? () => unawaited(_createSession()) : null,
-            expand: true,
-          ),
-          if (_controller.isCreating) ...<Widget>[
-            SizedBox(height: spacing.space2),
-            _OwnerSessionsProgressRow(label: l10n.ownerSessionsStarting),
-          ],
-          if (_controller.createIssue != null) ...<Widget>[
-            SizedBox(height: spacing.space3),
-            _buildCreateIssue(context, l10n, sharedL10n),
-          ],
-          SizedBox(height: spacing.space4),
-          _buildContent(context, l10n, sharedL10n),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        ..._buildStatusNotices(context, l10n, sharedL10n),
+        EnvoyPrimaryButton(
+          key: const ValueKey<String>('owner-sessions-new-action'),
+          label: l10n.ownerSessionsNewAction,
+          icon: LucideIcons.plus,
+          loading: _controller.isCreating,
+          onPressed: canCreate ? () => unawaited(_createSession()) : null,
+          expand: true,
+        ),
+        if (_controller.isCreating) ...<Widget>[
+          SizedBox(height: spacing.space2),
+          _OwnerSessionsProgressRow(label: l10n.ownerSessionsStarting),
         ],
-      ),
+        if (_controller.createIssue != null) ...<Widget>[
+          SizedBox(height: spacing.space3),
+          _buildCreateIssue(context, l10n, sharedL10n),
+        ],
+        SizedBox(height: spacing.space4),
+        _buildContent(context, l10n, sharedL10n),
+      ],
     );
   }
 
@@ -433,15 +428,19 @@ class _OwnerSessionsScreenState extends ConsumerState<OwnerSessionsScreen> {
       children: <Widget>[
         for (var groupIndex = 0; groupIndex < groups.length; groupIndex++) ...[
           if (groupIndex > 0) SizedBox(height: spacing.space4),
-          _buildDateGroupHeader(context, groups[groupIndex].$1, groups[groupIndex].$2.first.updatedAt),
+          _buildDateGroupHeader(
+            context,
+            groups[groupIndex].$1,
+            groups[groupIndex].$2.first.updatedAt,
+          ),
           SizedBox(height: spacing.space2),
-          for (var index = 0; index < groups[groupIndex].$2.length; index++) ...[
+          for (
+            var index = 0;
+            index < groups[groupIndex].$2.length;
+            index++
+          ) ...[
             if (index > 0) SizedBox(height: spacing.space3),
-            _buildSessionCard(
-              context,
-              l10n,
-              groups[groupIndex].$2[index],
-            ),
+            _buildSessionCard(context, l10n, groups[groupIndex].$2[index]),
           ],
         ],
       ],
@@ -592,9 +591,7 @@ class _OwnerSessionsScreenState extends ConsumerState<OwnerSessionsScreen> {
                 position: PopupMenuPosition.under,
                 color: colors.surface,
                 surfaceTintColor: colors.surface,
-                shape: RoundedRectangleBorder(
-                  borderRadius: context.radii.md,
-                ),
+                shape: RoundedRectangleBorder(borderRadius: context.radii.md),
                 icon: Icon(
                   LucideIcons.ellipsisVertical,
                   size: sizing.iconMd,
@@ -719,7 +716,8 @@ class _EditSessionDialog extends StatelessWidget {
             ? l10n.ownerSessionsOfflineBlockedReason
             : ownerSessionsBlockedReason(l10n, decision.blockReason);
         Future<void> save() async {
-          final OwnerSessionsActionResult result = await controller.saveRename();
+          final OwnerSessionsActionResult result = await controller
+              .saveRename();
           if (result.isSuccess && context.mounted) {
             Navigator.of(context).pop(true);
           }

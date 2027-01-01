@@ -15,11 +15,12 @@ library;
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_routes.dart';
+import '../../app/app_navigation.dart';
+
 import '../../core/contracts/contracts.dart';
 import '../../core/offline/offline.dart';
 import '../../core/providers.dart';
@@ -173,7 +174,7 @@ class _AgentControlsScreenState extends ConsumerState<AgentControlsScreen> {
       callback(route);
       return;
     }
-    GoRouter.maybeOf(context)?.go(route);
+    openAppRoute(context, route);
   }
 
   Future<void> _saveControls() async {
@@ -193,6 +194,7 @@ class _AgentControlsScreenState extends ConsumerState<AgentControlsScreen> {
   Future<void> _showRuleEditor() async {
     await showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       useSafeArea: true,
       builder: (BuildContext sheetContext) {
@@ -238,11 +240,10 @@ class _AgentControlsScreenState extends ConsumerState<AgentControlsScreen> {
     final AgentControlsLocalizations l10n = context.agentControlsL10n;
     final EnvoySpacing spacing = context.spacing;
 
-    return EnvoyNavigationShell(
+    return EnvoyNestedScreenScaffold(
       title: l10n.agentControlsTitle,
-      selectedRoute: AppRoutes.agentControls,
-      onNavigate: _navigate,
       scrollable: true,
+      fallbackRoute: AppRoutes.settings,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[

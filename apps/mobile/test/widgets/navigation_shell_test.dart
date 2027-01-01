@@ -222,4 +222,40 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Settings'), findsOneWidget);
   });
+  testWidgets(
+    'nested scaffold renders back navigation and retains agent and legal notices',
+    (WidgetTester tester) async {
+      final harness = ShellHarness()
+        ..agentStatus = 'suspended'
+        ..legalStatuses = <Map<String, Object?>>[
+          legalStatusJson(documentType: 'terms', requiresAcceptance: true),
+        ];
+      addTearDown(harness.dispose);
+      await harness.initialize();
+      await harness.authenticate();
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: harness.container,
+          child: _shellApp(
+            const EnvoyNestedScreenScaffold(
+              title: 'Agent Controls',
+              fallbackRoute: AppRoutes.settings,
+              child: Text('Nested body'),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Nested body'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey<String>('nested-screen-back')),
+        findsOneWidget,
+      );
+      expect(find.byTooltip('Open navigation menu'), findsNothing);
+      expect(find.byType(Drawer), findsNothing);
+      expect(find.text('Your personal agent is suspended'), findsOneWidget);
+      expect(find.text('Updated legal document'), findsOneWidget);
+    },
+  );
 }

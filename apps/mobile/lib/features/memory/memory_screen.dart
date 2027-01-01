@@ -11,11 +11,12 @@ library;
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_routes.dart';
+import '../../app/app_navigation.dart';
+
 import '../../core/contracts/contracts.dart';
 import '../../core/offline/offline.dart';
 import '../../core/providers.dart';
@@ -156,7 +157,7 @@ class _MemoryScreenState extends ConsumerState<MemoryScreen> {
       callback(route);
       return;
     }
-    GoRouter.maybeOf(context)?.go(route);
+    openAppRoute(context, route);
   }
 
   void _startCreate() {
@@ -229,11 +230,10 @@ class _MemoryScreenState extends ConsumerState<MemoryScreen> {
     final MemoryLocalizations l10n = context.memoryL10n;
     final EnvoyLocalizations sharedL10n = context.l10n;
     final EnvoySpacing spacing = context.spacing;
-    return EnvoyNavigationShell(
+    return EnvoyNestedScreenScaffold(
       title: l10n.memoryTitle,
-      selectedRoute: AppRoutes.memory,
-      onNavigate: _navigate,
       scrollable: true,
+      fallbackRoute: AppRoutes.settings,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -302,9 +302,7 @@ class _MemoryScreenState extends ConsumerState<MemoryScreen> {
           message: memoryIssueMessage(l10n, loadIssue),
           tone: EnvoyStatusTone.danger,
           actionLabel: canRetry ? sharedL10n.commonRetry : null,
-          onAction: canRetry
-              ? () => unawaited(_controller.retryLoad())
-              : null,
+          onAction: canRetry ? () => unawaited(_controller.retryLoad()) : null,
         ),
       );
       notices.add(SizedBox(height: spacing.space3));
@@ -414,10 +412,7 @@ class _MemoryScreenState extends ConsumerState<MemoryScreen> {
     );
   }
 
-  Widget _buildListHeader(
-    BuildContext context,
-    MemoryLocalizations l10n,
-  ) {
+  Widget _buildListHeader(BuildContext context, MemoryLocalizations l10n) {
     final EnvoySpacing spacing = context.spacing;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -559,9 +554,7 @@ class _MemoryScreenState extends ConsumerState<MemoryScreen> {
           Semantics(
             header: true,
             child: Text(
-              creating
-                  ? l10n.memoryEditorNewTitle
-                  : l10n.memoryEditorEditTitle,
+              creating ? l10n.memoryEditorNewTitle : l10n.memoryEditorEditTitle,
               style: typography.heading.copyWith(color: colors.textPrimary),
             ),
           ),

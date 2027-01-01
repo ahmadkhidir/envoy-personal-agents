@@ -58,10 +58,7 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 Future<void> _openSessionMenu(WidgetTester tester, String id) async {
-  await _tap(
-    tester,
-    find.byKey(ValueKey<String>('owner-session-menu-$id')),
-  );
+  await _tap(tester, find.byKey(ValueKey<String>('owner-session-menu-$id')));
   await _settle(tester);
 }
 
@@ -235,9 +232,8 @@ void main() {
         );
         expect(
           find.text(
-            const EnvoyLocaleFormatters(Locale('en')).dateTime(
-              DateTime.parse('2026-12-30T12:00:00.000Z'),
-            ),
+            const EnvoyLocaleFormatters(Locale('en'))
+                .dateTime(DateTime.parse('2026-12-30T12:00:00.000Z')),
           ),
           findsNothing,
         );

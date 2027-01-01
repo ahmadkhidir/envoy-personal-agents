@@ -4,6 +4,7 @@ import 'package:envoy/app/app.dart';
 import 'package:envoy/app/app_deep_links.dart';
 import 'package:envoy/app/app_launch_surface.dart';
 import 'package:envoy/app/app_localizations.dart';
+import 'package:envoy/app/app_navigation.dart';
 import 'package:envoy/app/app_route_error_view.dart';
 import 'package:envoy/app/app_router.dart';
 import 'package:envoy/app/app_routes.dart';
@@ -127,17 +128,38 @@ Map<String, AppRouteWidgetBuilder> _textRoutes() {
         Scaffold(body: Text(label));
   }
 
+  AppRouteWidgetBuilder shellText(String label) {
+    return (BuildContext context, Map<String, String> parameters) =>
+        Text(label);
+  }
+
   return <String, AppRouteWidgetBuilder>{
     AppRoutes.signIn: text('Sign In destination'),
-    AppRoutes.ownerSessions: text('Owner Sessions destination'),
+    AppRoutes.ownerSessions: shellText('Owner Sessions destination'),
     AppRoutes.signUp: text('Sign Up destination'),
     AppRoutes.recoverAccess: text('Recover Access destination'),
     AppRoutes.onboarding: text('Onboarding destination'),
-    AppRoutes.friendConnections: text('Friends destination'),
-    AppRoutes.notifications: text('Notifications destination'),
-    AppRoutes.settings: text('Settings destination'),
-    AppRoutes.safetyHelp: text('Safety destination'),
+    AppRoutes.friendConnections: shellText('Friends destination'),
+    AppRoutes.notifications: shellText('Notifications destination'),
+    AppRoutes.settings: shellText('Settings destination'),
+    AppRoutes.safetyHelp: shellText('Safety destination'),
   };
+}
+
+
+Future<CoreHttpResponse?> _settingsJsonHandler(
+  CoreHttpRequest request,
+  int index,
+) async {
+  if (request.method == CoreHttpMethod.get &&
+      request.uri.path.endsWith('/account')) {
+    return jsonResponse(200, accountJson());
+  }
+  if (request.method == CoreHttpMethod.get &&
+      request.uri.path.endsWith('/account/sessions')) {
+    return jsonResponse(200, <String, Object?>{'items': <Object?>[]});
+  }
+  return null;
 }
 
 void main() {
@@ -208,11 +230,7 @@ void main() {
       addTearDown(harness.dispose);
       await harness.initialize();
       await _pumpApp(tester, harness, initialLocation: route);
-      expect(
-        find.byType(_screenTypes[route]!),
-        findsOneWidget,
-        reason: route,
-      );
+      expect(find.byType(_screenTypes[route]!), findsOneWidget, reason: route);
       expect(tester.takeException(), isNull, reason: route);
     }
   });
@@ -237,11 +255,7 @@ void main() {
       await harness.initialize();
       await harness.authenticate();
       await _pumpApp(tester, harness, initialLocation: route);
-      expect(
-        find.byType(_screenTypes[route]!),
-        findsOneWidget,
-        reason: route,
-      );
+      expect(find.byType(_screenTypes[route]!), findsOneWidget, reason: route);
       expect(tester.takeException(), isNull, reason: route);
     }
   });
@@ -665,9 +679,7 @@ void main() {
 
     final ShellHarness pendingHarness = ShellHarness()
       ..pendingApprovalsCount = 2
-      ..approvalItems = <Map<String, Object?>>[
-        approvalRequestViewJson(),
-      ];
+      ..approvalItems = <Map<String, Object?>>[approvalRequestViewJson()];
     addTearDown(pendingHarness.dispose);
     await pendingHarness.initialize();
     await pendingHarness.authenticate();
@@ -723,8 +735,7 @@ void main() {
       CoreSessionEndReason.accountDeactivated,
       CoreSessionEndReason.accountDeleted,
     ]) {
-      final ShellHarness harness = ShellHarness()
-        ..pendingApprovalsCount = 3;
+      final ShellHarness harness = ShellHarness()..pendingApprovalsCount = 3;
       addTearDown(harness.dispose);
       await harness.initialize();
       await harness.authenticate();
@@ -826,4 +837,241 @@ void main() {
     expect(find.byType(SignInScreen), findsOneWidget);
     expect(router.state.uri.path, AppRoutes.signIn);
   });
+  test('shell and nested route classification and fallback parents match screens.md', () {
+    expect(shellDestinationRoutes, <String>{
+      AppRoutes.ownerSessions,
+      AppRoutes.friendConnections,
+      AppRoutes.approvals,
+      AppRoutes.actionLog,
+      AppRoutes.notifications,
+      AppRoutes.settings,
+      AppRoutes.safetyHelp,
+    });
+    for (final String route in <String>[
+      AppRoutes.ownerSessions,
+      AppRoutes.friendConnections,
+      AppRoutes.approvals,
+      AppRoutes.actionLog,
+      AppRoutes.notifications,
+      AppRoutes.settings,
+      AppRoutes.safetyHelp,
+      AppRoutes.signIn,
+      AppRoutes.onboarding,
+    ]) {
+      expect(isNestedAppRoute(route), isFalse, reason: route);
+    }
+    for (final String route in <String>[
+      '/sessions/ses_1',
+      '/threads/thr_1',
+      AppRoutes.agentControls,
+      AppRoutes.memory,
+      AppRoutes.ownerProfile,
+      AppRoutes.paymentMethods,
+    ]) {
+      expect(isNestedAppRoute(route), isTrue, reason: route);
+    }
+    expect(nestedFallbackRoute('/sessions/ses_1'), AppRoutes.ownerSessions);
+    expect(nestedFallbackRoute('/threads/thr_1'), AppRoutes.friendConnections);
+    expect(nestedFallbackRoute(AppRoutes.agentControls), AppRoutes.settings);
+    expect(nestedFallbackRoute(AppRoutes.memory), AppRoutes.settings);
+    expect(nestedFallbackRoute(AppRoutes.ownerProfile), AppRoutes.settings);
+    expect(nestedFallbackRoute(AppRoutes.paymentMethods), AppRoutes.settings);
+  });
+
+  testWidgets(
+    'shell destinations render inside the shell with drawer and no back arrow',
+    (WidgetTester tester) async {
+      final ShellHarness harness = ShellHarness();
+      addTearDown(harness.dispose);
+      await harness.initialize();
+      await harness.authenticate();
+      await _pumpApp(tester, harness, initialLocation: AppRoutes.safetyHelp);
+
+      expect(find.byType(SafetyScreen), findsOneWidget);
+      expect(find.byTooltip('Open navigation menu'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey<String>('nested-screen-back')),
+        findsNothing,
+      );
+      expect(find.byTooltip('Go back'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'nested screens render outside the shell with back and logical fallback parents',
+    (WidgetTester tester) async {
+      final List<(String, Type, String, Type)> scenarios =
+          <(String, Type, String, Type)>[
+            (
+              '/sessions/ses_1',
+              OwnerSessionScreen,
+              AppRoutes.ownerSessions,
+              OwnerSessionsScreen,
+            ),
+            (
+              AppRoutes.agentControls,
+              AgentControlsScreen,
+              AppRoutes.settings,
+              SettingsScreen,
+            ),
+            (
+              AppRoutes.memory,
+              MemoryScreen,
+              AppRoutes.settings,
+              SettingsScreen,
+            ),
+            (
+              AppRoutes.ownerProfile,
+              OwnerProfileScreen,
+              AppRoutes.settings,
+              SettingsScreen,
+            ),
+          ];
+      for (final (
+            String route,
+            Type screen,
+            String fallback,
+            Type fallbackScreen,
+          )
+          in scenarios) {
+        final ShellHarness harness = ShellHarness();
+        addTearDown(harness.dispose);
+        await harness.initialize();
+        await harness.authenticate();
+        final GoRouter router = await _pumpApp(
+          tester,
+          harness,
+          initialLocation: route,
+        );
+        expect(find.byType(screen), findsOneWidget, reason: route);
+        expect(
+          find.byKey(const ValueKey<String>('nested-screen-back')),
+          findsOneWidget,
+          reason: route,
+        );
+        expect(
+          find.byTooltip('Open navigation menu'),
+          findsNothing,
+          reason: route,
+        );
+        expect(find.byType(Drawer), findsNothing, reason: route);
+
+        await tester.tap(
+          find.byKey(const ValueKey<String>('nested-screen-back')),
+        );
+        await _pumpFrames(tester);
+        expect(router.state.uri.path, fallback, reason: route);
+        expect(find.byType(fallbackScreen), findsOneWidget, reason: route);
+        expect(
+          find.byTooltip('Open navigation menu'),
+          findsOneWidget,
+          reason: route,
+        );
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
+      }
+    },
+  );
+
+  testWidgets('pushing a nested screen from Settings pops back to Settings', (
+    WidgetTester tester,
+  ) async {
+    final ShellHarness harness = ShellHarness();
+    addTearDown(harness.dispose);
+    await harness.initialize();
+    await harness.authenticate();
+    harness.extraHandler = _settingsJsonHandler;
+    final GoRouter router = await _pumpApp(
+      tester,
+      harness,
+      initialLocation: AppRoutes.settings,
+    );
+    await _pumpFrames(tester, frames: 18);
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(find.byTooltip('Open navigation menu'), findsOneWidget);
+
+    final Finder ownerProfileNav = find.byKey(
+      const ValueKey<String>('settings-nav-ownerProfile'),
+    );
+    await tester.ensureVisible(ownerProfileNav);
+    await tester.pump();
+    await tester.tap(ownerProfileNav);
+    await _pumpFrames(tester, frames: 18);
+    expect(router.state.uri.path, AppRoutes.ownerProfile);
+    expect(find.byType(OwnerProfileScreen), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('nested-screen-back')),
+      findsOneWidget,
+    );
+    expect(find.byTooltip('Open navigation menu'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey<String>('nested-screen-back')));
+    await _pumpFrames(tester, frames: 18);
+    expect(router.state.uri.path, AppRoutes.settings);
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(find.byTooltip('Open navigation menu'), findsOneWidget);
+  });
+
+  testWidgets(
+    'onboarding has no back on first run but pushes with back from Settings',
+    (WidgetTester tester) async {
+      final ShellHarness firstRun = ShellHarness();
+      addTearDown(firstRun.dispose);
+      await firstRun.initialize();
+      await firstRun.authenticate();
+      await _pumpApp(tester, firstRun, initialLocation: AppRoutes.onboarding);
+      await _pumpFrames(tester, frames: 18);
+      expect(find.byType(OnboardingScreen), findsOneWidget);
+      expect(find.byTooltip('Go back'), findsNothing);
+
+      final ShellHarness reopened = ShellHarness();
+      addTearDown(reopened.dispose);
+      await reopened.initialize();
+      await reopened.authenticate();
+      reopened.extraHandler = _settingsJsonHandler;
+      final GoRouter router = await _pumpApp(
+        tester,
+        reopened,
+        initialLocation: AppRoutes.settings,
+      );
+      await _pumpFrames(tester, frames: 18);
+      final Finder onboardingNav = find.byKey(
+        const ValueKey<String>('settings-nav-onboarding'),
+      );
+      await tester.ensureVisible(onboardingNav);
+      await tester.pump();
+      await tester.tap(onboardingNav);
+      await _pumpFrames(tester, frames: 18);
+      expect(router.state.uri.path, AppRoutes.onboarding);
+      expect(find.byType(OnboardingScreen), findsOneWidget);
+      expect(find.byTooltip('Go back'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Go back'));
+      await _pumpFrames(tester, frames: 18);
+      expect(router.state.uri.path, AppRoutes.settings);
+      expect(find.byType(SettingsScreen), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'paused agent notice remains on nested screens and opens Settings',
+    (WidgetTester tester) async {
+      final ShellHarness harness = ShellHarness()..agentStatus = 'paused';
+      addTearDown(harness.dispose);
+      await harness.initialize();
+      await harness.authenticate();
+      final GoRouter router = await _pumpApp(
+        tester,
+        harness,
+        initialLocation: AppRoutes.agentControls,
+      );
+      await _pumpFrames(tester, frames: 18);
+      expect(find.byType(AgentControlsScreen), findsOneWidget);
+      expect(find.text('Your personal agent is paused'), findsOneWidget);
+      await tester.tap(find.text('Open Settings'));
+      await _pumpFrames(tester, frames: 18);
+      expect(router.state.uri.path, AppRoutes.settings);
+      expect(find.byType(SettingsScreen), findsOneWidget);
+    },
+  );
 }

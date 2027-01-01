@@ -13,11 +13,12 @@ library;
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_routes.dart';
+import '../../app/app_navigation.dart';
+
 import '../../core/contracts/contracts.dart';
 import '../../core/offline/offline.dart';
 import '../../core/providers.dart';
@@ -175,7 +176,7 @@ class _FriendConnectionsScreenState
       callback(route);
       return;
     }
-    GoRouter.maybeOf(context)?.go(route);
+    openAppRoute(context, route);
   }
 
   void _openSafetyHelp() {
@@ -421,24 +422,18 @@ class _FriendConnectionsScreenState
     final EnvoyLocalizations sharedL10n = context.l10n;
     final EnvoySpacing spacing = context.spacing;
 
-    return EnvoyNavigationShell(
-      title: l10n.friendsTitle,
-      selectedRoute: AppRoutes.friendConnections,
-      onNavigate: _navigate,
-      scrollable: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          ..._buildStatusNotices(context, l10n, sharedL10n),
-          _buildTopActions(context, l10n, sharedL10n),
-          if (_controller.isInviteComposerOpen) ...<Widget>[
-            SizedBox(height: spacing.space3),
-            _buildInviteComposer(context, l10n, sharedL10n),
-          ],
-          SizedBox(height: spacing.space4),
-          _buildContent(context, l10n, sharedL10n),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        ..._buildStatusNotices(context, l10n, sharedL10n),
+        _buildTopActions(context, l10n, sharedL10n),
+        if (_controller.isInviteComposerOpen) ...<Widget>[
+          SizedBox(height: spacing.space3),
+          _buildInviteComposer(context, l10n, sharedL10n),
         ],
-      ),
+        SizedBox(height: spacing.space4),
+        _buildContent(context, l10n, sharedL10n),
+      ],
     );
   }
 

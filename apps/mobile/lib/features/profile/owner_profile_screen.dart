@@ -13,11 +13,12 @@ library;
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_routes.dart';
+import '../../app/app_navigation.dart';
+
 import '../../core/offline/offline.dart';
 import '../../core/providers.dart';
 import '../../l10n/l10n.dart';
@@ -134,7 +135,7 @@ class _OwnerProfileScreenState extends ConsumerState<OwnerProfileScreen> {
       callback(route);
       return;
     }
-    GoRouter.maybeOf(context)?.go(route);
+    openAppRoute(context, route);
   }
 
   Future<void> _save() async {
@@ -156,11 +157,10 @@ class _OwnerProfileScreenState extends ConsumerState<OwnerProfileScreen> {
     final ProfileLocalizations l10n = context.profileL10n;
     final EnvoySpacing spacing = context.spacing;
 
-    return EnvoyNavigationShell(
+    return EnvoyNestedScreenScaffold(
       title: l10n.profileTitle,
-      selectedRoute: AppRoutes.ownerProfile,
-      onNavigate: _navigate,
       scrollable: true,
+      fallbackRoute: AppRoutes.settings,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[

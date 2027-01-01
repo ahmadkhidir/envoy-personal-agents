@@ -19,6 +19,8 @@ import 'package:material_ui/material_ui.dart' hide Notification;
 
 import '../../app/app_deep_links.dart';
 import '../../app/app_routes.dart';
+import '../../app/app_navigation.dart';
+
 import '../../app/app_shell_controller.dart';
 import '../../core/contracts/contracts.dart';
 import '../../core/offline/offline.dart';
@@ -175,7 +177,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       callback(route);
       return;
     }
-    GoRouter.maybeOf(context)?.go(route);
+    openAppRoute(context, route);
   }
 
   Future<void> _openNotification(Notification notification) async {
@@ -210,22 +212,16 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     final EnvoyLocalizations sharedL10n = context.l10n;
     final EnvoySpacing spacing = context.spacing;
 
-    return EnvoyNavigationShell(
-      title: l10n.notificationsTitle,
-      selectedRoute: AppRoutes.notifications,
-      onNavigate: _navigate,
-      scrollable: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          ..._buildStatusNotices(context, l10n, sharedL10n),
-          _buildPushSetupCard(context, l10n, sharedL10n),
-          SizedBox(height: spacing.space4),
-          _buildInboxControls(context, l10n, sharedL10n),
-          SizedBox(height: spacing.space3),
-          _buildContent(context, l10n, sharedL10n),
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        ..._buildStatusNotices(context, l10n, sharedL10n),
+        _buildPushSetupCard(context, l10n, sharedL10n),
+        SizedBox(height: spacing.space4),
+        _buildInboxControls(context, l10n, sharedL10n),
+        SizedBox(height: spacing.space3),
+        _buildContent(context, l10n, sharedL10n),
+      ],
     );
   }
 
